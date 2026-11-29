@@ -46,20 +46,20 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| FND-01 | Cargo workspace、工具链、`forbid(unsafe_code)`、CI 骨架 | — | `cargo build/test/clippy` | — | done (2026-11-29) | `cargo test --workspace` 40 tests pass；`cargo clippy ... -D warnings` exit 0；CI 三平台 |
-| FND-02 | 版本与构建元数据（`version`、`hive --version`） | `core/hive/__init__.py`、`core/pyproject.toml` | `version` 输出对等 | FND-01 | done (2026-11-29) | `hive --version` → `hive 1.0.15-rs.1`；`hive-foundation::version` 2 tests |
-| FND-03 | 原子文件写、权限、临时文件、符号链接语义 | `framework/utils/io.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::atomicfs` 5 tests；`text::humanize_slug` 3 tests |
-| FND-04 | `HIVE_HOME` 路径解析与目录树 | `framework/config.py`、`framework/utils/` | 路径矩阵测试 | FND-01 | done (2026-11-29) | `hive-home` 5 tests（layout、expanduser、0700） |
+| FND-01 | Cargo workspace、工具链、`forbid(unsafe_code)`、CI 骨架 | — | `cargo build/test/clippy` | — | done (2026-11-30) | verifier PASS（foundation batch） |
+| FND-02 | 版本与构建元数据（`version`、`hive --version`） | `core/hive/__init__.py`、`core/pyproject.toml` | `version` 输出对等 | FND-01 | done (2026-11-30) | verifier PASS |
+| FND-03 | 原子文件写、权限、临时文件、符号链接语义 | `framework/utils/io.py` | 单元测试 | FND-01 | done (2026-11-30) | verifier PASS |
+| FND-04 | `HIVE_HOME` 路径解析与目录树 | `framework/config.py`、`framework/utils/` | 路径矩阵测试 | FND-01 | done (2026-11-30) | verifier PASS |
 | FND-05 | 配置加载/保存（JSON/JSON5/环境变量/默认值） | `framework/config.py` | `contracts/config-keys.json` | FND-04 | in_progress (2026-11-29) | `hive-conf` 5 tests（BOM、type rules、max_tool_result_chars）；worker catalog 待 RT-02 |
 | FND-06 | 环境变量契约（读取、覆盖、清理） | `framework/utils/python_env.py` 等 | `contracts/env-vars.json` | FND-05 | todo | — |
-| FND-07 | 平台适配（打开文件/路径/进程/信号） | `framework/utils/`、`platform` | 三平台测试 | FND-01 | done (2026-11-29) | `hive-foundation::platform` 2 tests；CI 三平台编译 |
-| FND-08 | 时钟与随机（可注入） | `framework/utils/` | 可重复测试 | FND-01 | done (2026-11-29) | `hive-foundation::clock` 3 tests（HIVE_FAKE_NOW） |
+| FND-07 | 平台适配（打开文件/路径/进程/信号） | `framework/utils/`、`platform` | 三平台测试 | FND-01 | done (2026-11-30) | verifier PASS |
+| FND-08 | 时钟与随机（可注入） | `framework/utils/` | 可重复测试 | FND-01 | done (2026-11-30) | verifier PASS |
 | FND-09 | 日志与运行日志 | `framework/observability/`、`framework/runtimelogs/` | 格式测试 | FND-01 | in_progress (2026-11-29) | `hive-foundation::logging` 3 tests（20MiB×3、HIVE_NO_FILE_LOG）；`observability` 4 tests（ANSI/human/JSON/recent-log ring）；tracing 接线待 SRV-07 |
 | FND-10 | 参数/帮助文本工具（argparse 语义） | `framework/loader/cli.py` 等 | CLI help 黄金用例 | FND-01 | todo | — |
 | FND-11 | Python 环境探测（`pyenv`/解释器选择） | `framework/utils/python_env.py` | 上游行为测试 | FND-06 | in_progress (2026-11-29) | `hive-foundation::pyenv` 5 tests（int/float 语义、uv PYTHONHOME 子进程清理）；解释器选择待做 |
-| FND-12 | 网络守卫（SSRF/地址校验） | `go_hive/internal/netguard`（Go-only） | 单元/边界测试 | FND-01 | done (2026-11-29) | `hive-foundation::netguard` 8 tests（URL 解析、CIDR、host 列表、DNS 注入） |
-| FND-13 | 运行时健康状态机 | `framework/host/runtime_health.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::runtimehealth` 3 tests |
-| FND-14 | 附件工具（文件名净化/MIME/文本探测） | `tools/src/aden_tools/utils/attachments.py`（参考） | go 对等用例 | FND-01 | done (2026-11-29) | `hive-foundation::attachments` 10 tests（净化/去重/200 字符/符号链接） |
+| FND-12 | 网络守卫（SSRF/地址校验） | `go_hive/internal/netguard`（Go-only） | 单元/边界测试 | FND-01 | done (2026-11-30) | verifier PASS（foundation batch） |
+| FND-13 | 运行时健康状态机 | `framework/host/runtime_health.py` | 单元测试 | FND-01 | done (2026-11-30) | verifier PASS |
+| FND-14 | 附件工具（文件名净化/MIME/文本探测） | `tools/src/aden_tools/utils/attachments.py`（参考） | go 对等用例 | FND-01 | done (2026-11-30) | verifier PASS（foundation batch） |
 | FND-15 | 质量/校验工具（`quality`、幂等检查） | `framework/quality/`（若存） | 单元测试 | FND-01 | todo | — |
 | FND-16 | 参考快照脚本与 MANIFEST 校验 | `reference/SOURCE.md` | `shasum -c` | — | done (2026-11-29) | `reference/MANIFEST.sha256`（583 项） |
 
@@ -67,20 +67,20 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | in_progress (2026-11-30) | `hive-types` 5 tests（SessionId/ColonyId/WorkerId/QueenId 校验 + serde） |
-| DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | in_progress (2026-11-29) | `hive-schemas` 56 tests |
-| DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | in_progress (2026-11-29) | `hive-storage` 137 tests |
-| DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | in_progress (2026-11-29) | `hive-storage::global_db`（含在 137 tests） |
-| DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-tracker` 138 tests（schema/registry/change log/SQL 拒绝/worker binding/decision/runtime logs） |
+| DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | done (2026-11-30) | verifier PASS；`hive-types` 5 tests（ID 校验 + 精确版本） |
+| DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | done (2026-11-30) | verifier PASS；`hive-schemas` 57 tests |
+| DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | done (2026-11-30) | verifier PASS；`hive-storage` 140 tests |
+| DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | done (2026-11-30) | verifier PASS（含在 hive-storage） |
+| DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | done (2026-11-30) | verifier PASS；`hive-tracker` 138 tests |
 | DATA-06 | 任务计划/状态机/提醒/hook 门禁 | `framework/tasks/`（1509 行）、`framework/tasks/tools/`（936 行） | go tasks 128 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-tasks` 79 tests；reminders/async 接线待 RT |
-| DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-skills` 230 tests |
-| DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-memory` 71 tests（scopes/notes/recall/timeline/reflection core） |
-| DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-credentials` 87 tests（含 Fernet） |
+| DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | done (2026-11-30) | verifier PASS；`hive-skills` 233 tests |
+| DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | done (2026-11-30) | verifier PASS；`hive-memory` 71 tests |
+| DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | done (2026-11-30) | verifier PASS；`hive-credentials` 87 tests（含 Fernet） |
 | DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | in_progress (2026-11-29) | Fernet 与 store 已覆盖；local/aden 后端待补 |
 | DATA-11 | OAuth2 提供者与刷新 | `framework/credentials/oauth2/` | 本地假服务测试 | DATA-10 | todo |
 | DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | in_progress (2026-11-30) | `hive-session` 19 tests：权威 state schema、0600、seq partials、checkpoints、cold/summary；fork/标题/报告包待做 |
-| DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/host/triggers.py` | go triggers 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-triggers` 17 tests（croniter 兼容、missed、ISO） |
-| DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | in_progress (2026-11-29) | `hive-ratelimit` 65 tests（社交 + 调用限流） |
+| DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/host/triggers.py` | go triggers 测试对等 | DATA-05 | done (2026-11-30) | verifier PASS；`hive-triggers` 59 tests |
+| DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | done (2026-11-30) | verifier PASS；`hive-ratelimit` 65 tests |
 | DATA-15 | Queen 定义/人格/worker 定义/worker profile | `framework/agents/queen/`、`host/worker_definition.py` | `contracts/*.schema.json` | DATA-01 | todo |
 | DATA-16 | Soul / playbook 数据结构 | `framework/soul/`、`host/playbook/` | 序列化测试 | DATA-01 | todo |
 | DATA-17 | 资源/图表/长期记忆评测数据结构 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-01 | todo |
@@ -90,13 +90,13 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| RT-01 | 事件总线（事件类型、日志、策略、历史分页、快照） | `framework/host/event_bus.py`（2269 行） | go eventbus 对等 | DATA | in_progress (2026-11-30) | `hive-eventbus` 53 tests |
-| RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | in_progress (2026-11-30) | `hive-llm` 115 tests |
-| RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | in_progress (2026-11-30) | `hive-llm-transport` 83 tests（本地假服务） |
-| RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | in_progress (2026-11-30) | 含在 `hive-llm-transport` 83 tests |
+| RT-01 | 事件总线（事件类型、日志、策略、历史分页、快照） | `framework/host/event_bus.py`（2269 行） | go eventbus 对等 | DATA | done (2026-11-30) | verifier PASS；`hive-eventbus` 64 tests |
+| RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | done (2026-11-30) | verifier PASS；`hive-llm` 115 tests |
+| RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | done (2026-11-30) | verifier PASS；`hive-llm-transport` 83 tests |
+| RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | done (2026-11-30) | verifier PASS（含在 hive-llm-transport） |
 | RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | in_progress (2026-11-30) | `hive-agentloop` 132 tests（含 hive-session 适配） |
 | RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | in_progress (2026-11-30) | 含在 `hive-agentloop` 132 tests |
-| RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | in_progress (2026-11-30) | `hive-tools` 141 tests（注册/门控/builtin/沙箱/terminal） |
+| RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | done (2026-11-30) | verifier PASS；`hive-tools` 144 tests |
 | RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | in_progress (2026-11-30) | `hive-mcp` 80 tests（registry/stdio/http/pool；进程清理） |
 | RT-09 | Tracker 工具与 queen lifecycle 工具 | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 单元/集成测试 | DATA-05、RT-07 | todo |
 | RT-10 | Queen 运行时（人格、阶段、记忆、会话） | `framework/agents/queen/`（4505 行） | go queen 对等 | RT-05 | in_progress (2026-11-30) | `hive-queen` 107 tests（profile/persona/phases/lifecycle/memory/reflection/timeline） |
