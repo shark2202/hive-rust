@@ -356,3 +356,26 @@ Consequences:
 - 取代 ADR-014。
 
 Trace: G0、G4、CLI-10。
+
+## ADR-017: 直接构建纯 Rust 应用，不使用 front-door fallback
+
+Status: accepted (2026-11-30)
+
+Context: rust-anything 的整机流程默认先由 `rust/app` 接管入口、把未移植路径回落到 Python，
+最后 `app lift` 删除回落。本项目的目标是**纯 Rust 重新实现**，不在生产路径调用 Python；
+`rust/app` 从第一天就是最终二进制，没有可删除的 fallback。
+
+Decision:
+
+- 不生成 `rust/app/rust-anything.json`，不运行 `app front-door` / `app lift`；这些命令针对
+  “先混合、后提纯”的迁移方式，与 ADR-007 的直接实现方式不匹配。
+- 仍使用 rust-anything 的分析（47 单元）、`app record/replay`（整机行为证据）与
+  `gate` 的完成判据思路；验收以 contracts + 独立 verifier 为准。
+- `app replay` 的 1/1（version）与手工 JSON 对等抽检作为整机证据；更多用例在录制可移植夹具后追加。
+
+Consequences:
+
+- `app lift` 会报 “run app front-door first”，这是预期行为，不是缺陷。
+- 交付报告明确说明未使用 front-door/lift，不虚报为已 lift。
+
+Trace: G4、D1。

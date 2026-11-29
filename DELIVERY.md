@@ -29,7 +29,7 @@ OpenAPI 覆盖 226/226；`rust-anything app replay` 1/1（version）。证据：
 - `hive-server-sessions`、`hive-server-queens`、`hive-server-config`：HTTP 路由组。
 - `hive-loader`、`hive-channels`、`hive-streamtoken`。
 - `hive-server-app` 组合入口、`hive serve/open/chat` CLI 接线。
-- `rust-anything` 整机录制/回放、`app lift`。
+- `rust-anything` 整机录制/回放继续扩充；`app lift` 按 ADR-017 不适用（无 fallback 的直接 Rust 应用）。
 - G5（`aden-tools` 104 个集成工具）仍为 Phase 2。
 
 ## 4. 已知差异（合法、已记录）
@@ -41,6 +41,8 @@ OpenAPI 覆盖 226/226；`rust-anything app replay` 1/1（version）。证据：
 - `SessionState` 含未知字段时键序不同（JSON 语义等价，REG-023）。
 
 ## 5. 未交付 / 阻塞
+
+- `app lift`：按 ADR-017 不适用；本移植没有 Python fallback。
 
 - G5 `tools/` 包（104 个 SaaS/浏览器/PDF 工具）未开始。
 - GitHub Actions 因创建仓库的 OAuth token 缺 `workflow` scope 暂存
