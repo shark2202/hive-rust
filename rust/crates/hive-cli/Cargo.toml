@@ -20,6 +20,7 @@ hive-home = { path = "../hive-home" }
 hive-conf = { path = "../hive-conf" }
 hive-foundation = { path = "../hive-foundation" }
 hive-session = { path = "../hive-session" }
+hive-server-app = { path = "../hive-server-app" }
 hive-skills = { path = "../hive-skills" }
 hive-mcp = { path = "../hive-mcp" }
 hive-credentials = { path = "../hive-credentials" }

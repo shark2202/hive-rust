@@ -21,6 +21,7 @@ pub mod debugger;
 pub mod janitor;
 pub mod mcp;
 pub mod queen;
+pub mod serve;
 pub mod session;
 pub mod skill;
 pub mod util;
@@ -526,13 +527,9 @@ pub fn run_hive(matches: &ArgMatches) -> Result<i32, CliError> {
         .subcommand()
         .ok_or_else(|| CliError::Message("no command given".into()))?;
     match name {
-        "serve" | "open" | "chat" => not_implemented(
-            &format!("{name} (needs the HTTP server)"),
-            match name {
-                "chat" => "CLI-02",
-                _ => "CLI-01",
-            },
-        ),
+        "serve" => serve::run(sub, &home()?, false),
+        "open" => serve::run(sub, &home()?, true),
+        "chat" => not_implemented("chat (needs a live session)", "CLI-02"),
         "queen" => dispatch_queen(sub, &home()?),
         "colony" => dispatch_colony(sub, &home()?),
         "session" => dispatch_session(sub, &home()?),
@@ -680,11 +677,7 @@ mod tests {
 
     #[test]
     fn unimplemented_commands_do_not_report_success() {
-        for (argv, code) in [
-            (vec!["hive", "serve"], 2),
-            (vec!["hive", "open"], 2),
-            (vec!["hive", "chat", "session_1", "hello"], 2),
-        ] {
+        for (argv, code) in [(vec!["hive", "chat", "session_1", "hello"], 2)] {
             let matches = hive_command().try_get_matches_from(argv).unwrap();
             let err = run_hive(&matches).unwrap_err();
             assert_eq!(err.exit_code(), code);

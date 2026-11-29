@@ -106,10 +106,15 @@ fn failure(
     message: impl Into<String>,
     exit_code: i32,
     details: Map<String, Value>,
+    as_json: bool,
 ) -> Output {
+    let message = message.into();
+    if !as_json {
+        return Output::error(format!("error: {message}\n"), exit_code);
+    }
     let mut body = Map::new();
     body.insert("code".into(), Value::String(code.to_string()));
-    body.insert("message".into(), Value::String(message.into()));
+    body.insert("message".into(), Value::String(message));
     for (key, value) in details {
         body.insert(key, value);
     }
@@ -117,16 +122,17 @@ fn failure(
     Output::error_stdout(format!("{}\n", json_pretty(&envelope)), exit_code)
 }
 
-fn validation(message: impl Into<String>) -> Output {
-    failure("validation", message, EXIT_VALIDATION, Map::new())
+fn validation(message: impl Into<String>, as_json: bool) -> Output {
+    failure("validation", message, EXIT_VALIDATION, Map::new(), as_json)
 }
 
-fn unavailable(error: impl std::fmt::Display) -> Output {
+fn unavailable(error: impl std::fmt::Display, as_json: bool) -> Output {
     failure(
         "unavailable",
         format!("credential store unavailable: {error}"),
         EXIT_UNAVAILABLE,
         Map::new(),
+        as_json,
     )
 }
 
@@ -270,18 +276,13 @@ pub fn token(
 ) -> Result<Output, CliError> {
     let credential_id = credential_id.trim();
     if credential_id.is_empty() {
-        let output = if as_json {
-            validation("credential_id is required.")
-        } else {
-            Output::error("error: credential_id is required.\n", EXIT_VALIDATION)
-        };
-        return Ok(output);
+        return Ok(validation("credential_id is required.", as_json));
     }
     let account = account.trim();
     let key = key.trim();
     let adapter = match Adapter::open(home) {
         Ok(adapter) => adapter,
-        Err(error) => return Ok(unavailable(error)),
+        Err(error) => return Ok(unavailable(error, as_json)),
     };
 
     let resolved = match resolve_secret(&adapter.store, credential_id, account, key) {
@@ -306,7 +307,13 @@ pub fn token(
                     Value::String(account)
                 },
             );
-            return Ok(failure("not_found", message, EXIT_NOT_FOUND, details));
+            return Ok(failure(
+                "not_found",
+                message,
+                EXIT_NOT_FOUND,
+                details,
+                as_json,
+            ));
         }
         Err(ResolveError::Credential(error)) => {
             if let CredentialError::Expired { help_url, .. } = &error {
@@ -336,9 +343,21 @@ pub fn token(
                     "help_url".into(),
                     help_url.clone().map(Value::String).unwrap_or(Value::Null),
                 );
-                return Ok(failure("reauth_required", message, EXIT_REAUTH, details));
+                return Ok(failure(
+                    "reauth_required",
+                    message,
+                    EXIT_REAUTH,
+                    details,
+                    as_json,
+                ));
             }
-            return Ok(failure("domain_error", error.to_string(), 1, Map::new()));
+            return Ok(failure(
+                "domain_error",
+                error.to_string(),
+                1,
+                Map::new(),
+                as_json,
+            ));
         }
     };
 
@@ -365,7 +384,7 @@ pub fn token(
 pub fn browse(home: &Home, query: Option<&str>, as_json: bool) -> Result<Output, CliError> {
     let adapter = match Adapter::open(home) {
         Ok(adapter) => adapter,
-        Err(error) => return Ok(unavailable(error)),
+        Err(error) => return Ok(unavailable(error, as_json)),
     };
     let result = catalog::browse(Some(&adapter), query, &[]);
     if as_json {
@@ -386,16 +405,11 @@ pub fn inspect(
 ) -> Result<Output, CliError> {
     let credential_id = credential_id.trim();
     if credential_id.is_empty() {
-        let output = if as_json {
-            validation("credential_id is required.")
-        } else {
-            Output::error("error: credential_id is required.\n", EXIT_VALIDATION)
-        };
-        return Ok(output);
+        return Ok(validation("credential_id is required.", as_json));
     }
     let adapter = match Adapter::open(home) {
         Ok(adapter) => adapter,
-        Err(error) => return Ok(unavailable(error)),
+        Err(error) => return Ok(unavailable(error, as_json)),
     };
     let result = catalog::inspect(Some(&adapter), credential_id, account.trim());
     if as_json {
@@ -469,6 +483,19 @@ mod tests {
                 .as_str()
                 .unwrap()
                 .contains("no value stored for google")
+        );
+    }
+
+    #[test]
+    fn token_missing_credential_non_json_writes_stderr() {
+        let (_dir, home) = home();
+        let output = token(&home, "google", "", "", false).unwrap();
+        assert_eq!(output.code, EXIT_NOT_FOUND);
+        assert!(output.stdout.is_empty());
+        assert!(
+            output
+                .stderr
+                .starts_with("error: no value stored for google.")
         );
     }
 

@@ -704,6 +704,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-channels"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "hive-conf",
+ "hive-eventbus",
+ "hive-foundation",
+ "hive-home",
+ "hive-queen",
+ "hive-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "hive-cli"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -714,6 +734,7 @@ dependencies = [
  "hive-foundation",
  "hive-home",
  "hive-mcp",
+ "hive-server-app",
  "hive-session",
  "hive-skills",
  "hive-types",
@@ -845,6 +866,31 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+]
+
+[[package]]
+name = "hive-loader"
+version = "1.0.15-rs.1"
+dependencies = [
+ "chrono",
+ "hive-agentloop",
+ "hive-conf",
+ "hive-credentials",
+ "hive-foundation",
+ "hive-home",
+ "hive-mcp",
+ "hive-queen",
+ "hive-skills",
+ "hive-tools",
+ "hive-types",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "walkdir",
 ]
 
 [[package]]
@@ -1027,6 +1073,72 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-server-app"
+version = "1.0.15-rs.1"
+dependencies = [
+ "axum",
+ "hive-conf",
+ "hive-foundation",
+ "hive-home",
+ "hive-server",
+ "hive-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "hive-server-config"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "axum",
+ "hive-conf",
+ "hive-credentials",
+ "hive-foundation",
+ "hive-home",
+ "hive-llm",
+ "hive-maintenance",
+ "hive-ratelimit",
+ "hive-sentinel",
+ "hive-server",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "hive-server-queens"
+version = "1.0.15-rs.1"
+dependencies = [
+ "axum",
+ "chrono",
+ "hive-colony",
+ "hive-conf",
+ "hive-foundation",
+ "hive-home",
+ "hive-mcp",
+ "hive-memory",
+ "hive-queen",
+ "hive-server",
+ "hive-session",
+ "hive-skills",
+ "hive-tasks",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "hive-server-sessions"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -1045,7 +1157,6 @@ dependencies = [
  "thiserror",
  "tokio",
  "tower",
- "uuid",
 ]
 
 [[package]]
@@ -1095,6 +1206,24 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "hive-streamtoken"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "hive-conf",
+ "hive-credentials",
+ "hive-home",
+ "hive-llm",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
  "uuid",
 ]
 

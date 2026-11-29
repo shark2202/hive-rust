@@ -139,7 +139,7 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| CLI-01 | `hive` 根命令、`serve`、`open` | `framework/cli.py`、`loader/cli.py` | cli-surface 对等 | SRV-02 | in_progress (2026-11-30) | 命令树由 `contracts/cli-surface.json` 生成，47 个命令路径全覆盖；handler 待接线 |
+| CLI-01 | `hive` 根命令、`serve`、`open` | `framework/cli.py`、`loader/cli.py` | cli-surface 对等 | SRV-02 | in_progress (2026-11-30) | 命令树 47 路径；`hive serve` 已启动 Axum，`/api/health` 200（docs/evidence/2026-11-30-serve-smoke.md） |
 | CLI-02 | `queen` / `colony` / `session` / `chat` | `loader/cli.py` | cli-surface 对等 | CLI-01、SRV-03–04 | todo |
 | CLI-03 | `skill` 全部子命令 | `framework/skills/cli.py` | cli-surface 对等 | CLI-01、DATA-07 | todo |
 | CLI-04 | `mcp` 全部子命令 | `framework/loader/mcp_registry_cli.py` | cli-surface 对等 | CLI-01、RT-08 | todo |

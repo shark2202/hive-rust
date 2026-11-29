@@ -87,7 +87,10 @@ fn missing_subcommand_is_a_usage_error() {
 
 #[test]
 fn unimplemented_command_does_not_fake_success() {
-    let output = hive().arg("serve").output().unwrap();
+    let output = hive()
+        .args(["chat", "session_1", "hello"])
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("not implemented"), "stderr: {stderr}");
