@@ -15,6 +15,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use serde::Deserialize;
 use thiserror::Error;
 
+pub mod chat;
 pub mod colony;
 pub mod cred;
 pub mod debugger;
@@ -529,7 +530,7 @@ pub fn run_hive(matches: &ArgMatches) -> Result<i32, CliError> {
     match name {
         "serve" => serve::run(sub, &home()?, false),
         "open" => serve::run(sub, &home()?, true),
-        "chat" => not_implemented("chat (needs a live session)", "CLI-02"),
+        "chat" => chat::run(sub),
         "queen" => dispatch_queen(sub, &home()?),
         "colony" => dispatch_colony(sub, &home()?),
         "session" => dispatch_session(sub, &home()?),
@@ -673,15 +674,6 @@ mod tests {
             .map(|values| values.collect())
             .unwrap_or_default();
         assert_eq!(args, vec!["-x", "one"]);
-    }
-
-    #[test]
-    fn unimplemented_commands_do_not_report_success() {
-        let matches = hive_command()
-            .try_get_matches_from(["hive", "chat", "session_1", "hello"])
-            .unwrap();
-        let err = run_hive(&matches).unwrap_err();
-        assert_eq!(err.exit_code(), 2);
     }
 
     #[test]
