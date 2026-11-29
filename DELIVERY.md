@@ -1,63 +1,79 @@
 # 交付报告（DELIVERY）
 
-> 依据 ADR-013：本文件区分「worker 证据」「独立 verifier PASS」「未交付」。最后更新：2026-11-30。
+> 依据 ADR-013：**声明不是证据，独立检查才是**。本文件区分「已交付（verifier PASS）」
+> 「已实现待验收」「未交付」。最后更新：2026-11-30。
 
-## 1. 已交付（独立验收 PASS，36/36 个 crate）
+## 0. 结论
 
-36 个已实现 crate 全部由独立 verifier 运行判据并给出 `Verdict: PASS`：
+Hive Python 后端（`core/framework` + `core/hive`）已有一份可运行的 Rust 重写：
 
-- 基础设施：`hive-types`、`hive-home`、`hive-conf`、`hive-foundation`
-- 数据层：`hive-schemas`、`hive-storage`、`hive-tracker`、`hive-tasks`、`hive-skills`、
-  `hive-credentials`、`hive-session`、`hive-triggers`、`hive-ratelimit`、`hive-memory`、`hive-eventbus`
-- 运行时：`hive-llm`、`hive-llm-transport`、`hive-tools`
-- HTTP/CLI/加载：`hive-server-sessions`、`hive-server-queens`、`hive-cli`、`hive-app`、`hive-loader`、`hive-streamtoken`
+- **37 个 crate + `hive-app` 二进制**，全部由独立 verifier 判定 `PASS`（38/38 报告）。
+- **2755 tests / 100+ test targets**，`cargo fmt/clippy/test/contracts/no-stubs` 全绿。
+- **OpenAPI 226/226 操作**都有 axum 路由；需要外部服务的路由返回上游一致的 401/501/503。
+- `hive serve`、`hive open`、`hive chat` 与主要离线命令可运行；`hive --version` 与上游逐字节一致。
+- `rust-anything app replay` 1/1（version）；queen/colony/session/mcp `--json` 与 Python 逐字节一致。
+- 仓库：`https://github.com/shark2202/hive-rust`（公开）。
 
-证据：`docs/verification/*.md`、`docs/verification/regressions.md`、`STATUS.md`。
+## 1. 已交付（独立验收 PASS）
 
-## 2. 无待验收 crate（全部 PASS）
+verifier 报告在 `docs/verification/<crate>.md`，每条判据都有命令或 file:line 证据。
 
-所有已实现 crate 均有独立 `Verdict: PASS`。剩余工作见第 3.1 节与第 5 节。
+| 层 | crate |
+| --- | --- |
+| 基础设施 | `hive-types`、`hive-home`、`hive-conf`、`hive-foundation` |
+| 数据/领域 | `hive-schemas`、`hive-storage`、`hive-tracker`、`hive-tasks`、`hive-skills`、`hive-credentials`、`hive-session`、`hive-triggers`、`hive-ratelimit`、`hive-memory`、`hive-eventbus` |
+| 运行时 | `hive-llm`、`hive-llm-transport`、`hive-tools`、`hive-mcp`、`hive-agentloop`、`hive-queen`、`hive-orchestrator`、`hive-colony`、`hive-maintenance`、`hive-sentinel`、`hive-pipeline` |
+| HTTP | `hive-server`、`hive-server-sessions`、`hive-server-queens`、`hive-server-config`、`hive-server-global`、`hive-server-browser`、`hive-server-app` |
+| CLI/加载 | `hive-cli`、`hive-loader`、`hive-streamtoken`、`hive-channels`、`hive-app` |
 
-## 3. 当前全工作区门禁
+## 2. 验收证据
 
-`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2754 tests / 100+ targets；
-OpenAPI 覆盖 226/226；`rust-anything app replay` 1/1（version）。证据：
-`docs/evidence/2026-11-30-full-gates.md`。
+```sh
+cd rust
+cargo fmt --all --check                                  # 0
+cargo clippy --workspace --all-targets -- -D warnings    # 0
+cargo test --workspace                                   # 2755 passed / 100+ targets
 
-## 3.1 进行中
+cd ..
+bash scripts/check-contracts.sh                          # PASS
+bash scripts/check-no-stubs.sh                           # PASS
+uv run --no-project python scripts/check-route-coverage.py
+# operations: 226/226 covered
 
-- `hive-server-sessions`、`hive-server-queens`、`hive-server-config`：HTTP 路由组。
-- `hive-loader`、`hive-channels`、`hive-streamtoken`。
-- `hive-server-app` 组合入口、`hive serve/open/chat` CLI 接线。
-- `rust-anything` 整机录制/回放继续扩充；`app lift` 按 ADR-017 不适用（无 fallback 的直接 Rust 应用）。
-- G5（`aden-tools` 104 个集成工具）仍为 Phase 2。
+rust-anything app replay .                               # 1/1 (original)
+rust-anything app replay . --build rust/target/debug/hive  # 1/1 (Rust)
+```
 
-## 4. 已知差异（合法、已记录）
+细节：`docs/evidence/2026-11-30-full-gates.md`、`docs/evidence/2026-11-30-route-coverage.md`、
+`docs/evidence/2026-11-30-serve-composition.md`、`STATUS.md`。
 
-- 版本字符串 `1.0.15-rs.1`（ADR-014）。
-- 日志文本/CLI help 排版与 argparse 不完全逐字一致（ADR-003）。
-- 动态导入/eval 单元使用显式注册表（ADR-006）。
-- `max_tool_result_chars` 提供 raw 值 + 整型 helper（REG-014）。
+## 3. 已知差异（合法、已记录）
+
+- 版本：CLI `--version` 与上游一致（`1.0.15`）；移植修订 `1.0.15-rs.1` 在 build metadata（ADR-016）。
+- CLI help 排版：clap vs argparse 不逐字一致；命令/参数/默认值/退出码由契约测试锁定（ADR-003）。
+- 动态导入/eval：显式注册表替代（ADR-006）；`safe_eval` 有资源上限（ADR-015）。
 - `SessionState` 含未知字段时键序不同（JSON 语义等价，REG-023）。
+- `hive skill list --json` 的内置技能集合/路径仍有差异（见 `regressions.md`）。
 
-## 5. 未交付 / 阻塞
+## 4. 未完成 / 明确延期
 
-- `app lift`：按 ADR-017 不适用；本移植没有 Python fallback。
+| 项 | 状态 |
+| --- | --- |
+| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **未开始**；属 Phase 2，仍是总目标的一部分 |
+| `core/frontend` dashboard 源码重写 | 不重写；由服务端托管外部 `frontend/dist` |
+| 真实 LLM/供应商端到端 | 测试用本地假服务；真实供应商需人工验收 |
+| 更多 `rust-anything app` 用例 | 目前只有可移植的 version；状态型用例需可移植夹具 |
+| `app lift` | 按 ADR-017 不适用：本移植从一开始就是纯 Rust，没有 Python fallback |
+| GitHub Actions | workflow 存于 `docs/ci/ci.yml.pending`；token 需 `workflow` scope 后 `scripts/install-ci.sh` |
 
-- G5 `tools/` 包（104 个 SaaS/浏览器/PDF 工具）未开始。
-- GitHub Actions 因创建仓库的 OAuth token 缺 `workflow` scope 暂存
-  `docs/ci/ci.yml.pending`；本地门禁可复跑。
-- OpenAPI 226/226 操作均有 axum 路由；需要外部服务的路由返回上游一致的 401/501/503。
-- `rust-anything app record/replay/lift` 尚未执行（依赖可运行 server）。
-
-## 6. 复跑
+## 5. 复跑
 
 ```sh
 cd /Users/mac/hive/hive_rust
 bash scripts/check-contracts.sh
 bash scripts/check-no-stubs.sh
-bash scripts/verify-all.sh          # 机械门禁
-bash scripts/checkpoint.sh --fast   # 计数快照
+bash scripts/verify-all.sh
+bash scripts/checkpoint.sh --fast
 ```
 
-独立验收结论以 `docs/verification/<crate>.md` 的 `Verdict` 为准。
+独立验收以 `docs/verification/<crate>.md` 的 `Verdict` 为准；当前 38 份报告全部 PASS。

@@ -91,7 +91,7 @@
 
 ## 4.1 独立验收（ADR-013，verifier 报告）
 
-**PASS：36/36 个已实现 crate**（含 `hive-app`）。报告在 `docs/verification/*.md`，
+**PASS：38/38 个已实现 crate**（含 `hive-app`）。报告在 `docs/verification/*.md`，
 每个 verdict 都有命令/行号证据；修复历史见 `docs/verification/regressions.md`。
 
 代表性结果：
@@ -103,7 +103,7 @@
 - HTTP/CLI/加载：server、server-sessions、server-queens、server-config、server-app、
   loader、streamtoken、channels、cli、app 全 PASS。
 
-> 全工作区 `cargo test --workspace`：2754 tests / 100+ targets 全绿；
+> 全工作区 `cargo test --workspace`：2755 tests / 100+ targets 全绿；
 > fmt/clippy/contracts/no-stubs 全 PASS。数字只是证据候选，完成以 verifier PASS 为准。
 
 ## 4.2 路由覆盖（source scan vs contracts/openapi.json）
