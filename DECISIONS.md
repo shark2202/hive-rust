@@ -293,3 +293,24 @@ Consequences:
 - 需要维护 verifier 报告与回归检查清单；CI 应尽量把判据机械化。
 
 Trace: D5、G0–G4。
+
+## ADR-014: 版本字符串保留移植后缀
+
+Status: accepted (2026-11-30)
+
+Context: 上游 `hive --version` 输出 `hive 1.0.15`；本移植需要可区分的版本标识，同时保持
+`<program> <version>` 形状与退出码对等。
+
+Decision:
+
+- 二进制版本为 `1.0.15-rs.1`（上游版本 + `-rs.<port revision>`），`--version` 输出
+  `hive 1.0.15-rs.1` / `hive-cred 1.0.15-rs.1`；脚本若解析版本号，必须允许后缀。
+- 该差异由 `hive-cli` 的 golden 测试锁定（包含 `1.0.15-rs.1`）。
+- 上游版本升级时同步更新 `UPSTREAM_VERSION`、`PORT_VERSION` 与测试。
+
+Consequences:
+
+- 与上游版本字符串不完全相同，但可区分移植版本；接口/退出码不变。
+- 打包与 release note 必须使用同一版本常量。
+
+Trace: G4、CLI-10。

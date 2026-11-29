@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{json_int, section};
+use crate::section;
 use hive_home::Home;
 
 pub const MEMORY_REFLECTION_MODELS: &[&str] = &["worker", "main"];
@@ -32,10 +32,13 @@ impl Default for MemoryReflectionConfig {
 }
 
 fn positive_int(value: Option<&Value>, fallback: i64) -> i64 {
+    // Python's `isinstance(value, int) and not isinstance(value, bool)`:
+    // `2.0` is not an int, so an integral float falls back (verifier V6).
     match value {
-        Some(value) if !value.is_boolean() => {
-            json_int(value).filter(|n| *n >= 1).unwrap_or(fallback)
-        }
+        Some(Value::Number(number)) => number
+            .as_i64()
+            .filter(|value| *value >= 1)
+            .unwrap_or(fallback),
         _ => fallback,
     }
 }
@@ -122,6 +125,15 @@ mod tests {
 
         let (_dir, home) = home_with(&json!({
             "memory_reflection": {"every_turns": 0, "long_every": true, "model": "nope"}
+        }));
+        assert_eq!(
+            memory_reflection_config(&home),
+            MemoryReflectionConfig::default()
+        );
+
+        // Integral floats are floats, not ints: Python rejects them.
+        let (_dir, home) = home_with(&json!({
+            "memory_reflection": {"every_turns": 2.0, "long_every": 3.0}
         }));
         assert_eq!(
             memory_reflection_config(&home),

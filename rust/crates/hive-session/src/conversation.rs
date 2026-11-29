@@ -77,7 +77,7 @@ impl ConversationStore {
         hive_foundation::atomicfs::write_json(
             &self.parts_dir().join(format!("{seq:010}.json")),
             data,
-            Some(0o644),
+            Some(0o600),
         )?;
         Ok(())
     }
@@ -131,53 +131,79 @@ impl ConversationStore {
     }
 
     pub fn write_meta(&self, data: &Map<String, Value>) -> SessionResult<()> {
-        hive_foundation::atomicfs::write_json(&self.base.join("meta.json"), data, Some(0o644))?;
+        hive_foundation::atomicfs::write_json(&self.base.join("meta.json"), data, Some(0o600))?;
         Ok(())
     }
 
-    /// Read `meta.json`; a corrupt derived file reads as absent.
-    pub fn read_meta(&self) -> SessionResult<Map<String, Value>> {
-        Ok(read_derived_json(&self.base.join("meta.json")).unwrap_or_default())
+    /// Read `meta.json`; a missing or corrupt derived file reads as `None`.
+    pub fn read_meta(&self) -> SessionResult<Option<Map<String, Value>>> {
+        Ok(read_derived_json(&self.base.join("meta.json")))
     }
 
     pub fn write_cursor(&self, cursor: &Cursor) -> SessionResult<()> {
-        hive_foundation::atomicfs::write_json(&self.base.join("cursor.json"), cursor, Some(0o644))?;
+        hive_foundation::atomicfs::write_json(&self.base.join("cursor.json"), cursor, Some(0o600))?;
         Ok(())
     }
 
-    pub fn read_cursor(&self) -> SessionResult<Cursor> {
-        Ok(read_derived_json(&self.base.join("cursor.json")).unwrap_or_default())
+    pub fn read_cursor(&self) -> SessionResult<Option<Cursor>> {
+        Ok(read_derived_json(&self.base.join("cursor.json")))
     }
 
-    pub fn write_partial(&self, call_id: &str, data: &Value) -> SessionResult<()> {
-        if call_id.is_empty() {
-            return Err(SessionError::Message("empty partial id".into()));
+    fn partials_dir(&self) -> PathBuf {
+        self.base.join("partials")
+    }
+
+    /// Write a partial assistant checkpoint keyed by conversation seq.
+    pub fn write_partial(&self, seq: i64, data: &Value) -> SessionResult<()> {
+        if seq < 0 {
+            return Err(SessionError::Message("negative partial sequence".into()));
         }
         hive_foundation::atomicfs::write_json(
-            &self
-                .base
-                .join("partials")
-                .join(format!("{}.json", sanitize(call_id))),
+            &self.partials_dir().join(format!("{seq:010}.json")),
             data,
-            Some(0o644),
+            Some(0o600),
         )?;
         Ok(())
     }
 
-    pub fn read_partial(&self, call_id: &str) -> SessionResult<Value> {
-        Ok(hive_foundation::atomicfs::read_json(
-            &self
-                .base
-                .join("partials")
-                .join(format!("{}.json", sanitize(call_id))),
-        )?)
+    /// Read one partial by seq; a missing or corrupt file reads as `None`.
+    pub fn read_partial(&self, seq: i64) -> SessionResult<Option<Value>> {
+        let path = self.partials_dir().join(format!("{seq:010}.json"));
+        match fs::read(&path) {
+            Ok(bytes) => Ok(serde_json::from_slice(&bytes).ok()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(err.into()),
+        }
     }
 
-    pub fn delete_partial(&self, call_id: &str) -> SessionResult<()> {
-        let path = self
-            .base
-            .join("partials")
-            .join(format!("{}.json", sanitize(call_id)));
+    /// All readable partials, ordered by seq; corrupt files are skipped.
+    pub fn read_all_partials(&self) -> SessionResult<Vec<Value>> {
+        let entries = match fs::read_dir(self.partials_dir()) {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(err) => return Err(err.into()),
+        };
+        let mut paths: Vec<PathBuf> = entries
+            .flatten()
+            .filter(|entry| !entry.file_type().map(|k| k.is_dir()).unwrap_or(false))
+            .filter(|entry| parse_part_seq(&entry.file_name().to_string_lossy()).is_some())
+            .map(|entry| entry.path())
+            .collect();
+        paths.sort();
+        let mut out = Vec::with_capacity(paths.len());
+        for path in paths {
+            let Ok(bytes) = fs::read(&path) else {
+                continue;
+            };
+            if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
+                out.push(value);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn delete_partial(&self, seq: i64) -> SessionResult<()> {
+        let path = self.partials_dir().join(format!("{seq:010}.json"));
         match fs::remove_file(path) {
             Ok(()) => Ok(()),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -240,22 +266,48 @@ mod tests {
             ..Cursor::default()
         };
         store.write_cursor(&cursor).unwrap();
-        let back = store.read_cursor().unwrap();
+        let back = store.read_cursor().unwrap().unwrap();
         assert_eq!(back.iteration, 4);
         fs::write(dir.path().join("cursor.json"), b"{truncated").unwrap();
-        assert_eq!(store.read_cursor().unwrap().iteration, 0);
+        assert!(store.read_cursor().unwrap().is_none());
+        assert!(store.read_meta().unwrap().is_none());
     }
 
     #[test]
-    fn partials_are_sanitized_and_deleted() {
+    fn partials_are_keyed_by_seq_and_restored_in_order() {
         let dir = tempfile::tempdir().unwrap();
         let store = ConversationStore::new(dir.path());
-        store.write_partial("../call/1", &json!({"x": 1})).unwrap();
-        assert!(dir.path().join("partials/___call_1.json").exists());
-        assert_eq!(store.read_partial("../call/1").unwrap()["x"], 1);
-        store.delete_partial("../call/1").unwrap();
-        store.delete_partial("../call/1").unwrap();
-        assert!(store.write_partial("", &json!({})).is_err());
+        store.write_partial(12, &json!({"seq": 12})).unwrap();
+        store.write_partial(7, &json!({"seq": 7})).unwrap();
+        assert!(dir.path().join("partials/0000000012.json").exists());
+        assert_eq!(store.read_partial(7).unwrap().unwrap()["seq"], 7);
+        assert!(store.read_partial(99).unwrap().is_none());
+        let all = store.read_all_partials().unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0]["seq"], 7);
+        assert_eq!(all[1]["seq"], 12);
+        store.delete_partial(7).unwrap();
+        store.delete_partial(7).unwrap();
+        assert!(store.write_partial(-1, &json!({})).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn conversation_files_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConversationStore::new(dir.path());
+        store.add_part(0, &json!({})).unwrap();
+        store.write_meta(&serde_json::Map::new()).unwrap();
+        store.write_partial(1, &json!({})).unwrap();
+        for path in [
+            dir.path().join("parts/0000000000.json"),
+            dir.path().join("meta.json"),
+            dir.path().join("partials/0000000001.json"),
+        ] {
+            let mode = fs::metadata(path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
     }
 
     #[test]

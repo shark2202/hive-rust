@@ -28,5 +28,8 @@ pub mod store;
 
 pub use cold::{ColdSession, colony_active_session, list_cold_sessions, list_colony_sessions};
 pub use conversation::{ConversationStore, Cursor};
-pub use state::{Metrics, Progress, ResultBody, SessionState, SessionStatus, Timestamps};
+pub use state::{
+    SessionMetrics, SessionProgress, SessionResult as SessionResultBody, SessionState,
+    SessionStatus, SessionTimestamps,
+};
 pub use store::{Checkpoint, CheckpointStore, SessionStore};

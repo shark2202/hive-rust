@@ -7,6 +7,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CRATE="${1:?usage: verify-crate.sh <crate> [timeout-seconds]}"
 TIMEOUT="${2:-180}"
 cd "$ROOT/rust"
+CLIPPY_LOG="$(mktemp -t verify-clippy.XXXXXX)"
+TEST_LOG="$(mktemp -t verify-test.XXXXXX)"
+trap 'rm -f "$CLIPPY_LOG" "$TEST_LOG"' EXIT
 
 fail=0
 say() { printf '%s\n' "$*"; }
@@ -30,17 +33,17 @@ mark $? "V0 workspace metadata loads"
 cargo fmt -p "$CRATE" -- --check >/dev/null 2>&1
 mark $? "V1a cargo fmt --check"
 
-with_timeout cargo clippy -p "$CRATE" --all-targets -- -D warnings >/tmp/verify-clippy.log 2>&1
+with_timeout cargo clippy -p "$CRATE" --all-targets -- -D warnings >"$CLIPPY_LOG" 2>&1
 clippy_rc=$?
 [ $clippy_rc -eq 124 ] && say "  (clippy timed out after ${TIMEOUT}s)"
 mark $clippy_rc "V1b cargo clippy -D warnings"
 
 # V2 tests under timeout.
 start=$(date +%s)
-with_timeout cargo test -p "$CRATE" >/tmp/verify-test.log 2>&1
+with_timeout cargo test -p "$CRATE" >"$TEST_LOG" 2>&1
 test_rc=$?
 elapsed=$(( $(date +%s) - start ))
-tests=$(grep -oE '[0-9]+ passed' /tmp/verify-test.log | awk '{s+=$1} END {print s+0}')
+tests=$(grep -oE '[0-9]+ passed' "$TEST_LOG" | awk '{s+=$1} END {print s+0}')
 [ "$tests" -gt 0 ] && test_rc_ok=0 || test_rc_ok=1
 mark $test_rc "V2a cargo test (${tests} passed, ${elapsed}s)"
 mark $test_rc_ok "V2b at least one test"
@@ -49,6 +52,9 @@ mark $test_rc_ok "V2b at least one test"
 
 # V3/V4 source hygiene.
 src="$ROOT/rust/crates/$CRATE/src"
+if [ "$CRATE" = "hive-app" ]; then
+  src="$ROOT/rust/app/src"
+fi
 if [ -d "$src" ]; then
   stubs=$(grep -rnE '\b(todo!|unimplemented!)' "$src" 2>/dev/null || true)
   [ -z "$stubs" ] && mark 0 "V3 no todo!/unimplemented!" || { say "FAIL  V3 stubs:"; say "$stubs"; fail=1; }
@@ -56,13 +62,17 @@ if [ -d "$src" ]; then
   unsafe_hits=$(grep -rnE '\bunsafe[[:space:]]*(\{|fn\b|impl\b|extern\b)' "$src" 2>/dev/null | grep -v 'forbid(unsafe_code)' || true)
   [ -z "$unsafe_hits" ] && mark 0 "V4 no unsafe blocks" || { say "FAIL  V4 unsafe:"; say "$unsafe_hits"; fail=1; }
 
-  if head -40 "$src/lib.rs" 2>/dev/null | grep -q '//! Trace:'; then
+  trace_file="$src/lib.rs"
+  [ -f "$trace_file" ] || trace_file="$(find "$src" -name '*.rs' | sort | head -1)"
+  if head -40 "$trace_file" 2>/dev/null | grep -q '//! Trace:'; then
     say "PASS  V5 lib.rs carries a Trace header"
   else
     say "FAIL  V5 lib.rs carries a Trace header"; fail=1
   fi
 
-  if grep -q 'workspace = true' "$ROOT/rust/crates/$CRATE/Cargo.toml" 2>/dev/null; then
+  manifest="$ROOT/rust/crates/$CRATE/Cargo.toml"
+  [ "$CRATE" = "hive-app" ] && manifest="$ROOT/rust/app/Cargo.toml"
+  if grep -q 'workspace = true' "$manifest" 2>/dev/null; then
     say "PASS  V6 Cargo.toml inherits workspace settings"
   else
     say "FAIL  V6 Cargo.toml inherits workspace settings"; fail=1

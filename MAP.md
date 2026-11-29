@@ -67,7 +67,7 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | todo |
+| DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | in_progress (2026-11-30) | `hive-types` 5 tests（SessionId/ColonyId/WorkerId/QueenId 校验 + serde） |
 | DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | in_progress (2026-11-29) | `hive-schemas` 56 tests |
 | DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | in_progress (2026-11-29) | `hive-storage` 137 tests |
 | DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | in_progress (2026-11-29) | `hive-storage::global_db`（含在 137 tests） |
@@ -78,7 +78,7 @@
 | DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-credentials` 87 tests（含 Fernet） |
 | DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | in_progress (2026-11-29) | Fernet 与 store 已覆盖；local/aden 后端待补 |
 | DATA-11 | OAuth2 提供者与刷新 | `framework/credentials/oauth2/` | 本地假服务测试 | DATA-10 | todo |
-| DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | in_progress (2026-11-29) | `hive-session` 15 tests：state/parts/cursor/partials/checkpoints/cold list/summary rebuild；fork、标题、报告包待做 |
+| DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | in_progress (2026-11-30) | `hive-session` 19 tests：权威 state schema、0600、seq partials、checkpoints、cold/summary；fork/标题/报告包待做 |
 | DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/host/triggers.py` | go triggers 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-triggers` 17 tests（croniter 兼容、missed、ISO） |
 | DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | in_progress (2026-11-29) | `hive-ratelimit` 65 tests（社交 + 调用限流） |
 | DATA-15 | Queen 定义/人格/worker 定义/worker profile | `framework/agents/queen/`、`host/worker_definition.py` | `contracts/*.schema.json` | DATA-01 | todo |
@@ -94,8 +94,8 @@
 | RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | in_progress (2026-11-30) | `hive-llm` 115 tests |
 | RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | in_progress (2026-11-30) | `hive-llm-transport` 83 tests（本地假服务） |
 | RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | in_progress (2026-11-30) | 含在 `hive-llm-transport` 83 tests |
-| RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | in_progress (2026-11-30) | agentloop agent running |
-| RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | in_progress (2026-11-30) | 同一 agent |
+| RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | in_progress (2026-11-30) | `hive-agentloop` 132 tests（含 hive-session 适配） |
+| RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | in_progress (2026-11-30) | 含在 `hive-agentloop` 132 tests |
 | RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | in_progress (2026-11-30) | `hive-tools` 141 tests（注册/门控/builtin/沙箱/terminal） |
 | RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | in_progress (2026-11-30) | mcp agent running |
 | RT-09 | Tracker 工具与 queen lifecycle 工具 | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 单元/集成测试 | DATA-05、RT-07 | todo |

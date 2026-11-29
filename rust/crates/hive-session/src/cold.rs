@@ -304,7 +304,7 @@ fn rebuild_summary(session_dir: &Path) -> Option<Summary> {
         "last_part_seq": max_seq,
     });
     let _ =
-        hive_foundation::atomicfs::write_json(&summary_path(session_dir), &document, Some(0o644));
+        hive_foundation::atomicfs::write_json(&summary_path(session_dir), &document, Some(0o600));
     Some(summary)
 }
 

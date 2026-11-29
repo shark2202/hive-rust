@@ -1,18 +1,20 @@
 //! Session directory store and checkpoints.
 //!
-//! Parity: `go_hive/go-hive/internal/session` (Store, CheckpointStore).
+//! Trace: DATA-12. Reference `go_hive/go-hive/internal/session` for directory
+//! mechanics, but `state.json` follows the authoritative
+//! `framework/schemas/session_state.py` (see `state.rs`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Local, Utc};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::conversation::{ConversationStore, sanitize};
-use crate::state::{Metrics, Progress, ResultBody, SessionState, SessionStatus, Timestamps};
+use crate::state::{SessionState, SessionStatus, python_iso};
 use crate::{SessionError, SessionResult};
 
 static SESSION_ID: LazyLock<Regex> = LazyLock::new(|| {
@@ -35,7 +37,7 @@ impl SessionStore {
     }
 
     /// `session_YYYYMMDD_HHMMSS_<8 hex>`.
-    pub fn generate_id(&self, now: DateTime<Utc>) -> String {
+    pub fn generate_id(&self, now: DateTime<Local>) -> String {
         let suffix = uuid::Uuid::new_v4().simple().to_string();
         format!("session_{}_{}", now.format("%Y%m%d_%H%M%S"), &suffix[..8])
     }
@@ -66,7 +68,7 @@ impl SessionStore {
     pub fn create(
         &self,
         goal_id: &str,
-        now: DateTime<Utc>,
+        now: DateTime<Local>,
     ) -> SessionResult<(SessionState, PathBuf)> {
         let id = self.generate_id(now);
         let dir = self.dir(&id)?;
@@ -79,39 +81,12 @@ impl SessionStore {
         ] {
             fs::create_dir_all(dir.join(sub))?;
         }
-        let timestamps = Timestamps {
-            created_at: Some(now),
-            updated_at: Some(now),
-            ..Timestamps::default()
-        };
-        let state = SessionState {
-            schema_version: "1.1".into(),
-            session_id: id.clone(),
-            stream_id: String::new(),
-            correlation_id: String::new(),
-            status: SessionStatus::Active,
-            goal_id: goal_id.to_string(),
-            agent_id: String::new(),
-            entry_point: "start".into(),
-            timestamps,
-            progress: Progress::default(),
-            result: ResultBody::default(),
-            data_buffer: Some(Map::new()),
-            metrics: Metrics::default(),
-            problems: None,
-            decisions: None,
-            current_run_id: String::new(),
-            pid: None,
-            isolation_level: "shared".into(),
-        };
+        let state = SessionState::new(&id, goal_id, now);
         self.write_state(&state)?;
         let mut meta = Map::new();
         meta.insert("session_id".into(), Value::String(id));
         meta.insert("phase_id".into(), Value::String(String::new()));
-        meta.insert(
-            "created_at".into(),
-            Value::String(now.to_rfc3339_opts(SecondsFormat::Nanos, true)),
-        );
+        meta.insert("created_at".into(), Value::String(python_iso(now)));
         self.conversations(&state.session_id)?.write_meta(&meta)?;
         Ok((state, dir))
     }
@@ -124,14 +99,14 @@ impl SessionStore {
     pub fn write_state(&self, state: &SessionState) -> SessionResult<()> {
         state.validate().map_err(SessionError::Message)?;
         let path = self.dir(&state.session_id)?.join("state.json");
-        hive_foundation::atomicfs::write_json(&path, state, Some(0o644))?;
+        hive_foundation::atomicfs::write_json(&path, state, Some(0o600))?;
         Ok(())
     }
 
     pub fn update_state<F>(
         &self,
         id: &str,
-        now: DateTime<Utc>,
+        now: DateTime<Local>,
         update: F,
     ) -> SessionResult<SessionState>
     where
@@ -176,7 +151,7 @@ impl SessionStore {
                 break;
             }
         }
-        states.sort_by_key(|state| std::cmp::Reverse(state.timestamps.created_at));
+        states.sort_by_key(|state| std::cmp::Reverse(state.timestamps.started_at.clone()));
         Ok(states)
     }
 
@@ -235,7 +210,7 @@ impl CheckpointStore {
                 .timestamp_nanos_opt()
                 .unwrap_or_default()
         );
-        hive_foundation::atomicfs::write_json(&self.base.join(name), &checkpoint, Some(0o644))?;
+        hive_foundation::atomicfs::write_json(&self.base.join(name), &checkpoint, Some(0o600))?;
         self.reindex()?;
         Ok(())
     }
@@ -255,7 +230,7 @@ impl CheckpointStore {
             .filter(|name| name.starts_with("cp_") && name.ends_with(".json"))
             .collect();
         names.sort();
-        hive_foundation::atomicfs::write_json(&self.base.join("index.json"), &names, Some(0o644))?;
+        hive_foundation::atomicfs::write_json(&self.base.join("index.json"), &names, Some(0o600))?;
         Ok(())
     }
 }
@@ -269,7 +244,7 @@ mod tests {
     fn generated_ids_match_pattern() {
         let dir = tempfile::tempdir().unwrap();
         let store = SessionStore::new(dir.path());
-        let id = store.generate_id(Utc::now());
+        let id = store.generate_id(Local::now());
         assert!(SessionStore::valid_id(&id), "{id}");
         assert!(SessionStore::valid_segment(&id));
         assert!(!SessionStore::valid_segment(".."));
@@ -281,14 +256,16 @@ mod tests {
     fn create_read_update_and_list() {
         let dir = tempfile::tempdir().unwrap();
         let store = SessionStore::new(dir.path());
-        let (created, path) = store.create("goal", Utc::now()).unwrap();
+        let (created, path) = store.create("goal", Local::now()).unwrap();
         assert!(path.join("conversations/parts").is_dir());
         assert!(path.join("state.json").is_file());
         let loaded = store.read_state(&created.session_id).unwrap();
         assert_eq!(loaded.goal_id, "goal");
         assert_eq!(loaded.status, SessionStatus::Active);
+        assert!(!loaded.timestamps.started_at.is_empty());
+        assert!(loaded.timestamps.started_at.contains('T'));
 
-        let later = Utc::now() + chrono::Duration::seconds(5);
+        let later = Local::now() + chrono::Duration::seconds(5);
         let updated = store
             .update_state(&created.session_id, later, |state| {
                 state.status = SessionStatus::Completed;
@@ -312,6 +289,35 @@ mod tests {
         let store = SessionStore::new(dir.path());
         assert!(store.dir("../escape").is_err());
         assert!(store.dir("ok name").is_ok());
+    }
+
+    #[test]
+    fn state_file_is_private() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SessionStore::new(dir.path());
+        let (created, path) = store.create("goal", Local::now()).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(path.join("state.json"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+            let meta = fs::metadata(
+                store
+                    .conversations(&created.session_id)
+                    .unwrap()
+                    .base()
+                    .join("meta.json"),
+            )
+            .unwrap()
+            .permissions()
+            .mode()
+                & 0o777;
+            assert_eq!(meta, 0o600);
+        }
     }
 
     #[test]
@@ -348,7 +354,7 @@ mod tests {
     fn conversations_and_logs_dirs() {
         let dir = tempfile::tempdir().unwrap();
         let store = SessionStore::new(dir.path());
-        let (created, path) = store.create("g", Utc::now()).unwrap();
+        let (created, path) = store.create("g", Local::now()).unwrap();
         assert_eq!(
             store.logs_dir(&created.session_id).unwrap(),
             path.join("logs")
@@ -358,7 +364,7 @@ mod tests {
             path.join("artifacts")
         );
         let conversations = store.conversations(&created.session_id).unwrap();
-        let meta = conversations.read_meta().unwrap();
+        let meta = conversations.read_meta().unwrap().unwrap();
         assert_eq!(meta["session_id"], created.session_id);
     }
 }

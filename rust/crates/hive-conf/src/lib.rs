@@ -295,17 +295,27 @@ pub fn vision_fallback_api_base(home: &Home) -> Option<String> {
     None
 }
 
-/// `loop.max_tool_result_chars`, or `fallback` when unset/unacceptable.
+/// The raw `loop.max_tool_result_chars` value, exactly as Python returns it.
 ///
 /// Parity: `framework/config.py::get_max_tool_result_chars`.
+pub fn max_tool_result_chars_raw(home: &Home) -> Option<Value> {
+    section(home, "loop")?.get("max_tool_result_chars").cloned()
+}
+
+/// Integer convenience for callers that need a count.
+///
+/// Python returns the raw value; downstream `int` fields accept JSON integers
+/// and booleans (bool is an int subclass). Strings and floats are not coerced
+/// here — call [`max_tool_result_chars_raw`] when the raw value matters.
 pub fn max_tool_result_chars(home: &Home, fallback: i64) -> i64 {
-    section(home, "loop")
-        .and_then(|section| {
-            section
-                .get("max_tool_result_chars")
-                .and_then(numeric_config_int)
-        })
-        .unwrap_or(fallback)
+    match max_tool_result_chars_raw(home) {
+        Some(Value::Number(number)) => number
+            .as_i64()
+            .or_else(|| number.as_u64().and_then(|value| i64::try_from(value).ok()))
+            .unwrap_or(fallback),
+        Some(Value::Bool(flag)) => i64::from(flag),
+        _ => fallback,
+    }
 }
 
 /// `worker_llm.max_context_tokens`, else `llm.max_context_tokens`, else
@@ -385,13 +395,16 @@ mod tests {
     }
 
     #[test]
-    fn max_tool_result_chars_accepts_numeric_strings() {
+    fn max_tool_result_chars_matches_python_raw_value() {
+        // Python returns the raw value; the int helper accepts only JSON
+        // integers/bools and otherwise keeps the caller's fallback.
         for (value, expected) in [
             (json!(4096), 4096),
-            (json!(4096.0), 4096),
             (json!(true), 1),
-            (json!("4096"), 4096),
-            (json!(" 4096 "), 4096),
+            (json!(false), 0),
+            (json!(4096.0), 99),
+            (json!("4096"), 99),
+            (json!(" 4096 "), 99),
             (json!("not-a-number"), 99),
             (json!(4096.5), 99),
             (json!(""), 99),
@@ -400,7 +413,15 @@ mod tests {
             let (_dir, home) =
                 home_with(&json!({"loop": {"max_tool_result_chars": value}}).to_string());
             assert_eq!(max_tool_result_chars(&home, 99), expected, "value={value}");
+            assert_eq!(
+                max_tool_result_chars_raw(&home),
+                Some(value.clone()),
+                "raw value={value}"
+            );
         }
+        let (_dir, home) = home_with("{}");
+        assert_eq!(max_tool_result_chars(&home, 99), 99);
+        assert_eq!(max_tool_result_chars_raw(&home), None);
     }
 
     #[test]

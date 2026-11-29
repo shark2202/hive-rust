@@ -1,0 +1,41 @@
+[package]
+name = "hive-agentloop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+indexmap.workspace = true
+regex.workspace = true
+hive-types = { path = "../hive-types" }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-llm = { path = "../hive-llm" }
+hive-eventbus = { path = "../hive-eventbus" }
+hive-tasks = { path = "../hive-tasks" }
+hive-memory = { path = "../hive-memory" }
+hive-tools = { path = "../hive-tools" }
+# Optional: the store adapter is feature-gated because hive-session's public
+# surface is still settling (a run-interface change can break compilation).
+hive-session = { path = "../hive-session", optional = true }
+
+[features]
+default = ["hive-session-store"]
+hive-session-store = ["dep:hive-session"]
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

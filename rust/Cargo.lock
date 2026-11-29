@@ -659,14 +659,23 @@ dependencies = [
 name = "hive-cli"
 version = "1.0.15-rs.1"
 dependencies = [
+ "chrono",
  "clap",
  "hive-conf",
+ "hive-credentials",
  "hive-foundation",
  "hive-home",
+ "hive-mcp",
+ "hive-session",
+ "hive-skills",
  "hive-types",
+ "reqwest",
  "serde",
  "serde_json",
+ "serde_yaml",
+ "tempfile",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
