@@ -1274,6 +1274,17 @@ async fn execution_routes_validate_and_fail_explicitly() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"], "message is required");
 
+    // Python treats whitespace as a real message (`if not message`); only ""
+    // is rejected.
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/chat"),
+        json!({"message": "   "}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "body: {body}");
+
     let (status, body) = send_json(
         &router,
         Method::POST,

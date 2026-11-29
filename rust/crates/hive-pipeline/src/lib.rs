@@ -348,14 +348,19 @@ impl InputValidationStage {
         let mut schemas = std::collections::BTreeMap::new();
         if let Some(object) = config.get("schemas").and_then(Value::as_object) {
             for (entry, schema) in object {
-                let Some(fields) = schema.as_object() else {
-                    continue;
-                };
+                let fields = schema.as_object().ok_or_else(|| {
+                    PipelineError::Message(format!(
+                        "input_validation schemas[{entry:?}] must be an object"
+                    ))
+                })?;
                 let mut parsed = std::collections::BTreeMap::new();
                 for (key, expected) in fields {
-                    if let Some(name) = expected.as_str() {
-                        parsed.insert(key.clone(), name.to_string());
-                    }
+                    let name = expected.as_str().ok_or_else(|| {
+                        PipelineError::Message(format!(
+                            "input_validation schemas[{entry:?}][{key:?}] must be a type name"
+                        ))
+                    })?;
+                    parsed.insert(key.clone(), name.to_string());
                 }
                 schemas.insert(entry.clone(), parsed);
             }
@@ -385,7 +390,7 @@ fn python_type_name(value: &Value) -> &'static str {
 }
 
 fn matches_python_type(value: &Value, expected: &str) -> Result<bool, String> {
-    Ok(match expected.to_ascii_lowercase().as_str() {
+    Ok(match expected.trim().to_ascii_lowercase().as_str() {
         "str" | "string" => value.is_string(),
         // bool is an int subclass upstream; `isinstance(True, int)` is True.
         "int" | "integer" => value.is_i64() || value.is_u64() || value.is_boolean(),
@@ -720,6 +725,22 @@ mod tests {
         let mut request = ctx();
         request.input_data.insert("x".into(), json!(1));
         assert!(stage.process(&request).await.is_err());
+    }
+
+    #[test]
+    fn malformed_input_schemas_are_rejected_at_construction() {
+        for schemas in [
+            json!({"start": "not-a-schema-object"}),
+            json!({"start": {"value": 5}}),
+        ] {
+            let config = schema_config(schemas);
+            assert!(
+                InputValidationStage::from_config(&config).is_err(),
+                "malformed schema must error"
+            );
+        }
+        let config = schema_config(json!({"start": {"value": " float "}}));
+        assert!(InputValidationStage::from_config(&config).is_ok());
     }
 
     #[tokio::test]

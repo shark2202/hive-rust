@@ -105,7 +105,7 @@ pub async fn chat(
         .get("images")
         .and_then(Value::as_array)
         .is_some_and(|images| !images.is_empty());
-    if message.trim().is_empty() && !has_images {
+    if message.is_empty() && !has_images {
         return crate::routes::ApiError::bad_request("message is required").into_response();
     }
 
