@@ -18,15 +18,19 @@
 
 | crate | 测试数 | 说明 |
 | --- | ---: | --- |
-| hive-agentloop | 132 | verifier-d 进行中 |
-| hive-mcp | 80 | verifier-d 进行中 |
-| hive-server | 63 | verifier-d 进行中 |
-| hive-colony | 96 | verifier-d 进行中 |
-| hive-queen | 107 | verifier-e 进行中 |
-| hive-orchestrator | 66 | verifier-e 进行中 |
-| hive-maintenance | 63 | verifier-e 进行中 |
-| hive-sentinel | 141 | verifier-e 进行中；1 个 flaky 待修 |
-| hive-pipeline | 7 | verifier-e 进行中；infra stages 未接 |
+| hive-agentloop | 139 | 已按 verifier FAIL 修复，待复验 |
+| hive-mcp | 80 | PASS |
+| hive-server | 64 | stall_check 已修，待复验 |
+| hive-colony | 96 | PASS |
+| hive-queen | 113 | 提示词黄金 fixture/ID/update_profile 已修，待复验 |
+| hive-orchestrator | 72 | Draft7 schema/非对象错误已修，待复验 |
+| hive-maintenance | 63 | PASS |
+| hive-sentinel | 141 | PASS（flaky 已消除） |
+| hive-pipeline | 9 | 已按 verifier FAIL 修复，待复验 |
+| hive-server-config | 31 | verifier-g 进行中（1 ignored） |
+| hive-channels | 81 | verifier-g 进行中 |
+| hive-server-app | 6 | 组合入口；待 verifier |
+| hive-server-sessions/queens/loader/streamtoken | 70/31/101/66 | PASS |
 
 ## 3. 当前全工作区门禁
 
