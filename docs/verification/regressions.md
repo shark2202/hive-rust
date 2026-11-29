@@ -29,3 +29,4 @@
 | REG-017 | 2026-11-30 | `hive --version` 输出 `1.0.15-rs.1`，上游为 `1.0.15` | 未为 port 后缀立 ADR | 已修：ADR-014 明确后缀策略；`app/tests/cli_surface.rs::version_is_exact_and_exits_zero` 锁定 |
 | REG-024 | 2026-11-30 | `hive skill fork --help` / `hive skill fork NAME` 在 debug 构建 panic（clap `Argument names must be unique: 'name'`），47 条契约路径中唯一不可用 | `build_flag` 用 long 名作为 clap arg id（`hive-cli/src/lib.rs:194-195`），与 positional `name` 冲突 | 已修：冲突 flag id 前缀 `flag-`；`app/tests/cli_surface.rs::every_contract_command_help_succeeds` 遍历 47 路径 |
 | REG-025 | 2026-11-30 | 提交的 `app/tests/cli_surface.rs` 未通过 `cargo fmt -p hive-app -- --check`（3 处） | 提交前未跑 fmt | 已修：`cargo fmt -p hive-app`；verify/app 测试通过 |
+| REG-026 | 2026-11-30 | commit da6332f 从干净检出无法构建：`cargo metadata` 失败 | `hive-cli/Cargo.toml` 依赖 `../hive-mcp`，但 `rust/crates/hive-mcp/` 未提交（`??`） | 已修：c486b21 跟踪 `hive-mcp`（及 colony/server），干净归档 `cargo metadata` rc=0；建议 CI 保留“干净 archive 后 metadata”门禁 |

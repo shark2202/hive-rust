@@ -91,26 +91,19 @@
 
 ## 4.1 独立验收（ADR-013，verifier 报告）
 
-| crate | Verdict | 依据 |
-| --- | --- | --- |
-| hive-foundation | PASS | docs/verification/hive-foundation.md |
-| hive-home | PASS | docs/verification/hive-home.md |
-| hive-eventbus | PASS | docs/verification/hive-eventbus.md |
-| hive-llm | PASS | docs/verification/hive-llm.md |
-| hive-llm-transport | PASS | docs/verification/hive-llm-transport.md |
-| hive-memory | PASS | docs/verification/hive-memory.md |
-| hive-ratelimit | PASS | docs/verification/hive-ratelimit.md |
-| hive-tools | PASS | docs/verification/hive-tools.md |
-| hive-triggers | PASS | docs/verification/hive-triggers.md |
-| hive-conf | FAIL → 已修复，待复验 | REG-012/014；`max_tool_result_chars_raw`、float 拒绝 |
-| hive-session | FAIL → 已修复，待复验 | REG-010/011/016；权威 state schema、0600、seq partials |
-| hive-types | FAIL → 已修复，待复验 | 新增 id 校验与精确版本测试 |
-| hive-app | FAIL → 已修复，待复验 | 新增 7 个二进制契约测试 |
-| hive-cli | FAIL → 已修复，待复验 | 命令树由契约生成（47 路径） |
-| hive-schemas/storage/tracker/tasks/skills/credentials | 待 verifier-b | — |
-| hive-agentloop / hive-mcp | 机械 PASS，待语义 verifier | 132 / 80 tests |
+**PASS（20 个 crate）**：foundation、home、conf、types、session、app、cli、
+schemas、storage、tracker、tasks、skills、credentials、triggers、ratelimit、
+eventbus、memory、llm、llm-transport、tools。
 
-**当前 23 个 crate，1854 tests（worker 证据候选）**；`scripts/verify-crate.sh` 机械门禁 17/23 通过，进行中的 crate 见 MAP。
+| 状态 | crate / 说明 |
+| --- | --- |
+| PASS | 上述 20 个；报告在 `docs/verification/*.md`，默认 FAIL 的 verifier 逐条给证据 |
+| 待 verifier | agentloop、mcp、server、colony（verifier-d 进行中） |
+| 待 verifier | queen、orchestrator、maintenance、sentinel、pipeline（机械/测试绿，语义验收未跑） |
+| 进行中 | server-sessions/config/queens、loader、channels、streamtoken |
+| 已修 FAIL | conf/session/types/app/cli/schemas/storage/tasks/skills（见 `docs/verification/regressions.md`） |
+
+> 只有 verifier 的 `Verdict: PASS` 才算完成；worker/协调方的 `cargo test` 数字只是证据候选。
 
 ## 5. 已知差异 / 风险
 

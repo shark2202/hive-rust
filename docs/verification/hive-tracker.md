@@ -47,7 +47,7 @@ rust/target-verifier/debug/verify-interop-probe tracker-exec  /tmp/.../tracker.d
 
 1. 无确认的行为差异。
 2. 记录性说明：本 crate 的 `tools.rs` 已实现 tracker 工具与 schema，但工具在 AgentLoop/Queen 上的接线属于 RT-09（MAP 中另列），不构成本 crate 缺陷。
-3. 记录性说明：并行 worker 共用 `scripts/verify-crate.sh` 的固定 `/tmp/verify-test.log` 会造成 V2b 假 FAIL（本次首轮已复现），已登记 REG-016。
+3. 记录性说明：并行 worker 共用 `scripts/verify-crate.sh` 的固定 `/tmp/verify-test.log` 曾造成 V2b 假 FAIL（本次首轮复现）；该脚本已改为 `mktemp` 唯一日志（REG-013，已修），本报告最终证据使用独立 `CARGO_TARGET_DIR` 与私有日志。
 
 ## 复跑命令
 
