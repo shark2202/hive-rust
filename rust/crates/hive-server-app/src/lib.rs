@@ -11,7 +11,9 @@ use std::path::PathBuf;
 
 use axum::Router;
 use hive_home::Home;
-use hive_server::{AppState, apply_global_layers, base_router};
+use hive_queen::profile_store::DefaultQueens;
+use hive_server::{AppState, FrontendDist, apply_global_layers, base_router};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Server startup failure.
@@ -53,8 +55,14 @@ impl Default for ServeOptions {
 }
 
 /// Build the complete router (core routes; group routers merge here later).
-pub fn build_app(home: Home, _frontend_dist: Option<PathBuf>) -> Router {
-    build_app_with_state(AppState::new(home))
+pub fn build_app(home: Home, frontend_dist: Option<PathBuf>) -> Router {
+    let mut state = AppState::new(home);
+    if let Some(dir) = frontend_dist
+        && let Some(dist) = FrontendDist::resolve(dir)
+    {
+        state.frontend_dist = Some(dist);
+    }
+    build_app_with_state(state)
 }
 
 /// Build the router from a prepared state (tests inject seams here).
@@ -66,8 +74,12 @@ pub fn build_app_with_state(state: AppState) -> Router {
     let base = base_router(state.clone());
     let sessions = hive_server_sessions::router()
         .with_state(hive_server_sessions::GroupState::new(home.clone()));
-    let queens = hive_server_queens::router().with_state(hive_server_queens::GroupState::new(home));
-    apply_global_layers(base.merge(sessions).merge(queens), state)
+    // INFALLIBLE: the bundled YAMLs are compiled in and covered by a test.
+    let defaults = DefaultQueens::bundled().expect("bundled queen profiles are valid");
+    let queens = hive_server_queens::router()
+        .with_state(hive_server_queens::GroupState::new(home.clone()).with_defaults(defaults));
+    let config = hive_server_config::router().with_state(hive_server_config::GroupState::new(home));
+    apply_global_layers(base.merge(sessions).merge(queens).merge(config), state)
 }
 
 /// Run the server until SIGINT/SIGTERM (or the listener fails).
@@ -75,7 +87,7 @@ pub async fn serve(home: Home, options: ServeOptions) -> Result<(), ServeError> 
     let addr: SocketAddr = format!("{}:{}", options.host, options.port)
         .parse()
         .map_err(|error| ServeError::Home(format!("invalid bind address: {error}")))?;
-    let app = build_app(home, options.frontend_dist.clone());
+    let app = build_app(home.clone(), options.frontend_dist.clone());
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|source| ServeError::Bind {
@@ -89,10 +101,68 @@ pub async fn serve(home: Home, options: ServeOptions) -> Result<(), ServeError> 
             let _ = hive_foundation::platform::open_path(std::path::Path::new(&url));
         });
     }
+    write_server_marker(&home, local.port());
     eprintln!("hive server listening on http://{local}");
-    axum::serve(listener, app)
+    let result = axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
         .await
-        .map_err(|error| ServeError::Serve(error.to_string()))
+        .map_err(|error| ServeError::Serve(error.to_string()));
+    clear_server_marker(&home);
+    result
+}
+
+fn server_marker_path(home: &Home) -> PathBuf {
+    home.root.join("maintenance").join("server.lock")
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct ServerMarker {
+    pid: u32,
+    port: u16,
+    started_at: f64,
+}
+
+fn write_server_marker(home: &Home, port: u16) {
+    let marker = ServerMarker {
+        pid: std::process::id(),
+        port,
+        started_at: hive_foundation::clock::epoch_seconds(),
+    };
+    if let Err(error) =
+        hive_foundation::atomicfs::write_json(&server_marker_path(home), &marker, Some(0o600))
+    {
+        eprintln!("janitor: failed to write server marker: {error}");
+    }
+}
+
+fn clear_server_marker(home: &Home) {
+    let path = server_marker_path(home);
+    let Ok(marker) = hive_foundation::atomicfs::read_json::<ServerMarker>(&path) else {
+        return;
+    };
+    if marker.pid == std::process::id() {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut signal) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            signal.recv().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
 }
 
 /// Build a router with the process `HIVE_HOME` resolved.
@@ -184,7 +254,7 @@ mod tests {
 mod composition_tests {
     use super::*;
     use axum::body::Body;
-    use axum::http::{Request, StatusCode};
+    use axum::http::{Request, StatusCode, header};
     use tower::ServiceExt;
 
     fn home() -> Home {
@@ -193,21 +263,22 @@ mod composition_tests {
         Home::new(dir)
     }
 
-    async fn get(app: Router, uri: &str) -> (StatusCode, String) {
+    async fn get(app: Router, uri: &str) -> (StatusCode, axum::http::HeaderMap, String) {
         let response = app
             .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
             .await
             .unwrap();
         let status = response.status();
+        let headers = response.headers().clone();
         let body = axum::body::to_bytes(response.into_body(), 8 << 20)
             .await
             .unwrap();
-        (status, String::from_utf8_lossy(&body).into_owned())
+        (status, headers, String::from_utf8_lossy(&body).into_owned())
     }
 
     #[tokio::test]
     async fn session_history_route_is_merged() {
-        let (status, body) = get(build_app(home(), None), "/api/sessions/history").await;
+        let (status, _, body) = get(build_app(home(), None), "/api/sessions/history").await;
         assert_eq!(status, StatusCode::OK, "body: {body}");
         assert!(
             body.starts_with('[') || body.starts_with('{'),
@@ -216,14 +287,72 @@ mod composition_tests {
     }
 
     #[tokio::test]
-    async fn queen_profiles_route_is_merged() {
-        let (status, body) = get(build_app(home(), None), "/api/queen/profiles").await;
+    async fn queen_profiles_include_bundled_defaults() {
+        let (status, _, body) = get(build_app(home(), None), "/api/queen/profiles").await;
         assert_eq!(status, StatusCode::OK, "body: {body}");
+        let value: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let queens = value["queens"].as_array().expect("queens array");
+        assert_eq!(queens.len(), 13, "body: {body}");
+        assert!(queens.iter().any(|queen| queen["id"] == "queen_growth"));
+    }
+
+    #[tokio::test]
+    async fn config_routes_are_merged_and_shared_layers_apply() {
+        let (status, headers, body) = get(build_app(home(), None), "/api/config/llm").await;
+        assert_eq!(status, StatusCode::OK, "body: {body}");
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert!(headers.contains_key("x-request-id"));
+
+        let response = build_app(home(), None)
+            .oneshot(
+                Request::builder()
+                    .method("PUT")
+                    .uri("/api/config/features")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"stall_check":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_ne!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    }
+
+    #[tokio::test]
+    async fn colony_notifications_are_owned_once() {
+        let (status, _, body) =
+            get(build_app(home(), None), "/api/colony/demo/notifications").await;
+        // Owned by the config group (not the queens stub): a missing colony
+        // is a domain 404, not an unrouted path or a 405.
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body.contains("Colony 'demo' not found"), "body: {body}");
+    }
+
+    #[tokio::test]
+    async fn explicit_frontend_dist_is_served() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("index.html"), "<html>dashboard</html>").unwrap();
+        let app = build_app(home(), Some(dir.path().to_path_buf()));
+        let (status, _, body) = get(app, "/").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("dashboard"), "body: {body}");
+    }
+
+    #[tokio::test]
+    async fn server_marker_is_written_and_cleared() {
+        let home = home();
+        let path = server_marker_path(&home);
+        let _ = std::fs::remove_file(&path);
+        write_server_marker(&home, 1234);
+        let marker: ServerMarker = hive_foundation::atomicfs::read_json(&path).unwrap();
+        assert_eq!(marker.pid, std::process::id());
+        assert_eq!(marker.port, 1234);
+        clear_server_marker(&home);
+        assert!(!path.exists());
     }
 
     #[tokio::test]
     async fn unknown_paths_do_not_become_api_success() {
-        let (status, _) = get(build_app(home(), None), "/api/no-such-route").await;
+        let (status, _, _) = get(build_app(home(), None), "/api/no-such-route").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
 }

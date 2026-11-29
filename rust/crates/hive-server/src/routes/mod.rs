@@ -67,12 +67,6 @@ pub const REGISTERED_ROUTES: &[RegisteredRoute] = &[
     },
     RegisteredRoute {
         method: "GET",
-        path: "/api/config/features",
-        group: "meta",
-        upstream: true,
-    },
-    RegisteredRoute {
-        method: "GET",
         path: "/api/version",
         group: "meta",
         upstream: false,

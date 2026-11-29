@@ -22,7 +22,6 @@ pub fn register(router: Router<AppState>) -> Router<AppState> {
     router
         .route("/api/version", get(version))
         .route("/api/features", get(features_alias))
-        .route("/api/config/features", get(features_alias))
 }
 
 /// `GET /api/version` body.
@@ -45,7 +44,8 @@ pub async fn version() -> Json<VersionResponse> {
     })
 }
 
-/// `GET /api/features` and `GET /api/config/features`.
+/// `GET /api/features` (the contract alias `/api/config/features` is owned by
+/// `hive-server-config`).
 pub async fn features_alias(State(state): State<AppState>) -> Json<Value> {
     Json(features::features_response(&state.home))
 }

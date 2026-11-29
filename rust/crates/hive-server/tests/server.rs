@@ -373,7 +373,7 @@ async fn features_endpoints_share_the_config_getters() {
     let expected = Value::Object(hive_server::features::feature_flags(&home(&dir)));
     let router = hive_server::build_router(base_state(&dir));
 
-    for uri in ["/api/features", "/api/config/features"] {
+    for uri in ["/api/features"] {
         let (status, _, bytes) = send(router.clone(), get(uri)).await;
         assert_eq!(status, StatusCode::OK, "{uri}");
         let body = json_body(&bytes);
@@ -855,8 +855,8 @@ fn registered_routes_match_the_frozen_openapi_contract() {
         }
     }
 
-    assert_eq!(hive_server::routes::upstream_route_count(), 4);
-    assert_eq!(hive_server::REGISTERED_ROUTES.len(), 6);
+    assert_eq!(hive_server::routes::upstream_route_count(), 3);
+    assert_eq!(hive_server::REGISTERED_ROUTES.len(), 5);
 }
 
 fn method_key_upper(key: &str) -> Option<&'static str> {

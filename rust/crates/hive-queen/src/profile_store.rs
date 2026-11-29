@@ -61,6 +61,69 @@ impl DefaultQueens {
         Ok(Self { profiles })
     }
 
+    /// The shipped personas, embedded at compile time.
+    ///
+    /// The same `queen_defaults/*.yaml` files the Python package ships; both
+    /// the CLI and the server must see the same 13 built-in queens.
+    pub fn bundled() -> QueenResult<Self> {
+        const BUNDLED: &[(&str, &str)] = &[
+            (
+                "queen_brand_design",
+                include_str!("../defaults/queen_brand_design.yaml"),
+            ),
+            (
+                "queen_content_creation",
+                include_str!("../defaults/queen_content_creation.yaml"),
+            ),
+            (
+                "queen_finance_fundraising",
+                include_str!("../defaults/queen_finance_fundraising.yaml"),
+            ),
+            (
+                "queen_growth",
+                include_str!("../defaults/queen_growth.yaml"),
+            ),
+            (
+                "queen_lead_gen",
+                include_str!("../defaults/queen_lead_gen.yaml"),
+            ),
+            ("queen_legal", include_str!("../defaults/queen_legal.yaml")),
+            (
+                "queen_market_research",
+                include_str!("../defaults/queen_market_research.yaml"),
+            ),
+            (
+                "queen_operations",
+                include_str!("../defaults/queen_operations.yaml"),
+            ),
+            (
+                "queen_outbound",
+                include_str!("../defaults/queen_outbound.yaml"),
+            ),
+            (
+                "queen_product_strategy",
+                include_str!("../defaults/queen_product_strategy.yaml"),
+            ),
+            ("queen_sales", include_str!("../defaults/queen_sales.yaml")),
+            (
+                "queen_talent",
+                include_str!("../defaults/queen_talent.yaml"),
+            ),
+            (
+                "queen_technology",
+                include_str!("../defaults/queen_technology.yaml"),
+            ),
+        ];
+        let mut profiles = BTreeMap::new();
+        for (id, yaml) in BUNDLED {
+            profiles.insert(
+                (*id).to_string(),
+                QueenProfile::from_yaml_str(yaml, ProfileKind::Default)?,
+            );
+        }
+        Ok(Self { profiles })
+    }
+
     /// Build from already-parsed profiles (tests, embedded resources).
     pub fn from_profiles<I>(entries: I) -> Self
     where
@@ -502,6 +565,14 @@ mod tests {
 
     fn home(dir: &tempfile::TempDir) -> hive_home::Home {
         hive_home::Home::new(dir.path().join("home"))
+    }
+
+    #[test]
+    fn bundled_defaults_are_the_shipped_thirteen() {
+        let defaults = DefaultQueens::bundled().unwrap();
+        assert_eq!(defaults.len(), 13);
+        assert!(defaults.contains("queen_growth"));
+        assert!(defaults.contains("queen_technology"));
     }
 
     #[test]

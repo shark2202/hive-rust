@@ -1558,7 +1558,6 @@ async fn multi_method_routes_are_reachable() {
     for (method, uri) in [
         (Method::PATCH, "/api/colonies/demo/data/tables/t/rows"),
         (Method::PATCH, "/api/colony/demo/tools"),
-        (Method::PUT, "/api/colony/demo/notifications"),
         (Method::PATCH, "/api/queen/q/tools"),
         (Method::DELETE, "/api/queen/q/tools"),
         (Method::PATCH, "/api/queen/q/skills/s"),

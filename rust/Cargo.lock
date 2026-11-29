@@ -1080,6 +1080,7 @@ dependencies = [
  "hive-conf",
  "hive-foundation",
  "hive-home",
+ "hive-queen",
  "hive-server",
  "hive-server-config",
  "hive-server-queens",

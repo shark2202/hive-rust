@@ -250,21 +250,6 @@ pub const UNIMPLEMENTED: &[UnimplementedRoute] = &[
         reason: NEEDS_DESKTOP,
     },
     UnimplementedRoute {
-        method: "POST",
-        path: "/api/colony/{colony_id}/notifications/test",
-        reason: NEEDS_CHANNEL_HOST,
-    },
-    UnimplementedRoute {
-        method: "GET",
-        path: "/api/colony/{colony_id}/notifications",
-        reason: NEEDS_CHANNEL_HOST,
-    },
-    UnimplementedRoute {
-        method: "PUT",
-        path: "/api/colony/{colony_id}/notifications",
-        reason: NEEDS_CHANNEL_HOST,
-    },
-    UnimplementedRoute {
         method: "GET",
         path: "/api/channels",
         reason: NEEDS_CHANNEL_HOST,

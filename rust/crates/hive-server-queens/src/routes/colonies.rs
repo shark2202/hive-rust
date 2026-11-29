@@ -76,12 +76,6 @@ pub fn routes() -> Router<GroupState> {
         .route("/api/colonies/import/{upload_id}", delete(runtime_stub))
         .route("/api/colony/{colony_id}/tools", get(runtime_stub))
         .merge(Router::new().route("/api/colony/{colony_id}/tools", patch(runtime_stub)))
-        .route("/api/colony/{colony_id}/notifications", get(runtime_stub))
-        .merge(Router::new().route("/api/colony/{colony_id}/notifications", put(runtime_stub)))
-        .route(
-            "/api/colony/{colony_id}/notifications/test",
-            post(runtime_stub),
-        )
 }
 
 async fn runtime_stub() -> Response {
