@@ -80,7 +80,7 @@ pub fn state_without_backend() -> GroupState {
 }
 
 pub fn app(state: GroupState) -> Router {
-    hive_server_browser::router().with_state(state)
+    hive_server_browser::root_router().with_state(state)
 }
 
 pub fn get(uri: &str) -> Request<Body> {

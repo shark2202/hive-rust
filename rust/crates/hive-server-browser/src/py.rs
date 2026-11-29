@@ -24,14 +24,7 @@ pub(crate) fn py_truthy(value: &Value) -> bool {
 pub(crate) fn py_int_value(value: &Value) -> Option<i64> {
     match value {
         Value::Bool(flag) => Some(i64::from(*flag)),
-        Value::Number(number) => number.as_i64().or_else(|| {
-            let float = number.as_f64()?;
-            if float.fract() == 0.0 && float >= i64::MIN as f64 && float <= i64::MAX as f64 {
-                Some(float as i64)
-            } else {
-                None
-            }
-        }),
+        Value::Number(number) => number.as_i64(),
         _ => None,
     }
 }
@@ -62,7 +55,7 @@ pub(crate) fn python_title(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut previous_is_cased = false;
     for ch in text.chars() {
-        let cased = ch.is_uppercase() || ch.is_lowercase() || ch.is_alphabetic();
+        let cased = ch.is_uppercase() || ch.is_lowercase();
         if cased {
             if previous_is_cased {
                 out.extend(ch.to_lowercase());
@@ -117,7 +110,7 @@ mod tests {
     fn bool_is_an_int() {
         assert_eq!(py_int_value(&json!(true)), Some(1));
         assert_eq!(py_int_value(&json!(7)), Some(7));
-        assert_eq!(py_int_value(&json!(7.0)), Some(7));
+        assert_eq!(py_int_value(&json!(7.0)), None);
         assert_eq!(py_int_value(&json!(7.5)), None);
         assert_eq!(py_int_value(&json!("7")), None);
     }
@@ -126,6 +119,9 @@ mod tests {
     fn title_cases_words() {
         assert_eq!(python_title("my agent"), "My Agent");
         assert_eq!(python_title("my-agent-2x"), "My-Agent-2X");
+        // Uncased scripts are word boundaries, not word characters.
+        assert_eq!(python_title("我 agent"), "我 Agent");
+        assert_eq!(python_title("агент тест"), "Агент Тест");
     }
 
     #[test]

@@ -77,9 +77,13 @@ pub fn router() -> Router<GroupState> {
         .route("/api/browser/tabs", get(browser::browser_tabs))
         .route("/api/browser/tab/reveal", post(browser::browser_tab_reveal))
         .route("/api/discover", get(discover::discover))
+}
+
+/// Routes plus dashboard hosting. Embedded hosts and the browser crate's own
+/// tests use this; `hive-server-app` lets `hive-server`'s static fallback own
+/// the dashboard so there is only one HTTP owner.
+pub fn root_router() -> Router<GroupState> {
+    router()
         .route("/", get(root::index))
-        // Upstream's SPA catch-all: existing dist files are served as-is and
-        // every other GET path falls back to `index.html`; with no dist both
-        // answer the plain 404.
         .route("/{*path}", get(root::index))
 }

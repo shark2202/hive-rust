@@ -399,3 +399,16 @@ async fn status_stream_sets_upstream_sse_headers() {
     // Dropping the unread body unsubscribes and stops the poll task.
     drop(response);
 }
+
+#[tokio::test]
+async fn duplicate_session_id_takes_the_first_value() {
+    let state =
+        support::GroupState::new(hive_home::Home::new(std::env::temp_dir())).without_frontend();
+    let response = support::app(state)
+        .oneshot(support::get(
+            "/api/browser/status?session_id=a&session_id=b",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+}

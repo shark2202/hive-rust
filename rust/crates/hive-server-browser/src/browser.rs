@@ -23,11 +23,10 @@ use std::time::Duration;
 use async_trait::async_trait;
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Query, State};
+use axum::extract::{RawQuery, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use hive_server::{SseFrame, SseHub};
-use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::BACKEND_UNAVAILABLE_REASON;
@@ -297,26 +296,25 @@ async fn status_payload(state: &GroupState, session_id: Option<&str>) -> Value {
     Value::Object(payload)
 }
 
-/// Query for `/api/browser/status` and its stream.
-#[derive(Debug, Default, Deserialize)]
-pub struct StatusQuery {
-    #[serde(default)]
-    session_id: Option<String>,
-}
-
-impl StatusQuery {
-    /// Upstream treats an empty/absent `session_id` as unscoped.
-    fn session_id(&self) -> Option<&str> {
-        self.session_id.as_deref().filter(|value| !value.is_empty())
+/// First `session_id` query value, matching Python's `query.get` (duplicate
+/// keys take the first; empty is unscoped).
+fn first_session_id(raw: Option<&str>) -> Option<String> {
+    let raw = raw?;
+    for pair in raw.split('&') {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        if key == "session_id" && !value.is_empty() {
+            return Some(value.to_string());
+        }
     }
+    None
 }
 
 /// `GET /api/browser/status`.
 pub async fn browser_status(
     State(state): State<GroupState>,
-    Query(query): Query<StatusQuery>,
+    RawQuery(raw): RawQuery,
 ) -> Json<Value> {
-    Json(status_payload(&state, query.session_id()).await)
+    Json(status_payload(&state, first_session_id(raw.as_deref()).as_deref()).await)
 }
 
 #[derive(Debug, PartialEq)]
@@ -353,11 +351,11 @@ fn signature_of(payload: &Value) -> StatusSignature {
 /// upstream 15 s keepalive supplied by [`SseHub`]'s subscription heartbeat.
 pub async fn browser_status_stream(
     State(state): State<GroupState>,
-    Query(query): Query<StatusQuery>,
+    RawQuery(raw): RawQuery,
 ) -> Response {
     let hub = SseHub::new();
     let subscription = hub.subscribe_with_heartbeat(16, Duration::from_secs(15));
-    let session_id = query.session_id().map(str::to_string);
+    let session_id = first_session_id(raw.as_deref());
 
     let first = status_payload(&state, session_id.as_deref()).await;
     hub.publish(&SseFrame::event("status", first.clone()));
