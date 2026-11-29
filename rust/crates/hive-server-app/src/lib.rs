@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use axum::Router;
 use hive_home::Home;
-use hive_server::{AppState, build_router};
+use hive_server::{AppState, apply_global_layers, base_router};
 use thiserror::Error;
 
 /// Server startup failure.
@@ -58,8 +58,16 @@ pub fn build_app(home: Home, _frontend_dist: Option<PathBuf>) -> Router {
 }
 
 /// Build the router from a prepared state (tests inject seams here).
+///
+/// Route-group routers are merged before the global middleware stack so every
+/// route shares the upstream layer order.
 pub fn build_app_with_state(state: AppState) -> Router {
-    build_router(state)
+    let home = state.home.clone();
+    let base = base_router(state.clone());
+    let sessions = hive_server_sessions::router()
+        .with_state(hive_server_sessions::GroupState::new(home.clone()));
+    let queens = hive_server_queens::router().with_state(hive_server_queens::GroupState::new(home));
+    apply_global_layers(base.merge(sessions).merge(queens), state)
 }
 
 /// Run the server until SIGINT/SIGTERM (or the listener fails).
@@ -169,5 +177,53 @@ mod tests {
             .nth(1)
             .and_then(|code| code.parse().ok())
             .unwrap_or(0)
+    }
+}
+
+#[cfg(test)]
+mod composition_tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    fn home() -> Home {
+        let dir = std::env::temp_dir().join(format!("hive-app-compose-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        Home::new(dir)
+    }
+
+    async fn get(app: Router, uri: &str) -> (StatusCode, String) {
+        let response = app
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let body = axum::body::to_bytes(response.into_body(), 8 << 20)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&body).into_owned())
+    }
+
+    #[tokio::test]
+    async fn session_history_route_is_merged() {
+        let (status, body) = get(build_app(home(), None), "/api/sessions/history").await;
+        assert_eq!(status, StatusCode::OK, "body: {body}");
+        assert!(
+            body.starts_with('[') || body.starts_with('{'),
+            "body: {body}"
+        );
+    }
+
+    #[tokio::test]
+    async fn queen_profiles_route_is_merged() {
+        let (status, body) = get(build_app(home(), None), "/api/queen/profiles").await;
+        assert_eq!(status, StatusCode::OK, "body: {body}");
+    }
+
+    #[tokio::test]
+    async fn unknown_paths_do_not_become_api_success() {
+        let (status, _) = get(build_app(home(), None), "/api/no-such-route").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 }

@@ -23,3 +23,13 @@ hive server listening on http://127.0.0.1:18787
 
 结论：Axum 服务、全局中间件、健康路由与访问日志已可运行。业务路由组
 （sessions/config/queens）仍在移植，尚未合并进组合入口。
+
+## 合并路由组后（同一日）
+
+```
+/api/health             200 {"status":"ok",...}
+/api/sessions/history   200 {"sessions":[]}
+/api/queen/profiles     200 {"queens":[...]}
+```
+
+结论：server-sessions 与 server-queens 路由组已合并进统一中间件栈。

@@ -217,10 +217,17 @@ impl AppStateBuilder {
 
 /// Build the HTTP application: route groups, SPA fallback, global layers.
 pub fn build_router(state: AppState) -> Router {
+    apply_global_layers(base_router(state.clone()), state)
+}
+
+/// Core routes and SPA fallback with state attached, but **without** the
+/// global middleware stack. Composition crates merge route-group routers
+/// here, then call [`apply_global_layers`] once so every route shares the
+/// upstream middleware order.
+pub fn base_router(state: AppState) -> Router {
     let router = crate::routes::register(Router::new());
     let router = router.fallback(spa_fallback);
-    let router = router.with_state(state.clone());
-    apply_global_layers(router, state)
+    router.with_state(state)
 }
 
 /// Apply the upstream-ordered global middleware stack to any router.

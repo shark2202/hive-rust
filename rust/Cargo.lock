@@ -1081,6 +1081,8 @@ dependencies = [
  "hive-foundation",
  "hive-home",
  "hive-server",
+ "hive-server-queens",
+ "hive-server-sessions",
  "hive-types",
  "serde",
  "serde_json",

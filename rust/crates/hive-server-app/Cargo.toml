@@ -17,6 +17,8 @@ hive-home = { path = "../hive-home" }
 hive-foundation = { path = "../hive-foundation" }
 hive-conf = { path = "../hive-conf" }
 hive-server = { path = "../hive-server" }
+hive-server-sessions = { path = "../hive-server-sessions" }
+hive-server-queens = { path = "../hive-server-queens" }
 
 [dev-dependencies]
 tempfile.workspace = true

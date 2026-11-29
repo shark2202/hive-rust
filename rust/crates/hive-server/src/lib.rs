@@ -39,7 +39,7 @@ pub mod static_files;
 
 pub use app::{
     AppState, AppStateBuilder, EventSubscription, MAX_ATTACHMENT_UPLOAD_BYTES, MAX_JSON_BODY_BYTES,
-    MAX_WEBHOOK_BODY_BYTES, SessionEventSource, apply_global_layers, build_router,
+    MAX_WEBHOOK_BODY_BYTES, SessionEventSource, apply_global_layers, base_router, build_router,
 };
 pub use boot_status::{BootStageEntry, BootStatus, BootStatusSnapshot};
 pub use error::{ApiError, ApiResult};
