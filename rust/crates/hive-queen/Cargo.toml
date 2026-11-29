@@ -1,0 +1,37 @@
+[package]
+name = "hive-queen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+regex.workspace = true
+indexmap.workspace = true
+hive-types = { path = "../hive-types" }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-agentloop = { path = "../hive-agentloop" }
+hive-memory = { path = "../hive-memory" }
+hive-skills = { path = "../hive-skills" }
+hive-llm = { path = "../hive-llm" }
+hive-tools = { path = "../hive-tools" }
+hive-tracker = { path = "../hive-tracker" }
+hive-tasks = { path = "../hive-tasks" }
+hive-session = { path = "../hive-session" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

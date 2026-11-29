@@ -99,12 +99,12 @@
 | RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | in_progress (2026-11-30) | `hive-tools` 141 tests（注册/门控/builtin/沙箱/terminal） |
 | RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | in_progress (2026-11-30) | `hive-mcp` 80 tests（registry/stdio/http/pool；进程清理） |
 | RT-09 | Tracker 工具与 queen lifecycle 工具 | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 单元/集成测试 | DATA-05、RT-07 | todo |
-| RT-10 | Queen 运行时（人格、阶段、记忆、会话） | `framework/agents/queen/`（4505 行） | go queen 对等 | RT-05 | todo |
+| RT-10 | Queen 运行时（人格、阶段、记忆、会话） | `framework/agents/queen/`（4505 行） | go queen 对等 | RT-05 | in_progress (2026-11-30) | `hive-queen` 107 tests（profile/persona/phases/lifecycle/memory/reflection/timeline） |
 | RT-11 | Colony 运行时（spawn/schedule/collect、worker、db 记账） | `framework/host/`（9759 行） | go colony 84 测试对等 | RT-05、DATA-05 | in_progress (2026-11-30) | `hive-colony` 96 tests（调度/取消/resume/binding/colony.db） |
 | RT-12 | Host/AgentHost/ColonyBinding | `framework/host/` | 生命周期测试 | RT-11 | in_progress (2026-11-30) | 含在 `hive-colony` 96 tests |
-| RT-13 | Orchestrator（DataBuffer、输出校验、安全求值） | `framework/orchestrator/`（4360 行） | 40 测试对等 | RT-05 | todo |
-| RT-14 | Sentinel（监控、告警、修复动作） | `framework/sentinel/`（1618 行） | 单元测试 | RT-01 | todo |
-| RT-15 | 维护/Janitor（tier-1/2/3、存档、保留策略） | `framework/maintenance/`（1525 行） | go janitor 42 测试对等 | DATA-03 | todo |
+| RT-13 | Orchestrator（DataBuffer、输出校验、安全求值） | `framework/orchestrator/`（4360 行） | 40 测试对等 | RT-05 | in_progress (2026-11-30) | `hive-orchestrator` 66 tests |
+| RT-14 | Sentinel（监控、告警、修复动作） | `framework/sentinel/`（1618 行） | 单元测试 | RT-01 | in_progress (2026-11-30) | `hive-sentinel` 141 tests（1 个 flaky 待修） |
+| RT-15 | 维护/Janitor（tier-1/2/3、存档、保留策略） | `framework/maintenance/`（1525 行） | go janitor 42 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-maintenance` 63 tests |
 | RT-16 | Pipeline / stages（收敛运行器） | `framework/pipeline/`（610 行） | go playbook 对等 | RT-05 | in_progress (2026-11-30) | `hive-pipeline` 7 tests（runner/registry/input_validation/cost_guard/rate_limit）；infra stages（llm/mcp/credential/skill）待接线 |
 | RT-17 | 通道/QueenMail/发送器 | `framework/server/channels.py`、`queen_mail*` | 协议测试 | RT-01 | todo |
 | RT-18 | LLMJudge / Playbook 收敛 | `framework/server/judge.py`、`host/playbook/` | 单元测试 | RT-03 | todo |

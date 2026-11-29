@@ -1,0 +1,29 @@
+[package]
+name = "hive-sentinel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+regex.workspace = true
+hive-types = { path = "../hive-types" }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-eventbus = { path = "../hive-eventbus" }
+hive-tracker = { path = "../hive-tracker" }
+hive-tasks = { path = "../hive-tasks" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
