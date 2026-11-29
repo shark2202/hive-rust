@@ -2,9 +2,9 @@
 
 > 依据 ADR-013：本文件区分「worker 证据」「独立 verifier PASS」「未交付」。最后更新：2026-11-30。
 
-## 1. 已交付（独立验收 PASS，24 个 crate）
+## 1. 已交付（独立验收 PASS，33 个 crate）
 
-24 个 crate 由独立 verifier 运行判据并给出 `Verdict: PASS`：
+33 个 crate 由独立 verifier 运行判据并给出 `Verdict: PASS`：
 
 - 基础设施：`hive-types`、`hive-home`、`hive-conf`、`hive-foundation`
 - 数据层：`hive-schemas`、`hive-storage`、`hive-tracker`、`hive-tasks`、`hive-skills`、
@@ -34,7 +34,7 @@
 
 ## 3. 当前全工作区门禁
 
-`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2664 tests / 100 targets；
+`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2671 tests / 100 targets；
 OpenAPI 覆盖 197/226；`rust-anything app replay` 1/1（version）。证据：
 `docs/evidence/2026-11-30-full-gates.md`。
 

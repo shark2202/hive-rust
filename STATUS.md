@@ -91,19 +91,19 @@
 
 ## 4.1 独立验收（ADR-013，verifier 报告）
 
-**PASS（20 个 crate）**：foundation、home、conf、types、session、app、cli、
-schemas、storage、tracker、tasks、skills、credentials、triggers、ratelimit、
-eventbus、memory、llm、llm-transport、tools。
+**PASS（33 个 crate）**：foundation、home、conf、types、session、schemas、storage、
+tracker、tasks、skills、credentials、triggers、ratelimit、eventbus、memory、llm、
+llm-transport、tools、mcp、colony、server、server-sessions、server-queens、
+server-config、loader、streamtoken、channels、app、cli、queen、orchestrator、
+maintenance、sentinel、pipeline。
 
-| 状态 | crate / 说明 |
+| 状态 | crate |
 | --- | --- |
-| PASS | 上述 20 个；报告在 `docs/verification/*.md`，默认 FAIL 的 verifier 逐条给证据 |
-| 待 verifier | agentloop、mcp、server、colony（verifier-d 进行中） |
-| 待 verifier | queen、orchestrator、maintenance、sentinel、pipeline（机械/测试绿，语义验收未跑） |
-| 进行中 | server-sessions/config/queens、loader、channels、streamtoken |
-| 已修 FAIL | conf/session/types/app/cli/schemas/storage/tasks/skills（见 `docs/verification/regressions.md`） |
+| PASS | 上述 33 个；报告在 `docs/verification/*.md` |
+| 待复验 | `hive-agentloop`（N1/N2 已修，142 tests；verifier-d2 重验中） |
+| 未覆盖 | `hive-server-app`（组合层 6 tests；语义验收待跑） |
 
-> 只有 verifier 的 `Verdict: PASS` 才算完成；worker/协调方的 `cargo test` 数字只是证据候选。
+> 只有 verifier 的 `Verdict: PASS` 才算完成；全工作区测试数字只是证据候选。
 
 ## 4.2 路由覆盖（source scan vs contracts/openapi.json）
 
