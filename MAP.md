@@ -38,7 +38,7 @@
 | FND-06 | 环境变量契约（读取、覆盖、清理） | `framework/utils/python_env.py` 等 | `contracts/env-vars.json` | FND-05 | todo | — |
 | FND-07 | 平台适配（打开文件/路径/进程/信号） | `framework/utils/`、`platform` | 三平台测试 | FND-01 | done (2026-11-29) | `hive-foundation::platform` 2 tests；CI 三平台编译 |
 | FND-08 | 时钟与随机（可注入） | `framework/utils/` | 可重复测试 | FND-01 | done (2026-11-29) | `hive-foundation::clock` 3 tests（HIVE_FAKE_NOW） |
-| FND-09 | 日志与运行日志 | `framework/observability/`、`framework/runtimelogs/` | 格式测试 | FND-01 | in_progress (2026-11-29) | `hive-foundation::logging` 3 tests（20MiB×3、HIVE_NO_FILE_LOG）；运行日志 rings 待做 |
+| FND-09 | 日志与运行日志 | `framework/observability/`、`framework/runtimelogs/` | 格式测试 | FND-01 | in_progress (2026-11-29) | `hive-foundation::logging` 3 tests（20MiB×3、HIVE_NO_FILE_LOG）；`observability` 4 tests（ANSI/human/JSON/recent-log ring）；tracing 接线待 SRV-07 |
 | FND-10 | 参数/帮助文本工具（argparse 语义） | `framework/loader/cli.py` 等 | CLI help 黄金用例 | FND-01 | todo | — |
 | FND-11 | Python 环境探测（`pyenv`/解释器选择） | `framework/utils/python_env.py` | 上游行为测试 | FND-06 | in_progress (2026-11-29) | `hive-foundation::pyenv` 5 tests（int/float 语义、uv PYTHONHOME 子进程清理）；解释器选择待做 |
 | FND-12 | 网络守卫（SSRF/地址校验） | `go_hive/internal/netguard`（Go-only） | 单元/边界测试 | FND-01 | done (2026-11-29) | `hive-foundation::netguard` 8 tests（URL 解析、CIDR、host 列表、DNS 注入） |
@@ -52,19 +52,19 @@
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | todo |
-| DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | todo |
-| DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | todo |
-| DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | todo |
+| DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | in_progress (2026-11-29) | `hive-schemas` 56 tests |
+| DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | in_progress (2026-11-29) | `hive-storage` 137 tests |
+| DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | in_progress (2026-11-29) | `hive-storage::global_db`（含在 137 tests） |
 | DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | todo |
-| DATA-06 | 任务计划/状态机/提醒/hook 门禁 | `framework/tasks/`（1509 行）、`framework/tasks/tools/`（936 行） | go tasks 128 测试对等 | DATA-05 | todo |
-| DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | todo |
+| DATA-06 | 任务计划/状态机/提醒/hook 门禁 | `framework/tasks/`（1509 行）、`framework/tasks/tools/`（936 行） | go tasks 128 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-tasks` 79 tests；reminders/async 接线待 RT |
+| DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-skills` 230 tests |
 | DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | todo |
-| DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | todo |
-| DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | todo |
+| DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-credentials` 87 tests（含 Fernet） |
+| DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | in_progress (2026-11-29) | Fernet 与 store 已覆盖；local/aden 后端待补 |
 | DATA-11 | OAuth2 提供者与刷新 | `framework/credentials/oauth2/` | 本地假服务测试 | DATA-10 | todo |
-| DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | todo |
-| DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/sentinel/`、触发器模块 | go triggers 测试对等 | DATA-05 | todo |
-| DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | todo |
+| DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | in_progress (2026-11-29) | `hive-session` 15 tests：state/parts/cursor/partials/checkpoints/cold list/summary rebuild；fork、标题、报告包待做 |
+| DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/host/triggers.py` | go triggers 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-triggers` 17 tests（croniter 兼容、missed、ISO） |
+| DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | in_progress (2026-11-29) | `hive-ratelimit` 65 tests（社交 + 调用限流） |
 | DATA-15 | Queen 定义/人格/worker 定义/worker profile | `framework/agents/queen/`、`host/worker_definition.py` | `contracts/*.schema.json` | DATA-01 | todo |
 | DATA-16 | Soul / playbook 数据结构 | `framework/soul/`、`host/playbook/` | 序列化测试 | DATA-01 | todo |
 | DATA-17 | 资源/图表/长期记忆评测数据结构 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-01 | todo |
