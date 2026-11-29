@@ -20,8 +20,8 @@
 
 ## 3. 当前全工作区门禁
 
-`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2676 tests / 100 targets；
-OpenAPI 覆盖 197/226；`rust-anything app replay` 1/1（version）。证据：
+`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2754 tests / 100+ targets；
+OpenAPI 覆盖 226/226；`rust-anything app replay` 1/1（version）。证据：
 `docs/evidence/2026-11-30-full-gates.md`。
 
 ## 3.1 进行中
@@ -45,7 +45,7 @@ OpenAPI 覆盖 197/226；`rust-anything app replay` 1/1（version）。证据：
 - G5 `tools/` 包（104 个 SaaS/浏览器/PDF 工具）未开始。
 - GitHub Actions 因创建仓库的 OAuth token 缺 `workflow` scope 暂存
   `docs/ci/ci.yml.pending`；本地门禁可复跑。
-- 完整 226/226 OpenAPI 操作覆盖尚未达到；server 路由组进行中。
+- OpenAPI 226/226 操作均有 axum 路由；需要外部服务的路由返回上游一致的 401/501/503。
 - `rust-anything app record/replay/lift` 尚未执行（依赖可运行 server）。
 
 ## 6. 复跑
