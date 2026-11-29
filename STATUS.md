@@ -105,6 +105,17 @@ eventbus、memory、llm、llm-transport、tools。
 
 > 只有 verifier 的 `Verdict: PASS` 才算完成；worker/协调方的 `cargo test` 数字只是证据候选。
 
+## 4.2 路由覆盖（source scan vs contracts/openapi.json）
+
+```
+$ uv run --no-project python scripts/check-route-coverage.py
+operations: 151/226 covered
+```
+
+已合并进 `hive serve` 的路由组：server core（health/startup/features/version）、
+sessions、queens、config、channels/queen-mail。缺失集中在 browser/crm/global-data/
+models/queen tools/session extras。
+
 ## 5. 已知差异 / 风险
 
 | 项 | 状态 |
