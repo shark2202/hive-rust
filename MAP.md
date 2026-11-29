@@ -11,6 +11,22 @@
 - 基线分析：`docs/analysis/whole-app-plan.md`（47 单元；17 ready / 26 caution / 4 blocked）
 - 契约：`contracts/openapi.json`（181 paths / 226 operations）、`contracts/cli-surface.json`
 
+## 验收判据（开工前写死）
+
+每个任务的“好”由以下判据组成，缺一即 `FAIL`（详见 `docs/verification/README.md`）：
+
+- **V1** 该 crate `cargo fmt -p <crate> -- --check` 与 `cargo clippy -p <crate> --all-targets -- -D warnings` 退出 0。
+- **V2** `cargo test -p <crate>` 退出 0，测试数 > 0，完整套件 ≤180s。
+- **V3–V4** 无 `todo!`/`unimplemented!`、无 `unsafe`。
+- **V5–V6** `lib.rs` 有 `//! Trace: <task-id>`；Cargo.toml 继承 workspace。
+- **V7** 每个任务行 `Evidence` 中写的命令可复跑，且输出与记录一致。
+- **V8** 语义抽检：对照 Python/Go 至少 3 个边界行为，Rust 测试断言了结果而非仅 `is_ok()`。
+- **V9** 上游错误分支有 `Err` 与测试；无伪造成功/吞错。
+- **V10** 涉及的契约点（OpenAPI/CLI/schema/磁盘/SSE/凭据）有对应实现或明确的差异记录。
+
+**验收流程**：worker 交证据候选 → 独立 verifier 运行 V1–V10 → 写 `docs/verification/<crate>.md`
+→ 只有 `Verdict: PASS` 才允许把任务改为 `done`。
+
 ## 波次总览
 
 | 波次 | 主题 | 验收 | 任务数 | 前置 |
@@ -123,7 +139,7 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| CLI-01 | `hive` 根命令、`serve`、`open` | `framework/cli.py`、`loader/cli.py` | cli-surface 对等 | SRV-02 | todo |
+| CLI-01 | `hive` 根命令、`serve`、`open` | `framework/cli.py`、`loader/cli.py` | cli-surface 对等 | SRV-02 | in_progress (2026-11-30) | 命令树由 `contracts/cli-surface.json` 生成，47 个命令路径全覆盖；handler 待接线 |
 | CLI-02 | `queen` / `colony` / `session` / `chat` | `loader/cli.py` | cli-surface 对等 | CLI-01、SRV-03–04 | todo |
 | CLI-03 | `skill` 全部子命令 | `framework/skills/cli.py` | cli-surface 对等 | CLI-01、DATA-07 | todo |
 | CLI-04 | `mcp` 全部子命令 | `framework/loader/mcp_registry_cli.py` | cli-surface 对等 | CLI-01、RT-08 | todo |
@@ -132,7 +148,7 @@
 | CLI-07 | `hive-cred token/browse/inspect` | `framework/credentials/cli.py` | cli-surface 对等 | DATA-09–11 | todo |
 | CLI-08 | `global_db` 子命令 | `framework/global_db/cli.py` | 对等测试 | DATA-04 | todo |
 | CLI-09 | `queen_mail_mcp` 入口 | `framework/server/queen_mail_mcp.py` | 协议测试 | RT-17 | todo |
-| CLI-10 | 帮助文本/默认值/退出码黄金对等 | `contracts/cli-surface.json` | `scripts/check-cli.sh` | CLI-01–09 | todo |
+| CLI-10 | 帮助文本/默认值/退出码黄金对等 | `contracts/cli-surface.json` | `scripts/check-cli.sh` | CLI-01–09 | in_progress (2026-11-30) | 覆盖测试：每个契约命令/flag/positional 必须存在；help/version 冒烟 |
 | CLI-11 | `app front-door` / `wire` / `lift` | `rust/app/` | fallback 0 | SRV-14 | todo |
 
 ## W5 — 对等、质量与提纯（G4）

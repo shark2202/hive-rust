@@ -670,6 +670,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-colony"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "futures",
+ "hive-eventbus",
+ "hive-foundation",
+ "hive-home",
+ "hive-tasks",
+ "hive-tracker",
+ "indexmap",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "hive-conf"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -769,6 +791,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-mcp"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "hive-foundation",
+ "hive-home",
+ "hive-tools",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "hive-memory"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -814,6 +853,26 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "hive-server"
+version = "1.0.15-rs.1"
+dependencies = [
+ "axum",
+ "chrono",
+ "futures",
+ "hive-conf",
+ "hive-eventbus",
+ "hive-foundation",
+ "hive-home",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
+ "uuid",
 ]
 
 [[package]]
