@@ -165,18 +165,18 @@ framework/orchestrator/orchestrator.py,1740,RT-13,rust/crates/hive-agentloop/src
 framework/orchestrator/prompting.py,473,RT-13,rust/crates/hive-agentloop/src/orchestrator/,contracts/openapi.json,todo,todo,-
 framework/orchestrator/safe_eval.py,361,RT-13,rust/crates/hive-agentloop/src/orchestrator/,contracts/openapi.json,todo,todo,-
 framework/orchestrator/validator.py,243,RT-13,rust/crates/hive-agentloop/src/orchestrator/,contracts/openapi.json,todo,todo,-
-framework/pipeline/__init__.py,32,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,todo,-
-framework/pipeline/registry.py,104,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,todo,-
-framework/pipeline/runner.py,115,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stage.py,77,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/__init__.py,19,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/cost_guard.py,32,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/credential_resolver.py,61,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/input_validation.py,44,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/llm_provider.py,98,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/mcp_registry.py,104,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/rate_limit.py,41,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
-framework/pipeline/stages/skill_registry.py,60,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,todo,-
+framework/pipeline/__init__.py,32,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/registry.py,104,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/runner.py,115,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stage.py,77,RT-16,rust/crates/hive-agentloop/src/pipeline/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/__init__.py,19,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/cost_guard.py,32,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/credential_resolver.py,61,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/input_validation.py,44,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/llm_provider.py,98,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/mcp_registry.py,104,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/rate_limit.py,41,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
+framework/pipeline/stages/skill_registry.py,60,RT-16,rust/crates/hive-agentloop/src/pipeline/stages/,contracts/openapi.json,todo,in_progress,hive-pipeline 7 tests (infra stages pending)
 framework/rate_limiter.py,361,DATA-14,rust/crates/hive-types/src/ratelimit.rs,contracts/invariants.json,todo,in_progress,hive-ratelimit 65 tests
 framework/runtime/tests/test_forced_cancel_dual_execution.py,180,FND-04,rust/crates/hive-foundation/src/framework/,contracts/config-keys.json,todo,reference,reference
 framework/schemas/__init__.py,19,DATA-02,rust/crates/hive-schemas/src/,contracts/openapi.json,todo,in_progress,hive-schemas 56 tests

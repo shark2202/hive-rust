@@ -105,7 +105,7 @@
 | RT-13 | Orchestrator（DataBuffer、输出校验、安全求值） | `framework/orchestrator/`（4360 行） | 40 测试对等 | RT-05 | todo |
 | RT-14 | Sentinel（监控、告警、修复动作） | `framework/sentinel/`（1618 行） | 单元测试 | RT-01 | todo |
 | RT-15 | 维护/Janitor（tier-1/2/3、存档、保留策略） | `framework/maintenance/`（1525 行） | go janitor 42 测试对等 | DATA-03 | todo |
-| RT-16 | Pipeline / stages（收敛运行器） | `framework/pipeline/`（610 行） | go playbook 对等 | RT-05 | todo |
+| RT-16 | Pipeline / stages（收敛运行器） | `framework/pipeline/`（610 行） | go playbook 对等 | RT-05 | in_progress (2026-11-30) | `hive-pipeline` 7 tests（runner/registry/input_validation/cost_guard/rate_limit）；infra stages（llm/mcp/credential/skill）待接线 |
 | RT-17 | 通道/QueenMail/发送器 | `framework/server/channels.py`、`queen_mail*` | 协议测试 | RT-01 | todo |
 | RT-18 | LLMJudge / Playbook 收敛 | `framework/server/judge.py`、`host/playbook/` | 单元测试 | RT-03 | todo |
 | RT-19 | Claude Code Queens（外部 runner 协议） | `framework/server/claude_code_queens.py` | 协议测试 | RT-11 | todo |
