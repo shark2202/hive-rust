@@ -103,7 +103,7 @@
 - HTTP/CLI/加载：server、server-sessions、server-queens、server-config、server-app、
   loader、streamtoken、channels、cli、app 全 PASS。
 
-> 全工作区 `cargo test --workspace`：2755 tests / 100+ targets 全绿；
+> 全工作区 `cargo test --workspace`：2757 tests / 100+ targets 全绿；
 > fmt/clippy/contracts/no-stubs 全 PASS。数字只是证据候选，完成以 verifier PASS 为准。
 
 ## 4.2 路由覆盖（source scan vs contracts/openapi.json）

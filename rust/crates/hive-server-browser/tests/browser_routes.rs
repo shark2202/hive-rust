@@ -412,3 +412,19 @@ async fn duplicate_session_id_takes_the_first_value() {
         .unwrap();
     assert_eq!(response.status(), axum::http::StatusCode::OK);
 }
+
+#[tokio::test]
+async fn encoded_and_empty_first_session_id_are_accepted() {
+    let state =
+        support::GroupState::new(hive_home::Home::new(std::env::temp_dir())).without_frontend();
+    for uri in [
+        "/api/browser/status?session_id=a%20b",
+        "/api/browser/status?session_id=&session_id=b",
+    ] {
+        let response = support::app(state.clone())
+            .oneshot(support::get(uri))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), axum::http::StatusCode::OK, "{uri}");
+    }
+}
