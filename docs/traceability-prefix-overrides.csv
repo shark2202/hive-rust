@@ -1,0 +1,11 @@
+prefix,status,evidence,rust_target,contract
+framework/schemas/,in_progress,hive-schemas 56 tests,,
+framework/storage/,in_progress,hive-storage 137 tests,,
+framework/global_db/,in_progress,hive-storage 137 tests total,,
+framework/skills/,in_progress,hive-skills 230 tests,,
+framework/credentials/,in_progress,hive-credentials 87 tests (oauth2/local/aden pending),,
+framework/tasks/,in_progress,hive-tasks 79 tests (reminders pending),,
+framework/host/triggers.py,in_progress,hive-triggers 17 tests,,
+framework/rate_limiter.py,in_progress,hive-ratelimit 65 tests,,
+framework/server/session_manager.py,in_progress,hive-session 15 tests (cold/state),,
+framework/server/routes_sessions.py,in_progress,hive-session 15 tests (cold/state subset),,

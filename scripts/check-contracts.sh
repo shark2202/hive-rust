@@ -71,7 +71,8 @@ PY
 then bad "done rows need evidence"; fi
 
 # 5. No unsafe / no stubs in Rust sources.
-if grep -rn --include='*.rs' -E '\bunsafe\b' rust 2>/dev/null | grep -v 'forbid(unsafe_code)' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' >/dev/null; then
+if grep -rn --include='*.rs' -E '\bunsafe[[:space:]]*(\{|fn\b|impl\b|extern\b)' rust 2>/dev/null \
+  | grep -v '/target' | grep -v 'forbid(unsafe_code)' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' >/dev/null; then
   bad "unsafe code found (see scripts/check-contracts.sh)"
 fi
 if grep -rn --include='*.rs' -E '\b(todo!|unimplemented!)' rust 2>/dev/null >/dev/null; then

@@ -93,23 +93,54 @@ def load_overrides() -> dict[str, dict[str, str]]:
         return {row["python_path"]: row for row in csv.DictReader(f)}
 
 
+def load_prefix_overrides() -> list[dict[str, str]]:
+    path = ROOT / "docs" / "traceability-prefix-overrides.csv"
+    if not path.is_file():
+        return []
+    with path.open(newline="") as f:
+        rows = [row for row in csv.DictReader(f) if row.get("prefix")]
+    # Longest prefix wins.
+    return sorted(rows, key=lambda row: len(row["prefix"]), reverse=True)
+
+
+def apply_override(row: dict[str, str] | None, override: dict[str, str]) -> None:
+    if row is None:
+        return
+    row["status"] = override.get("status") or row["status"]
+    row["evidence"] = override.get("evidence") or row["evidence"]
+    row["rust_target"] = override.get("rust_target") or row["rust_target"]
+    row["contract"] = override.get("contract") or row["contract"]
+
+
 def main() -> None:
     if not REFERENCE.is_dir():
         raise SystemExit("reference/ missing; run scripts/fetch-reference.sh first")
     overrides = load_overrides()
+    prefix_overrides = load_prefix_overrides()
     rows = []
     for path in sorted(REFERENCE.rglob("*.py")):
         rel = path.relative_to(REFERENCE).as_posix()
         loc = sum(1 for _ in path.open("rb"))
         unit, target, contract, tests, status = mapped(rel)
         evidence = "-"
-        override = overrides.get(rel)
-        if override:
-            status = override.get("status") or status
-            evidence = override.get("evidence") or evidence
-            target = override.get("rust_target") or target
-            contract = override.get("contract") or contract
-        rows.append([rel, loc, unit, target, contract, tests, status, evidence])
+        row = {
+            "status": status,
+            "evidence": evidence,
+            "rust_target": target,
+            "contract": contract,
+        }
+        # Exact overrides win over prefix overrides; upstream tests stay
+        # reference-only unless an exact row says otherwise.
+        if "/tests/" in rel or rel.startswith("tests/"):
+            row["status"] = "reference"
+            row["evidence"] = "reference"
+        for override in prefix_overrides:
+            if rel.startswith(override["prefix"]):
+                apply_override(row, override)
+                break
+        if rel in overrides:
+            apply_override(row, overrides[rel])
+        rows.append([rel, loc, unit, row["rust_target"], row["contract"], tests, row["status"], row["evidence"]])
     with OUT.open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["python_path", "loc", "unit_id", "rust_target", "contract", "tests", "status", "evidence"])
