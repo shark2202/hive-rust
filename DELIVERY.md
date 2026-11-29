@@ -8,7 +8,7 @@
 Hive Python 后端（`core/framework` + `core/hive`）已有一份可运行的 Rust 重写：
 
 - **37 个 crate + `hive-app` 二进制**，全部由独立 verifier 判定 `PASS`（38/38 报告）。
-- **2757 tests / 100+ test targets**，`cargo fmt/clippy/test/contracts/no-stubs` 全绿。
+- **2758 tests / 100+ test targets**，`cargo fmt/clippy/test/contracts/no-stubs` 全绿。
 - **OpenAPI 226/226 操作**都有 axum 路由；需要外部服务的路由返回上游一致的 401/501/503。
 - `hive serve`、`hive open`、`hive chat` 与主要离线命令可运行；`hive --version` 与上游逐字节一致。
 - `rust-anything app replay` 1/1（version）；queen/colony/session/mcp `--json` 与 Python 逐字节一致。
@@ -32,7 +32,7 @@ verifier 报告在 `docs/verification/<crate>.md`，每条判据都有命令或 
 cd rust
 cargo fmt --all --check                                  # 0
 cargo clippy --workspace --all-targets -- -D warnings    # 0
-cargo test --workspace                                   # 2757 passed / 100+ targets
+cargo test --workspace                                   # 2758 passed / 100+ targets
 
 cd ..
 bash scripts/check-contracts.sh                          # PASS
