@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://go_hive.local/contracts/worker.schema.json",
+  "title": "Hive worker definition (worker.json / profiles/<name>/worker.json)",
+  "description": "One colony worker definition. Written by framework/agents/queen/worker_definition.py::build_meta (Python) and internal/colony/worker_definition.go::BuildMeta (Go). Read by AgentLoader.load (Python SDK/single-agent path) and internal/agents.LoadAgentSpec (Go colony host). This schema is additive documentation: readers ignore unknown fields and fall back to defaults for missing ones, so no field is marked required. New files should set name, system_prompt, tools, goal and loop_config.",
+  "$comment": "Path convention: $HIVE_HOME/colonies/<colony_id>/worker.json (default profile) and $HIVE_HOME/colonies/<colony_id>/profiles/<profile_name>/worker.json (named profile). There is no URI scheme or registry key: paths are derived from HIVE_HOME + colony_id.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Worker name. Readers fall back to the file stem when absent."
+    },
+    "version": {
+      "type": "string",
+      "description": "Informational format marker written as 1.0.0. Neither reader validates or negotiates it."
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable description; upstream AgentLoader uses it as the node description."
+    },
+    "profile_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Present only in profiles/<name>/worker.json, stamped by the colony fork."
+    },
+    "queen_name": {
+      "type": "string",
+      "description": "Owning queen, written by the minimal-colony bootstrap."
+    },
+    "queen_id": {
+      "type": "string",
+      "description": "Queen identity recorded at fork time."
+    },
+    "queen_phase": {
+      "type": "string",
+      "description": "Queen phase label recorded at fork time (e.g. independent, colony)."
+    },
+    "goal": {
+      "$ref": "#/$defs/goal"
+    },
+    "system_prompt": {
+      "type": "string",
+      "description": "Worker system prompt. build_meta writes WORKER_SYSTEM_PROMPT + '\\nTask: <task>'. Read by both loaders."
+    },
+    "identity_prompt": {
+      "type": "string",
+      "description": "Always empty for colony workers: a worker is not the queen persona."
+    },
+    "memory_prompt": {
+      "type": "string",
+      "description": "Always empty for colony workers: no long-term memory."
+    },
+    "tools": {
+      "$ref": "#/$defs/tools"
+    },
+    "searchable_tools": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Tool-tiering split for loaders that support it; the colony spawn path derives its split at spawn time instead."
+    },
+    "skills_catalog_prompt": {
+      "type": "string",
+      "description": "Inherited skills catalog snapshot. Stored for definition fidelity; both loaders rebuild skills from skill_dirs/config."
+    },
+    "protocols_prompt": {
+      "type": "string",
+      "description": "Inherited operational protocols snapshot."
+    },
+    "skill_dirs": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Skill directories the fork inherited."
+    },
+    "loop_config": {
+      "$ref": "#/$defs/loopConfig"
+    },
+    "input_data": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "First-turn input data. The colony binding lives here so tracker_* tools target the right tracker.db.",
+      "properties": {
+        "binding": {"$ref": "#/$defs/binding"},
+        "task_id": {"type": "string"}
+      }
+    },
+    "spawned_from": {
+      "type": "string",
+      "description": "Source queen session id."
+    },
+    "spawned_at": {
+      "type": "string",
+      "description": "ISO8601 timestamp of the fork."
+    },
+    "concurrency_hint": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Advisory only. The enforced cap is the colony-level max_concurrent_workers."
+    },
+    "agent_type": {
+      "type": "string",
+      "description": "Reader field: agent type (default event_loop)."
+    },
+    "node_type": {
+      "type": "string",
+      "description": "Reader field: alias for agent_type accepted by the Go loader."
+    },
+    "model": {
+      "type": "string",
+      "description": "Reader field: optional per-spec model override."
+    },
+    "input_keys": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "output_keys": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "nullable_output_keys": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "report_schema": {
+      "type": "object",
+      "description": "Optional JSON Schema the worker's report_to_parent data must satisfy."
+    },
+    "max_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Reader field: max answer tokens (default 4096 in the Python stand-alone loader)."
+    },
+    "conversation_mode": {
+      "type": "string",
+      "description": "Reader field: conversation mode (default continuous)."
+    },
+    "max_retries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "retry_on": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "max_node_visits": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "client_facing": {
+      "type": "boolean"
+    },
+    "success_criteria": {
+      "$ref": "#/$defs/criteria",
+      "description": "Reader field: node-level criteria as a paragraph or a list."
+    },
+    "skip_judge": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "tools": {
+      "description": "Colony worker form is a list of tool names; exported-agent form is {policy, allowed}. Python's stand-alone loader assumes the list form; Go accepts both.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "policy": {"type": "string"},
+            "allowed": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        }
+      ]
+    },
+    "goal": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Task/goal text. Falls back to the worker name when absent in the Python loader."
+        },
+        "success_criteria": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "constraints": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "criteria": {
+      "description": "Go accepts a paragraph (string) or a list; it compiles both to the same criteria text.",
+      "anyOf": [
+        {"type": "string"},
+        {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      ]
+    },
+    "loopConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Worker loop budget. Defaults come from DEFAULT_LOOP_CONFIG / DefaultWorkerLoopConfig; the queen may override a whitelisted subset per batch or task.",
+      "properties": {
+        "max_iterations": {"type": "integer", "minimum": 1},
+        "grace_iterations": {"type": "integer", "minimum": 0},
+        "tool_call_budget": {"type": "integer", "minimum": 0},
+        "tool_call_hard_multiple": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Framework-locked at 3 for workers."
+        },
+        "tool_call_lifetime_budget": {"type": "integer", "minimum": 0},
+        "max_context_tokens": {"type": "integer", "minimum": 1},
+        "max_tool_result_chars": {"type": "integer", "minimum": 1},
+        "max_tokens": {"type": "integer", "minimum": 1}
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "ColonyBinding threaded into the worker so tracker tools resolve the colony's tracker.db without path guessing.",
+      "properties": {
+        "name": {"type": "string"},
+        "dir": {"type": "string"},
+        "tracker_db": {"type": "string"}
+      }
+    }
+  }
+}

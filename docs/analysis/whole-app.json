@@ -1,0 +1,5693 @@
+{
+  "schema": "rust-anything/analyze@1",
+  "language": "python",
+  "summary": {
+    "packages": 2,
+    "source_files": 292,
+    "test_files": 240,
+    "ui_files": 0,
+    "loc": 93692,
+    "units": 47,
+    "ready": 17,
+    "caution": 26,
+    "blocked": 4,
+    "keep": 0,
+    "parse_errors": 0
+  },
+  "packages": [
+    {
+      "name": "aden-hive",
+      "dir": "",
+      "order": 1,
+      "runtime": "portable",
+      "workspace_deps": [],
+      "test_files": 236,
+      "units": [
+        "antigravity_auth.py",
+        "codex_oauth.py",
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agent_loop/internals/",
+        "framework/agents/",
+        "framework/agents/queen/",
+        "framework/agents/queen/nodes/",
+        "framework/debugger/",
+        "framework/global_db/",
+        "framework/host/",
+        "framework/host/playbook/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/maintenance/",
+        "framework/observability/",
+        "framework/orchestrator/",
+        "framework/pipeline/",
+        "framework/pipeline/stages/",
+        "framework/schemas/",
+        "framework/sentinel/",
+        "framework/server/",
+        "framework/skills/",
+        "framework/storage/",
+        "framework/tasks/",
+        "framework/tasks/tools/",
+        "framework/tools/",
+        "framework/tools/queen_lifecycle/",
+        "framework/tracker/",
+        "framework/trackerdb/",
+        "framework/utils/",
+        "hatch_build.py",
+        "hive/"
+      ]
+    },
+    {
+      "name": "framework/credentials",
+      "dir": "framework/credentials",
+      "order": 2,
+      "runtime": "portable",
+      "workspace_deps": [],
+      "test_files": 4,
+      "units": [
+        "framework/credentials/__init__.py",
+        "framework/credentials/aden/",
+        "framework/credentials/catalog.py",
+        "framework/credentials/cli.py",
+        "framework/credentials/key_storage.py",
+        "framework/credentials/local/",
+        "framework/credentials/models.py",
+        "framework/credentials/oauth2/",
+        "framework/credentials/provider.py",
+        "framework/credentials/resolve.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/store.py",
+        "framework/credentials/template.py",
+        "framework/credentials/validation.py"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "antigravity_auth.py",
+      "package": "aden-hive",
+      "files": [
+        "antigravity_auth.py"
+      ],
+      "loc": 425,
+      "wave": 0,
+      "readiness": 76,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "monkeypatching",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "antigravity_auth.py:165",
+            "antigravity_auth.py:166"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "antigravity_auth.py:557"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "antigravity_auth.py:143"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "antigravity_auth.py:58",
+            "antigravity_auth.py:59",
+            "antigravity_auth.py:62"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "antigravity_auth.py:68",
+            "antigravity_auth.py:95",
+            "antigravity_auth.py:109"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "antigravity_auth.py:195",
+            "antigravity_auth.py:196",
+            "antigravity_auth.py:356"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.2,
+      "priority": 58,
+      "exports": 15,
+      "bridgeable": 13,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "codex_oauth.py",
+      "package": "aden-hive",
+      "files": [
+        "codex_oauth.py"
+      ],
+      "loc": 341,
+      "wave": 0,
+      "readiness": 73,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "monkeypatching",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "codex_oauth.py:202",
+            "codex_oauth.py:203",
+            "codex_oauth.py:224"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "codex_oauth.py:231",
+            "codex_oauth.py:304",
+            "codex_oauth.py:393"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "codex_oauth.py:135",
+            "codex_oauth.py:137"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "codex_oauth.py:178"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "codex_oauth.py:120"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "codex_oauth.py:79",
+            "codex_oauth.py:112",
+            "codex_oauth.py:129"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "codex_oauth.py:98",
+            "codex_oauth.py:114",
+            "codex_oauth.py:165"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "codex_oauth.py:54",
+            "codex_oauth.py:151",
+            "codex_oauth.py:230"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 1.2,
+      "priority": 64,
+      "exports": 12,
+      "bridgeable": 10,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/",
+      "package": "aden-hive",
+      "files": [
+        "framework/__init__.py",
+        "framework/__main__.py",
+        "framework/cli.py",
+        "framework/cloud_sync_hooks.py",
+        "framework/config.py",
+        "framework/rate_limiter.py"
+      ],
+      "loc": 1583,
+      "wave": 2,
+      "readiness": 8,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "framework/config.py:288",
+            "framework/config.py:306",
+            "framework/config.py:329"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/__init__.py:49",
+            "framework/config.py:1338"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 62,
+          "samples": [
+            "framework/__init__.py:43",
+            "framework/cli.py:97",
+            "framework/config.py:71"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/cloud_sync_hooks.py:40",
+            "framework/cloud_sync_hooks.py:44"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/__init__.py:44",
+            "framework/__init__.py:49"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 48,
+          "samples": [
+            "framework/config.py:188",
+            "framework/config.py:256",
+            "framework/config.py:294"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 27,
+          "samples": [
+            "framework/__init__.py:42",
+            "framework/cloud_sync_hooks.py:25",
+            "framework/cloud_sync_hooks.py:41"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/rate_limiter.py:220",
+            "framework/rate_limiter.py:315",
+            "framework/rate_limiter.py:323"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/agent_loop/",
+        "framework/credentials/__init__.py",
+        "framework/debugger/",
+        "framework/host/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/maintenance/",
+        "framework/skills/",
+        "framework/tracker/",
+        "framework/utils/",
+        "hive/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 49,
+      "fan_in": 25,
+      "density": 1.6,
+      "priority": 27,
+      "exports": 71,
+      "bridgeable": 62,
+      "notes": [
+        "1 import uses aliases or virtual modules and was not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/: port them together.",
+        "Imports `framework/agent_loop/`, `framework/credentials/__init__.py`, `framework/debugger/`, `framework/host/`, `framework/llm/`, `framework/loader/`, `framework/maintenance/`, `framework/skills/`, `framework/tracker/`, `framework/utils/`, `hive/`: port them first, or port them together.",
+        "49 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/agent_loop/",
+      "package": "aden-hive",
+      "files": [
+        "framework/agent_loop/__init__.py",
+        "framework/agent_loop/active_workers_reminder.py",
+        "framework/agent_loop/agent_loop.py",
+        "framework/agent_loop/colony_parallel_nudge.py",
+        "framework/agent_loop/colony_worker_snapshot_reminder.py",
+        "framework/agent_loop/conversation.py",
+        "framework/agent_loop/idle_nudge.py",
+        "framework/agent_loop/memory_reminders.py",
+        "framework/agent_loop/past_conversations_reminder.py",
+        "framework/agent_loop/prompting.py",
+        "framework/agent_loop/reminders.py",
+        "framework/agent_loop/stream_stall.py",
+        "framework/agent_loop/tool_skill_reminders.py",
+        "framework/agent_loop/tracker_snapshot_reminder.py",
+        "framework/agent_loop/turn_context_reminder.py",
+        "framework/agent_loop/types.py",
+        "framework/agent_loop/visible_error.py"
+      ],
+      "loc": 9098,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 64,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:108",
+            "framework/agent_loop/active_workers_reminder.py:113",
+            "framework/agent_loop/agent_loop.py:171"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 49,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:60",
+            "framework/agent_loop/agent_loop.py:125",
+            "framework/agent_loop/agent_loop.py:126"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "framework/agent_loop/agent_loop.py:143",
+            "framework/agent_loop/agent_loop.py:154",
+            "framework/agent_loop/agent_loop.py:172"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 578,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:66",
+            "framework/agent_loop/agent_loop.py:323",
+            "framework/agent_loop/agent_loop.py:336"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 172,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:64",
+            "framework/agent_loop/active_workers_reminder.py:81",
+            "framework/agent_loop/active_workers_reminder.py:92"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 23,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:48",
+            "framework/agent_loop/agent_loop.py:708",
+            "framework/agent_loop/agent_loop.py:722"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "framework/agent_loop/agent_loop.py:2699",
+            "framework/agent_loop/agent_loop.py:3309",
+            "framework/agent_loop/agent_loop.py:5743"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/agent_loop/agent_loop.py:2237",
+            "framework/agent_loop/agent_loop.py:2278",
+            "framework/agent_loop/agent_loop.py:6260"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/agent_loop/agent_loop.py:5604"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 154,
+          "samples": [
+            "framework/agent_loop/active_workers_reminder.py:66",
+            "framework/agent_loop/agent_loop.py:290",
+            "framework/agent_loop/agent_loop.py:303"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 117,
+          "samples": [
+            "framework/agent_loop/__init__.py:35",
+            "framework/agent_loop/active_workers_reminder.py:31",
+            "framework/agent_loop/active_workers_reminder.py:84"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 46,
+          "samples": [
+            "framework/agent_loop/agent_loop.py:1377",
+            "framework/agent_loop/agent_loop.py:1562",
+            "framework/agent_loop/agent_loop.py:1573"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/internals/",
+        "framework/credentials/models.py",
+        "framework/host/",
+        "framework/llm/",
+        "framework/orchestrator/",
+        "framework/sentinel/",
+        "framework/skills/",
+        "framework/tasks/",
+        "framework/tools/",
+        "framework/tracker/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "litellm",
+        "pydantic"
+      ],
+      "direct_tests": 43,
+      "fan_in": 9,
+      "density": 2.6,
+      "priority": 25,
+      "exports": 53,
+      "bridgeable": 19,
+      "notes": [
+        "2 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/internals/`, `framework/credentials/models.py`, `framework/host/`, `framework/llm/`, `framework/orchestrator/`, `framework/sentinel/`, `framework/skills/`, `framework/tasks/`, `framework/tools/`, `framework/tracker/`: port them first, or port them together.",
+        "43 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/agent_loop/internals/",
+      "package": "aden-hive",
+      "files": [
+        "framework/agent_loop/internals/__init__.py",
+        "framework/agent_loop/internals/compaction.py",
+        "framework/agent_loop/internals/credential_tool.py",
+        "framework/agent_loop/internals/cursor_persistence.py",
+        "framework/agent_loop/internals/event_publishing.py",
+        "framework/agent_loop/internals/judge_pipeline.py",
+        "framework/agent_loop/internals/sentinel_tool.py",
+        "framework/agent_loop/internals/stall_detector.py",
+        "framework/agent_loop/internals/synthetic_tools.py",
+        "framework/agent_loop/internals/tool_input_coercer.py",
+        "framework/agent_loop/internals/tool_result_handler.py",
+        "framework/agent_loop/internals/types.py",
+        "framework/agent_loop/internals/vision_fallback.py"
+      ],
+      "loc": 3944,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 30,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:183",
+            "framework/agent_loop/internals/compaction.py:184",
+            "framework/agent_loop/internals/compaction.py:253"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 12,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:72",
+            "framework/agent_loop/internals/compaction.py:73",
+            "framework/agent_loop/internals/credential_tool.py:247"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/agent_loop/internals/tool_result_handler.py:55"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 162,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:332",
+            "framework/agent_loop/internals/compaction.py:387",
+            "framework/agent_loop/internals/compaction.py:427"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 98,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:374",
+            "framework/agent_loop/internals/compaction.py:392",
+            "framework/agent_loop/internals/compaction.py:841"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:43",
+            "framework/agent_loop/internals/compaction.py:55",
+            "framework/agent_loop/internals/compaction.py:437"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/agent_loop/internals/types.py:42"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 84,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:123",
+            "framework/agent_loop/internals/compaction.py:288",
+            "framework/agent_loop/internals/compaction.py:300"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 48,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:466",
+            "framework/agent_loop/internals/compaction.py:577",
+            "framework/agent_loop/internals/compaction.py:638"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/agent_loop/internals/compaction.py:885",
+            "framework/agent_loop/internals/compaction.py:891",
+            "framework/agent_loop/internals/cursor_persistence.py:271"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/credentials/__init__.py",
+        "framework/credentials/catalog.py",
+        "framework/credentials/models.py",
+        "framework/host/",
+        "framework/llm/",
+        "framework/orchestrator/",
+        "framework/sentinel/",
+        "framework/tasks/tools/",
+        "framework/tracker/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "httpx",
+        "litellm",
+        "pydantic"
+      ],
+      "direct_tests": 20,
+      "fan_in": 4,
+      "density": 2.4,
+      "priority": 25,
+      "exports": 77,
+      "bridgeable": 65,
+      "notes": [
+        "2 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/credentials/__init__.py`, `framework/credentials/catalog.py`, `framework/credentials/models.py`, `framework/host/`, `framework/llm/`, `framework/orchestrator/`, `framework/sentinel/`, `framework/tasks/tools/`, `framework/tracker/`: port them first, or port them together.",
+        "20 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/agents/",
+      "package": "aden-hive",
+      "files": [
+        "framework/agents/__init__.py",
+        "framework/agents/discovery.py"
+      ],
+      "loc": 251,
+      "wave": 2,
+      "readiness": 84,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "framework/agents/discovery.py:138",
+            "framework/agents/discovery.py:158",
+            "framework/agents/discovery.py:179"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/agents/discovery.py:183",
+            "framework/agents/discovery.py:185",
+            "framework/agents/discovery.py:255"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/agents/discovery.py:76",
+            "framework/agents/discovery.py:97",
+            "framework/agents/discovery.py:144"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/agents/discovery.py:50",
+            "framework/agents/discovery.py:51",
+            "framework/agents/discovery.py:52"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 6.8,
+      "priority": 81,
+      "exports": 4,
+      "bridgeable": 2,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`: port it first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/agents/queen/",
+      "package": "aden-hive",
+      "files": [
+        "framework/agents/queen/__init__.py",
+        "framework/agents/queen/agent.py",
+        "framework/agents/queen/config.py",
+        "framework/agents/queen/memory_log.py",
+        "framework/agents/queen/queen_memory_v2.py",
+        "framework/agents/queen/queen_profiles.py",
+        "framework/agents/queen/queen_tools_config.py",
+        "framework/agents/queen/queen_tools_defaults.py",
+        "framework/agents/queen/recall_selector.py",
+        "framework/agents/queen/reflection_agent.py",
+        "framework/agents/queen/soul.py",
+        "framework/agents/queen/soul_probes.py",
+        "framework/agents/queen/soul_reflection.py",
+        "framework/agents/queen/timeline.py",
+        "framework/agents/queen/tools_ga_migration.py",
+        "framework/agents/queen/worker_definition.py"
+      ],
+      "loc": 4505,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 44,
+          "samples": [
+            "framework/agents/queen/queen_profiles.py:169",
+            "framework/agents/queen/queen_profiles.py:170",
+            "framework/agents/queen/queen_profiles.py:224"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 38,
+          "samples": [
+            "framework/agents/queen/memory_log.py:55",
+            "framework/agents/queen/memory_log.py:79",
+            "framework/agents/queen/queen_memory_v2.py:80"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "framework/agents/queen/soul_reflection.py:149",
+            "framework/agents/queen/soul_reflection.py:160",
+            "framework/agents/queen/soul_reflection.py:162"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 108,
+          "samples": [
+            "framework/agents/queen/queen_profiles.py:698",
+            "framework/agents/queen/queen_profiles.py:715",
+            "framework/agents/queen/queen_profiles.py:779"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 75,
+          "samples": [
+            "framework/agents/queen/memory_log.py:181",
+            "framework/agents/queen/memory_log.py:199",
+            "framework/agents/queen/queen_profiles.py:88"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "framework/agents/queen/memory_log.py:38",
+            "framework/agents/queen/memory_log.py:42",
+            "framework/agents/queen/queen_profiles.py:439"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "framework/agents/queen/queen_profiles.py:289",
+            "framework/agents/queen/reflection_agent.py:985",
+            "framework/agents/queen/reflection_agent.py:991"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/agents/queen/recall_selector.py:250",
+            "framework/agents/queen/soul_probes.py:106",
+            "framework/agents/queen/timeline.py:276"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 104,
+          "samples": [
+            "framework/agents/queen/config.py:13",
+            "framework/agents/queen/memory_log.py:54",
+            "framework/agents/queen/memory_log.py:89"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 95,
+          "samples": [
+            "framework/agents/queen/config.py:29",
+            "framework/agents/queen/config.py:30",
+            "framework/agents/queen/memory_log.py:46"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 16,
+          "samples": [
+            "framework/agents/queen/memory_log.py:121",
+            "framework/agents/queen/memory_log.py:161",
+            "framework/agents/queen/queen_profiles.py:490"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agents/queen/nodes/",
+        "framework/host/",
+        "framework/llm/",
+        "framework/schemas/",
+        "framework/server/",
+        "framework/storage/",
+        "framework/tracker/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "memory-tools",
+        "yaml"
+      ],
+      "direct_tests": 25,
+      "fan_in": 4,
+      "density": 4.1,
+      "priority": 28,
+      "exports": 121,
+      "bridgeable": 107,
+      "notes": [
+        "2 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agents/queen/nodes/`, `framework/host/`, `framework/llm/`, `framework/schemas/`, `framework/server/`, `framework/storage/`, `framework/tracker/`: port them first, or port them together.",
+        "25 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/agents/queen/nodes/",
+      "package": "aden-hive",
+      "files": [
+        "framework/agents/queen/nodes/__init__.py"
+      ],
+      "loc": 600,
+      "wave": 2,
+      "readiness": 85,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/agents/queen/nodes/__init__.py:773",
+            "framework/agents/queen/nodes/__init__.py:777"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/orchestrator/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 5,
+      "fan_in": 2,
+      "density": 0.0,
+      "priority": 63,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/orchestrator/`: port them first, or port them together.",
+        "5 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/__init__.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/__init__.py"
+      ],
+      "loc": 139,
+      "wave": 2,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/credentials/__init__.py:96",
+            "framework/credentials/__init__.py:109"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/aden/",
+        "framework/credentials/key_storage.py",
+        "framework/credentials/local/",
+        "framework/credentials/models.py",
+        "framework/credentials/provider.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/store.py",
+        "framework/credentials/template.py",
+        "framework/credentials/validation.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 5,
+      "fan_in": 6,
+      "density": 0.0,
+      "priority": 73,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 import uses aliases or virtual modules and was not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/credentials/aden/`, `framework/credentials/key_storage.py`, `framework/credentials/local/`, `framework/credentials/models.py`, `framework/credentials/provider.py`, `framework/credentials/storage.py`, `framework/credentials/store.py`, `framework/credentials/template.py`, `framework/credentials/validation.py`: port them first, or port them together.",
+        "5 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/aden/",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/aden/__init__.py",
+        "framework/credentials/aden/client.py",
+        "framework/credentials/aden/provider.py",
+        "framework/credentials/aden/storage.py"
+      ],
+      "loc": 1060,
+      "wave": 2,
+      "readiness": 54,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/credentials/aden/provider.py:299"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "framework/credentials/aden/client.py:44",
+            "framework/credentials/aden/client.py:50",
+            "framework/credentials/aden/client.py:56"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/credentials/aden/provider.py:394",
+            "framework/credentials/aden/provider.py:442"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/credentials/aden/client.py:329"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 23,
+          "samples": [
+            "framework/credentials/aden/client.py:110",
+            "framework/credentials/aden/client.py:292",
+            "framework/credentials/aden/client.py:296"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "framework/credentials/aden/client.py:69",
+            "framework/credentials/aden/client.py:91",
+            "framework/credentials/aden/client.py:94"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/credentials/aden/provider.py:202",
+            "framework/credentials/aden/provider.py:231",
+            "framework/credentials/aden/provider.py:253"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/models.py",
+        "framework/credentials/provider.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/store.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "httpx",
+        "pydantic"
+      ],
+      "direct_tests": 1,
+      "fan_in": 2,
+      "density": 1.3,
+      "priority": 50,
+      "exports": 11,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/credentials/models.py`, `framework/credentials/provider.py`, `framework/credentials/storage.py`, `framework/credentials/store.py`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/catalog.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/catalog.py"
+      ],
+      "loc": 138,
+      "wave": 0,
+      "readiness": 76,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/catalog.py:89"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/catalog.py:71"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "framework/credentials/catalog.py:27",
+            "framework/credentials/catalog.py:54",
+            "framework/credentials/catalog.py:76"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/credentials/catalog.py:14",
+            "framework/credentials/catalog.py:64",
+            "framework/credentials/catalog.py:120"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/credentials/catalog.py:60",
+            "framework/credentials/catalog.py:128"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools"
+      ],
+      "direct_tests": 0,
+      "fan_in": 3,
+      "density": 8.7,
+      "priority": 73,
+      "exports": 7,
+      "bridgeable": 7,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "framework/credentials/cli.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/cli.py"
+      ],
+      "loc": 173,
+      "wave": 4,
+      "readiness": 84,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/credentials/cli.py:211",
+            "framework/credentials/cli.py:212"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/cli.py:93"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/credentials/cli.py:157"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/credentials/cli.py:65"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/credentials/cli.py:73",
+            "framework/credentials/cli.py:78",
+            "framework/credentials/cli.py:83"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/__init__.py",
+        "framework/credentials/catalog.py",
+        "framework/credentials/resolve.py",
+        "framework/trackerdb/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools"
+      ],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 1.2,
+      "priority": 70,
+      "exports": 4,
+      "bridgeable": 3,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Imports `framework/credentials/__init__.py`, `framework/credentials/catalog.py`, `framework/credentials/resolve.py`, `framework/trackerdb/`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/key_storage.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/key_storage.py"
+      ],
+      "loc": 208,
+      "wave": 2,
+      "readiness": 93,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "framework/credentials/key_storage.py:37",
+            "framework/credentials/key_storage.py:131",
+            "framework/credentials/key_storage.py:155"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "framework/credentials/key_storage.py:93",
+            "framework/credentials/key_storage.py:209",
+            "framework/credentials/key_storage.py:233"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/credentials/models.py",
+        "framework/credentials/storage.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "cryptography",
+        "pydantic"
+      ],
+      "direct_tests": 2,
+      "fan_in": 3,
+      "density": 0.0,
+      "priority": 71,
+      "exports": 6,
+      "bridgeable": 6,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/credentials/models.py`, `framework/credentials/storage.py`: port them first, or port them together.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/local/",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/local/__init__.py",
+        "framework/credentials/local/models.py",
+        "framework/credentials/local/registry.py"
+      ],
+      "loc": 294,
+      "wave": 2,
+      "readiness": 83,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/credentials/local/registry.py:167",
+            "framework/credentials/local/registry.py:280"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/credentials/local/models.py:37",
+            "framework/credentials/local/registry.py:68",
+            "framework/credentials/local/registry.py:116"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/credentials/local/registry.py:85",
+            "framework/credentials/local/registry.py:139",
+            "framework/credentials/local/registry.py:252"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/credentials/local/registry.py:154",
+            "framework/credentials/local/registry.py:275"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/models.py",
+        "framework/credentials/storage.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools"
+      ],
+      "direct_tests": 1,
+      "fan_in": 3,
+      "density": 1.4,
+      "priority": 69,
+      "exports": 2,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/credentials/models.py`, `framework/credentials/storage.py`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/models.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/models.py"
+      ],
+      "loc": 300,
+      "wave": 0,
+      "readiness": 71,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/models.py:234"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "framework/credentials/models.py:22",
+            "framework/credentials/models.py:41",
+            "framework/credentials/models.py:73"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 17,
+          "samples": [
+            "framework/credentials/models.py:56",
+            "framework/credentials/models.py:76",
+            "framework/credentials/models.py:77"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/credentials/models.py:19",
+            "framework/credentials/models.py:66",
+            "framework/credentials/models.py:183"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "pydantic"
+      ],
+      "direct_tests": 3,
+      "fan_in": 16,
+      "density": 2.3,
+      "priority": 65,
+      "exports": 13,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Leaf: imports no other unit.",
+        "3 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/oauth2/",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/oauth2/__init__.py",
+        "framework/credentials/oauth2/base_provider.py",
+        "framework/credentials/oauth2/hubspot_provider.py",
+        "framework/credentials/oauth2/lifecycle.py",
+        "framework/credentials/oauth2/provider.py",
+        "framework/credentials/oauth2/zoho_provider.py"
+      ],
+      "loc": 1114,
+      "wave": 3,
+      "readiness": 57,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 10,
+          "samples": [
+            "framework/credentials/oauth2/lifecycle.py:103",
+            "framework/credentials/oauth2/lifecycle.py:128",
+            "framework/credentials/oauth2/lifecycle.py:144"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "framework/credentials/oauth2/base_provider.py:27",
+            "framework/credentials/oauth2/hubspot_provider.py:48",
+            "framework/credentials/oauth2/provider.py:18"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/credentials/oauth2/zoho_provider.py:185",
+            "framework/credentials/oauth2/zoho_provider.py:189",
+            "framework/credentials/oauth2/zoho_provider.py:193"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 17,
+          "samples": [
+            "framework/credentials/oauth2/base_provider.py:93",
+            "framework/credentials/oauth2/base_provider.py:98",
+            "framework/credentials/oauth2/base_provider.py:136"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 17,
+          "samples": [
+            "framework/credentials/oauth2/base_provider.py:80",
+            "framework/credentials/oauth2/lifecycle.py:34",
+            "framework/credentials/oauth2/lifecycle.py:35"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 8,
+          "samples": [
+            "framework/credentials/oauth2/base_provider.py:321",
+            "framework/credentials/oauth2/base_provider.py:355",
+            "framework/credentials/oauth2/lifecycle.py:141"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/models.py",
+        "framework/credentials/provider.py",
+        "framework/credentials/store.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "httpx",
+        "pydantic"
+      ],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 0.1,
+      "priority": 48,
+      "exports": 11,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Imports `framework/credentials/models.py`, `framework/credentials/provider.py`, `framework/credentials/store.py`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/provider.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/provider.py"
+      ],
+      "loc": 211,
+      "wave": 1,
+      "readiness": 92,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/credentials/provider.py:23",
+            "framework/credentials/provider.py:166",
+            "framework/credentials/provider.py:221"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/credentials/provider.py:207",
+            "framework/credentials/provider.py:248"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/credentials/provider.py:129",
+            "framework/credentials/provider.py:272"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/models.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 4,
+      "density": 1.4,
+      "priority": 74,
+      "exports": 3,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Imports `framework/credentials/models.py`: port it first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/resolve.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/resolve.py"
+      ],
+      "loc": 93,
+      "wave": 3,
+      "readiness": 94,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/credentials/resolve.py:32"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/credentials/resolve.py:15",
+            "framework/credentials/resolve.py:18",
+            "framework/credentials/resolve.py:19"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/credentials/resolve.py:83",
+            "framework/credentials/resolve.py:91",
+            "framework/credentials/resolve.py:97"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/credentials/resolve.py:25"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/local/",
+        "framework/credentials/models.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 3.2,
+      "priority": 71,
+      "exports": 3,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `framework/credentials/local/`, `framework/credentials/models.py`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "framework/credentials/storage.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/storage.py"
+      ],
+      "loc": 477,
+      "wave": 2,
+      "readiness": 66,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/storage.py:627"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "framework/credentials/storage.py:28",
+            "framework/credentials/storage.py:96",
+            "framework/credentials/storage.py:412"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/credentials/storage.py:264"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "framework/credentials/storage.py:137",
+            "framework/credentials/storage.py:140",
+            "framework/credentials/storage.py:169"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "framework/credentials/storage.py:47",
+            "framework/credentials/storage.py:123",
+            "framework/credentials/storage.py:124"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/credentials/storage.py:306"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/credentials/models.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "cryptography",
+        "dotenv",
+        "pydantic"
+      ],
+      "direct_tests": 1,
+      "fan_in": 7,
+      "density": 1.9,
+      "priority": 62,
+      "exports": 5,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/credentials/models.py`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/store.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/store.py"
+      ],
+      "loc": 659,
+      "wave": 2,
+      "readiness": 70,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/credentials/store.py:421"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/credentials/store.py:393",
+            "framework/credentials/store.py:423",
+            "framework/credentials/store.py:427"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 18,
+          "samples": [
+            "framework/credentials/store.py:71",
+            "framework/credentials/store.py:115",
+            "framework/credentials/store.py:127"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/credentials/store.py:329",
+            "framework/credentials/store.py:551",
+            "framework/credentials/store.py:565"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/credentials/store.py:553",
+            "framework/credentials/store.py:600",
+            "framework/credentials/store.py:610"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/credentials/aden/",
+        "framework/credentials/models.py",
+        "framework/credentials/provider.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/template.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "pydantic"
+      ],
+      "direct_tests": 2,
+      "fan_in": 6,
+      "density": 1.5,
+      "priority": 58,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/credentials/aden/`, `framework/credentials/models.py`, `framework/credentials/provider.py`, `framework/credentials/storage.py`, `framework/credentials/template.py`: port them first, or port them together.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/credentials/template.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/template.py"
+      ],
+      "loc": 159,
+      "wave": 2,
+      "readiness": 95,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/credentials/template.py:84",
+            "framework/credentials/template.py:91",
+            "framework/credentials/template.py:96"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/credentials/template.py:158"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/credentials/models.py",
+        "framework/credentials/store.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 3.1,
+      "priority": 71,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/credentials/models.py`, `framework/credentials/store.py`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "framework/credentials/validation.py",
+      "package": "framework/credentials",
+      "files": [
+        "framework/credentials/validation.py"
+      ],
+      "loc": 498,
+      "wave": 2,
+      "readiness": 55,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 9,
+          "samples": [
+            "framework/credentials/validation.py:277",
+            "framework/credentials/validation.py:280",
+            "framework/credentials/validation.py:282"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/credentials/validation.py:297",
+            "framework/credentials/validation.py:338"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "framework/credentials/validation.py:376",
+            "framework/credentials/validation.py:378",
+            "framework/credentials/validation.py:422"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "framework/credentials/validation.py:38",
+            "framework/credentials/validation.py:43",
+            "framework/credentials/validation.py:195"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/credentials/validation.py:81",
+            "framework/credentials/validation.py:82",
+            "framework/credentials/validation.py:87"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/credentials/key_storage.py",
+        "framework/credentials/models.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/store.py"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools"
+      ],
+      "direct_tests": 1,
+      "fan_in": 5,
+      "density": 6.4,
+      "priority": 65,
+      "exports": 7,
+      "bridgeable": 5,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "2 imports use aliases or virtual modules and were not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/credentials/key_storage.py`, `framework/credentials/models.py`, `framework/credentials/storage.py`, `framework/credentials/store.py`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/debugger/",
+      "package": "aden-hive",
+      "files": [
+        "framework/debugger/__init__.py",
+        "framework/debugger/cli.py"
+      ],
+      "loc": 87,
+      "wave": 2,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [
+        "framework/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 0.0,
+      "priority": 68,
+      "exports": 2,
+      "bridgeable": 2,
+      "notes": [
+        "Import cycle with hive/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "framework/global_db/",
+      "package": "aden-hive",
+      "files": [
+        "framework/global_db/__init__.py",
+        "framework/global_db/cli.py",
+        "framework/global_db/client.py",
+        "framework/global_db/count_cache.py",
+        "framework/global_db/grid_query.py"
+      ],
+      "loc": 546,
+      "wave": 0,
+      "readiness": 57,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/global_db/cli.py:85"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/global_db/grid_query.py:47"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 33,
+          "samples": [
+            "framework/global_db/client.py:63",
+            "framework/global_db/client.py:80",
+            "framework/global_db/client.py:95"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 10,
+          "samples": [
+            "framework/global_db/cli.py:74",
+            "framework/global_db/client.py:55",
+            "framework/global_db/client.py:56"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/global_db/client.py:28",
+            "framework/global_db/client.py:32",
+            "framework/global_db/grid_query.py:50"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "framework/global_db/cli.py:35",
+            "framework/global_db/cli.py:62",
+            "framework/global_db/cli.py:75"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 12,
+          "samples": [
+            "framework/global_db/client.py:35",
+            "framework/global_db/client.py:95",
+            "framework/global_db/client.py:102"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/global_db/count_cache.py:68"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "httpx"
+      ],
+      "direct_tests": 2,
+      "fan_in": 2,
+      "density": 2.4,
+      "priority": 58,
+      "exports": 32,
+      "bridgeable": 26,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/host/",
+      "package": "aden-hive",
+      "files": [
+        "framework/host/__init__.py",
+        "framework/host/agent_host.py",
+        "framework/host/colony_binding.py",
+        "framework/host/colony_db.py",
+        "framework/host/colony_metadata.py",
+        "framework/host/colony_runtime.py",
+        "framework/host/colony_tools_config.py",
+        "framework/host/event_bus.py",
+        "framework/host/event_log.py",
+        "framework/host/events_policy.py",
+        "framework/host/execution_manager.py",
+        "framework/host/isolation.py",
+        "framework/host/outcome_aggregator.py",
+        "framework/host/runtime_health.py",
+        "framework/host/runtime_resources.py",
+        "framework/host/shared_state.py",
+        "framework/host/stream_runtime.py",
+        "framework/host/tracker_db.py",
+        "framework/host/triggers.py",
+        "framework/host/webhook_server.py",
+        "framework/host/worker.py",
+        "framework/host/worker_profiles.py"
+      ],
+      "loc": 9759,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 39,
+          "samples": [
+            "framework/host/agent_host.py:985",
+            "framework/host/colony_runtime.py:217",
+            "framework/host/colony_runtime.py:1780"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 39,
+          "samples": [
+            "framework/host/__init__.py:56",
+            "framework/host/agent_host.py:1555",
+            "framework/host/colony_runtime.py:68"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 517,
+          "samples": [
+            "framework/host/agent_host.py:332",
+            "framework/host/agent_host.py:339",
+            "framework/host/agent_host.py:343"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 101,
+          "samples": [
+            "framework/host/__init__.py:50",
+            "framework/host/agent_host.py:226",
+            "framework/host/agent_host.py:421"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 10,
+          "samples": [
+            "framework/host/colony_runtime.py:262",
+            "framework/host/event_bus.py:102",
+            "framework/host/execution_manager.py:37"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "framework/host/colony_runtime.py:1346",
+            "framework/host/colony_runtime.py:2543",
+            "framework/host/colony_runtime.py:2608"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/host/__init__.py:51",
+            "framework/host/__init__.py:56"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 275,
+          "samples": [
+            "framework/host/agent_host.py:48",
+            "framework/host/agent_host.py:129",
+            "framework/host/agent_host.py:132"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 164,
+          "samples": [
+            "framework/host/__init__.py:49",
+            "framework/host/agent_host.py:299",
+            "framework/host/agent_host.py:302"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 36,
+          "samples": [
+            "framework/host/agent_host.py:517",
+            "framework/host/agent_host.py:519",
+            "framework/host/agent_host.py:524"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agents/queen/",
+        "framework/credentials/validation.py",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/observability/",
+        "framework/orchestrator/",
+        "framework/pipeline/",
+        "framework/schemas/",
+        "framework/skills/",
+        "framework/storage/",
+        "framework/tasks/",
+        "framework/tasks/tools/",
+        "framework/tools/",
+        "framework/tracker/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "aiohttp",
+        "croniter",
+        "gcu",
+        "psutil"
+      ],
+      "direct_tests": 48,
+      "fan_in": 10,
+      "density": 2.3,
+      "priority": 25,
+      "exports": 83,
+      "bridgeable": 48,
+      "notes": [
+        "4 PyPI dependencies not in the crate table: check them by hand.",
+        "2 imports use aliases or virtual modules and were not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/agents/queen/`, `framework/credentials/validation.py`, `framework/llm/`, `framework/loader/`, `framework/observability/`, `framework/orchestrator/`, `framework/pipeline/`, `framework/schemas/`, `framework/skills/`, `framework/storage/`, `framework/tasks/`, `framework/tasks/tools/`, `framework/tools/`, `framework/tracker/`, `framework/utils/`: port them first, or port them together.",
+        "48 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/host/playbook/",
+      "package": "aden-hive",
+      "files": [
+        "framework/host/playbook/__init__.py",
+        "framework/host/playbook/runner.py"
+      ],
+      "loc": 417,
+      "wave": 0,
+      "readiness": 63,
+      "status": "blocked",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/host/playbook/runner.py:426",
+            "framework/host/playbook/runner.py:427"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 47,
+          "samples": [
+            "framework/host/playbook/runner.py:46",
+            "framework/host/playbook/runner.py:53",
+            "framework/host/playbook/runner.py:100"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/host/playbook/runner.py:432",
+            "framework/host/playbook/runner.py:469",
+            "framework/host/playbook/runner.py:471"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/host/playbook/runner.py:38",
+            "framework/host/playbook/runner.py:42"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/host/playbook/runner.py:300"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/host/playbook/runner.py:381"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 20,
+          "samples": [
+            "framework/host/playbook/runner.py:97",
+            "framework/host/playbook/runner.py:123",
+            "framework/host/playbook/runner.py:142"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "framework/host/playbook/runner.py:425",
+            "framework/host/playbook/runner.py:429",
+            "framework/host/playbook/runner.py:433"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 2,
+      "fan_in": 1,
+      "density": 1.4,
+      "priority": 59,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/llm/",
+      "package": "aden-hive",
+      "files": [
+        "framework/llm/__init__.py",
+        "framework/llm/anthropic.py",
+        "framework/llm/antigravity.py",
+        "framework/llm/capabilities.py",
+        "framework/llm/endpoints.py",
+        "framework/llm/key_check.py",
+        "framework/llm/key_pool.py",
+        "framework/llm/litellm.py",
+        "framework/llm/mock.py",
+        "framework/llm/model_catalog.py",
+        "framework/llm/provider.py",
+        "framework/llm/stream_events.py"
+      ],
+      "loc": 4864,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 28,
+          "samples": [
+            "framework/llm/antigravity.py:253",
+            "framework/llm/antigravity.py:458",
+            "framework/llm/key_check.py:45"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "framework/llm/key_check.py:65",
+            "framework/llm/litellm.py:2375",
+            "framework/llm/litellm.py:2383"
+          ]
+        },
+        {
+          "risk": "monkeypatching",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/llm/litellm.py:140",
+            "framework/llm/litellm.py:255"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 183,
+          "samples": [
+            "framework/llm/antigravity.py:263",
+            "framework/llm/antigravity.py:265",
+            "framework/llm/antigravity.py:270"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 64,
+          "samples": [
+            "framework/llm/antigravity.py:483",
+            "framework/llm/antigravity.py:496",
+            "framework/llm/antigravity.py:503"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 54,
+          "samples": [
+            "framework/llm/anthropic.py:83",
+            "framework/llm/anthropic.py:94",
+            "framework/llm/antigravity.py:694"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/llm/anthropic.py:28",
+            "framework/llm/antigravity.py:517",
+            "framework/llm/endpoints.py:41"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/llm/antigravity.py:166",
+            "framework/llm/key_pool.py:57",
+            "framework/llm/litellm.py:908"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/llm/litellm.py:1252"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 111,
+          "samples": [
+            "framework/llm/__init__.py:30",
+            "framework/llm/__init__.py:37",
+            "framework/llm/__init__.py:44"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 99,
+          "samples": [
+            "framework/llm/anthropic.py:10",
+            "framework/llm/anthropic.py:39",
+            "framework/llm/anthropic.py:67"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 17,
+          "samples": [
+            "framework/llm/antigravity.py:115",
+            "framework/llm/antigravity.py:133",
+            "framework/llm/antigravity.py:237"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/credentials/__init__.py",
+        "framework/server/",
+        "framework/tasks/tools/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "httpx",
+        "litellm"
+      ],
+      "direct_tests": 52,
+      "fan_in": 14,
+      "density": 3.3,
+      "priority": 27,
+      "exports": 55,
+      "bridgeable": 28,
+      "notes": [
+        "2 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/credentials/__init__.py`, `framework/server/`, `framework/tasks/tools/`: port them first, or port them together.",
+        "52 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/loader/",
+      "package": "aden-hive",
+      "files": [
+        "framework/loader/__init__.py",
+        "framework/loader/agent_loader.py",
+        "framework/loader/cli.py",
+        "framework/loader/mcp_cli.py",
+        "framework/loader/mcp_client.py",
+        "framework/loader/mcp_connection_manager.py",
+        "framework/loader/mcp_errors.py",
+        "framework/loader/mcp_registry.py",
+        "framework/loader/mcp_registry_cli.py",
+        "framework/loader/preload_validation.py",
+        "framework/loader/tool_registry.py"
+      ],
+      "loc": 6854,
+      "wave": 2,
+      "readiness": 0,
+      "status": "blocked",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 39,
+          "samples": [
+            "framework/loader/agent_loader.py:1922",
+            "framework/loader/agent_loader.py:2024",
+            "framework/loader/cli.py:866"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 12,
+          "samples": [
+            "framework/loader/agent_loader.py:269",
+            "framework/loader/cli.py:667",
+            "framework/loader/cli.py:719"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/loader/agent_loader.py:1287"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 118,
+          "samples": [
+            "framework/loader/agent_loader.py:1716",
+            "framework/loader/agent_loader.py:1752",
+            "framework/loader/agent_loader.py:1758"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 114,
+          "samples": [
+            "framework/loader/agent_loader.py:343",
+            "framework/loader/agent_loader.py:481",
+            "framework/loader/agent_loader.py:483"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 10,
+          "samples": [
+            "framework/loader/mcp_errors.py:6",
+            "framework/loader/mcp_errors.py:18",
+            "framework/loader/mcp_errors.py:30"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "framework/loader/cli.py:460",
+            "framework/loader/mcp_client.py:301",
+            "framework/loader/mcp_client.py:442"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/loader/agent_loader.py:475",
+            "framework/loader/agent_loader.py:609"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 215,
+          "samples": [
+            "framework/loader/agent_loader.py:60",
+            "framework/loader/agent_loader.py:96",
+            "framework/loader/agent_loader.py:131"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 114,
+          "samples": [
+            "framework/loader/agent_loader.py:48",
+            "framework/loader/agent_loader.py:120",
+            "framework/loader/agent_loader.py:138"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "framework/loader/agent_loader.py:189",
+            "framework/loader/agent_loader.py:230",
+            "framework/loader/agent_loader.py:333"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agents/queen/",
+        "framework/credentials/__init__.py",
+        "framework/credentials/models.py",
+        "framework/credentials/validation.py",
+        "framework/host/",
+        "framework/llm/",
+        "framework/observability/",
+        "framework/orchestrator/",
+        "framework/pipeline/",
+        "framework/pipeline/stages/",
+        "framework/schemas/",
+        "framework/sentinel/",
+        "framework/server/",
+        "framework/skills/",
+        "framework/tools/",
+        "framework/tracker/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "aiohttp",
+        "gcu",
+        "httpx",
+        "mcp",
+        "mcp2cli"
+      ],
+      "direct_tests": 30,
+      "fan_in": 8,
+      "density": 2.4,
+      "priority": 25,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "4 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agents/queen/`, `framework/credentials/__init__.py`, `framework/credentials/models.py`, `framework/credentials/validation.py`, `framework/host/`, `framework/llm/`, `framework/observability/`, `framework/orchestrator/`, `framework/pipeline/`, `framework/pipeline/stages/`, `framework/schemas/`, `framework/sentinel/`, `framework/server/`, `framework/skills/`, `framework/tools/`, `framework/tracker/`: port them first, or port them together.",
+        "30 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/maintenance/",
+      "package": "aden-hive",
+      "files": [
+        "framework/maintenance/__init__.py",
+        "framework/maintenance/archive.py",
+        "framework/maintenance/cli.py",
+        "framework/maintenance/janitor.py",
+        "framework/maintenance/retention.py"
+      ],
+      "loc": 1525,
+      "wave": 2,
+      "readiness": 15,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 20,
+          "samples": [
+            "framework/maintenance/cli.py:83",
+            "framework/maintenance/cli.py:87",
+            "framework/maintenance/cli.py:98"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "framework/maintenance/retention.py:218",
+            "framework/maintenance/retention.py:603",
+            "framework/maintenance/retention.py:932"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 20,
+          "samples": [
+            "framework/maintenance/janitor.py:95",
+            "framework/maintenance/janitor.py:191",
+            "framework/maintenance/janitor.py:257"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/maintenance/retention.py:581",
+            "framework/maintenance/retention.py:744",
+            "framework/maintenance/retention.py:747"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/maintenance/retention.py:237"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 63,
+          "samples": [
+            "framework/maintenance/archive.py:59",
+            "framework/maintenance/archive.py:68",
+            "framework/maintenance/archive.py:84"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 20,
+          "samples": [
+            "framework/maintenance/archive.py:39",
+            "framework/maintenance/archive.py:81",
+            "framework/maintenance/cli.py:98"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 12,
+          "samples": [
+            "framework/maintenance/cli.py:112",
+            "framework/maintenance/cli.py:123",
+            "framework/maintenance/janitor.py:74"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/server/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 5,
+      "fan_in": 2,
+      "density": 3.0,
+      "priority": 33,
+      "exports": 34,
+      "bridgeable": 21,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/server/`, `framework/utils/`: port them first, or port them together.",
+        "5 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/observability/",
+      "package": "aden-hive",
+      "files": [
+        "framework/observability/__init__.py",
+        "framework/observability/logging.py"
+      ],
+      "loc": 294,
+      "wave": 2,
+      "readiness": 69,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/observability/logging.py:174"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/observability/logging.py:36"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "framework/observability/logging.py:77",
+            "framework/observability/logging.py:79",
+            "framework/observability/logging.py:84"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/observability/logging.py:47",
+            "framework/observability/logging.py:116",
+            "framework/observability/logging.py:164"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/observability/logging.py:181",
+            "framework/observability/logging.py:252",
+            "framework/observability/logging.py:290"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/observability/logging.py:67",
+            "framework/observability/logging.py:174"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "litellm"
+      ],
+      "direct_tests": 2,
+      "fan_in": 5,
+      "density": 1.4,
+      "priority": 62,
+      "exports": 8,
+      "bridgeable": 4,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`: port it first, or port them together.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/orchestrator/",
+      "package": "aden-hive",
+      "files": [
+        "framework/orchestrator/__init__.py",
+        "framework/orchestrator/checkpoint_config.py",
+        "framework/orchestrator/context.py",
+        "framework/orchestrator/conversation_judge.py",
+        "framework/orchestrator/edge.py",
+        "framework/orchestrator/files.py",
+        "framework/orchestrator/goal.py",
+        "framework/orchestrator/node.py",
+        "framework/orchestrator/node_worker.py",
+        "framework/orchestrator/orchestrator.py",
+        "framework/orchestrator/prompting.py",
+        "framework/orchestrator/safe_eval.py",
+        "framework/orchestrator/validator.py"
+      ],
+      "loc": 4360,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 26,
+          "samples": [
+            "framework/orchestrator/conversation_judge.py:112",
+            "framework/orchestrator/conversation_judge.py:120",
+            "framework/orchestrator/conversation_judge.py:133"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 26,
+          "samples": [
+            "framework/orchestrator/context.py:27",
+            "framework/orchestrator/context.py:28",
+            "framework/orchestrator/context.py:101"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 97,
+          "samples": [
+            "framework/orchestrator/conversation_judge.py:33",
+            "framework/orchestrator/conversation_judge.py:88",
+            "framework/orchestrator/edge.py:108"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 78,
+          "samples": [
+            "framework/orchestrator/__init__.py:15",
+            "framework/orchestrator/__init__.py:19",
+            "framework/orchestrator/__init__.py:23"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 12,
+          "samples": [
+            "framework/orchestrator/edge.py:40",
+            "framework/orchestrator/edge.py:50",
+            "framework/orchestrator/edge.py:304"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "framework/orchestrator/checkpoint_config.py:53",
+            "framework/orchestrator/conversation_judge.py:91",
+            "framework/orchestrator/node.py:381"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/orchestrator/safe_eval.py:47",
+            "framework/orchestrator/safe_eval.py:61",
+            "framework/orchestrator/safe_eval.py:68"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/orchestrator/node_worker.py:380",
+            "framework/orchestrator/node_worker.py:410"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/orchestrator/orchestrator.py:1111"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 73,
+          "samples": [
+            "framework/orchestrator/context.py:101",
+            "framework/orchestrator/context.py:293",
+            "framework/orchestrator/context.py:304"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 54,
+          "samples": [
+            "framework/orchestrator/__init__.py:39",
+            "framework/orchestrator/conversation_judge.py:87",
+            "framework/orchestrator/conversation_judge.py:194"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/orchestrator/node_worker.py:471",
+            "framework/orchestrator/orchestrator.py:282",
+            "framework/orchestrator/prompting.py:75"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agent_loop/internals/",
+        "framework/credentials/catalog.py",
+        "framework/host/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/observability/",
+        "framework/schemas/",
+        "framework/skills/",
+        "framework/storage/",
+        "framework/tracker/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "jsonschema",
+        "pydantic"
+      ],
+      "direct_tests": 17,
+      "fan_in": 8,
+      "density": 4.2,
+      "priority": 28,
+      "exports": 53,
+      "bridgeable": 22,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/agent_loop/internals/`, `framework/credentials/catalog.py`, `framework/host/`, `framework/llm/`, `framework/loader/`, `framework/observability/`, `framework/schemas/`, `framework/skills/`, `framework/storage/`, `framework/tracker/`, `framework/utils/`: port them first, or port them together.",
+        "17 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/pipeline/",
+      "package": "aden-hive",
+      "files": [
+        "framework/pipeline/__init__.py",
+        "framework/pipeline/registry.py",
+        "framework/pipeline/runner.py",
+        "framework/pipeline/stage.py"
+      ],
+      "loc": 260,
+      "wave": 2,
+      "readiness": 79,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 12,
+          "samples": [
+            "framework/pipeline/runner.py:38",
+            "framework/pipeline/runner.py:43",
+            "framework/pipeline/runner.py:52"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/pipeline/stage.py:10",
+            "framework/pipeline/stage.py:39"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "framework/pipeline/registry.py:68",
+            "framework/pipeline/registry.py:95",
+            "framework/pipeline/runner.py:80"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/pipeline/stage.py:25",
+            "framework/pipeline/stage.py:36"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/pipeline/stages/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 3,
+      "density": 1.9,
+      "priority": 61,
+      "exports": 9,
+      "bridgeable": 4,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/pipeline/stages/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "framework/pipeline/stages/",
+      "package": "aden-hive",
+      "files": [
+        "framework/pipeline/stages/__init__.py",
+        "framework/pipeline/stages/cost_guard.py",
+        "framework/pipeline/stages/credential_resolver.py",
+        "framework/pipeline/stages/input_validation.py",
+        "framework/pipeline/stages/llm_provider.py",
+        "framework/pipeline/stages/mcp_registry.py",
+        "framework/pipeline/stages/rate_limit.py",
+        "framework/pipeline/stages/skill_registry.py"
+      ],
+      "loc": 350,
+      "wave": 2,
+      "readiness": 64,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/pipeline/stages/mcp_registry.py:86"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "framework/pipeline/stages/cost_guard.py:23",
+            "framework/pipeline/stages/credential_resolver.py:31",
+            "framework/pipeline/stages/credential_resolver.py:60"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "framework/pipeline/stages/cost_guard.py:10",
+            "framework/pipeline/stages/credential_resolver.py:20",
+            "framework/pipeline/stages/input_validation.py:15"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/pipeline/stages/input_validation.py:39",
+            "framework/pipeline/stages/input_validation.py:42"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "framework/pipeline/stages/llm_provider.py:26",
+            "framework/pipeline/stages/mcp_registry.py:29",
+            "framework/pipeline/stages/skill_registry.py:26"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "framework/pipeline/stages/credential_resolver.py:32",
+            "framework/pipeline/stages/llm_provider.py:60"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/orchestrator/",
+        "framework/pipeline/",
+        "framework/skills/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools"
+      ],
+      "direct_tests": 0,
+      "fan_in": 2,
+      "density": 1.7,
+      "priority": 53,
+      "exports": 7,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/llm/`, `framework/loader/`, `framework/orchestrator/`, `framework/pipeline/`, `framework/skills/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "framework/schemas/",
+      "package": "aden-hive",
+      "files": [
+        "framework/schemas/__init__.py",
+        "framework/schemas/agent_config.py",
+        "framework/schemas/checkpoint.py",
+        "framework/schemas/decision.py",
+        "framework/schemas/goal.py",
+        "framework/schemas/run.py",
+        "framework/schemas/session_state.py"
+      ],
+      "loc": 931,
+      "wave": 2,
+      "readiness": 51,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "framework/schemas/run.py:185",
+            "framework/schemas/run.py:233",
+            "framework/schemas/run.py:244"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 31,
+          "samples": [
+            "framework/schemas/agent_config.py:18",
+            "framework/schemas/agent_config.py:56",
+            "framework/schemas/agent_config.py:81"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 50,
+          "samples": [
+            "framework/schemas/agent_config.py:60",
+            "framework/schemas/agent_config.py:61",
+            "framework/schemas/agent_config.py:66"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "framework/schemas/checkpoint.py:83",
+            "framework/schemas/checkpoint.py:94",
+            "framework/schemas/run.py:157"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/schemas/agent_config.py:48"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/orchestrator/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "pydantic"
+      ],
+      "direct_tests": 10,
+      "fan_in": 7,
+      "density": 2.8,
+      "priority": 51,
+      "exports": 31,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/orchestrator/`: port it first, or port them together.",
+        "10 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/sentinel/",
+      "package": "aden-hive",
+      "files": [
+        "framework/sentinel/__init__.py",
+        "framework/sentinel/classifier.py",
+        "framework/sentinel/escalation_source.py",
+        "framework/sentinel/listeners.py",
+        "framework/sentinel/manager.py",
+        "framework/sentinel/notifier.py",
+        "framework/sentinel/runtime_identity.py",
+        "framework/sentinel/store.py",
+        "framework/sentinel/token.py"
+      ],
+      "loc": 1618,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 15,
+          "samples": [
+            "framework/sentinel/classifier.py:85",
+            "framework/sentinel/classifier.py:153",
+            "framework/sentinel/classifier.py:156"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "framework/sentinel/escalation_source.py:49",
+            "framework/sentinel/escalation_source.py:126"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/sentinel/token.py:100"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 96,
+          "samples": [
+            "framework/sentinel/classifier.py:218",
+            "framework/sentinel/classifier.py:235",
+            "framework/sentinel/escalation_source.py:145"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 25,
+          "samples": [
+            "framework/sentinel/classifier.py:89",
+            "framework/sentinel/escalation_source.py:105",
+            "framework/sentinel/escalation_source.py:106"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/sentinel/escalation_source.py:70"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 39,
+          "samples": [
+            "framework/sentinel/classifier.py:42",
+            "framework/sentinel/classifier.py:218",
+            "framework/sentinel/escalation_source.py:128"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 38,
+          "samples": [
+            "framework/sentinel/classifier.py:199",
+            "framework/sentinel/classifier.py:234",
+            "framework/sentinel/escalation_source.py:109"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/sentinel/escalation_source.py:307",
+            "framework/sentinel/manager.py:156",
+            "framework/sentinel/manager.py:167"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/credentials/__init__.py",
+        "framework/llm/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aiohttp",
+        "httpx"
+      ],
+      "direct_tests": 7,
+      "fan_in": 4,
+      "density": 2.4,
+      "priority": 25,
+      "exports": 43,
+      "bridgeable": 33,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/credentials/__init__.py`, `framework/llm/`: port them first, or port them together.",
+        "7 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/server/",
+      "package": "aden-hive",
+      "files": [
+        "framework/server/__init__.py",
+        "framework/server/_session_report.py",
+        "framework/server/app.py",
+        "framework/server/boot_status.py",
+        "framework/server/channels.py",
+        "framework/server/claude_code_queens.py",
+        "framework/server/compaction_status.py",
+        "framework/server/judge.py",
+        "framework/server/queen_mail.py",
+        "framework/server/queen_mail_mcp.py",
+        "framework/server/queen_models.py",
+        "framework/server/queen_orchestrator.py",
+        "framework/server/routes_claude_code_queens.py",
+        "framework/server/routes_colonies.py",
+        "framework/server/routes_colony_tools.py",
+        "framework/server/routes_colony_workers.py",
+        "framework/server/routes_config.py",
+        "framework/server/routes_credentials.py",
+        "framework/server/routes_events.py",
+        "framework/server/routes_execution.py",
+        "framework/server/routes_logs.py",
+        "framework/server/routes_maintenance.py",
+        "framework/server/routes_mcp.py",
+        "framework/server/routes_memories.py",
+        "framework/server/routes_messages.py",
+        "framework/server/routes_models.py",
+        "framework/server/routes_prompts.py",
+        "framework/server/routes_queen_tools.py",
+        "framework/server/routes_queens.py",
+        "framework/server/routes_sentinel.py",
+        "framework/server/routes_sessions.py",
+        "framework/server/routes_skills.py",
+        "framework/server/routes_soul.py",
+        "framework/server/routes_tasks.py",
+        "framework/server/routes_workers.py",
+        "framework/server/session_fork.py",
+        "framework/server/session_manager.py",
+        "framework/server/session_titles.py",
+        "framework/server/sse.py",
+        "framework/server/stall_check.py",
+        "framework/server/streamtoken_refresh.py",
+        "framework/server/turn_context.py"
+      ],
+      "loc": 20231,
+      "wave": 2,
+      "readiness": 0,
+      "status": "blocked",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 135,
+          "samples": [
+            "framework/server/_session_report.py:34",
+            "framework/server/app.py:190",
+            "framework/server/channels.py:420"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 59,
+          "samples": [
+            "framework/server/_session_report.py:131",
+            "framework/server/_session_report.py:175",
+            "framework/server/boot_status.py:41"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "framework/server/_session_report.py:46",
+            "framework/server/session_titles.py:40"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "framework/server/routes_credentials.py:531",
+            "framework/server/streamtoken_refresh.py:237"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/server/session_titles.py:31"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 1447,
+          "samples": [
+            "framework/server/app.py:204",
+            "framework/server/app.py:213",
+            "framework/server/app.py:227"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 617,
+          "samples": [
+            "framework/server/app.py:204",
+            "framework/server/app.py:227",
+            "framework/server/app.py:258"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/server/session_manager.py:81",
+            "framework/server/session_manager.py:94",
+            "framework/server/session_manager.py:1982"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/server/channels.py:49",
+            "framework/server/channels.py:90",
+            "framework/server/queen_mail.py:56"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "framework/server/app.py:51",
+            "framework/server/claude_code_queens.py:296",
+            "framework/server/routes_execution.py:1051"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "framework/server/routes_execution.py:1728",
+            "framework/server/routes_queens.py:975",
+            "framework/server/streamtoken_refresh.py:111"
+          ]
+        },
+        {
+          "risk": "integer-semantics",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/server/routes_sessions.py:1775",
+            "framework/server/routes_sessions.py:1933",
+            "framework/server/routes_sessions.py:1957"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 632,
+          "samples": [
+            "framework/server/_session_report.py:137",
+            "framework/server/_session_report.py:153",
+            "framework/server/app.py:93"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 284,
+          "samples": [
+            "framework/server/_session_report.py:112",
+            "framework/server/app.py:35",
+            "framework/server/app.py:131"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 42,
+          "samples": [
+            "framework/server/_session_report.py:84",
+            "framework/server/_session_report.py:186",
+            "framework/server/app.py:1156"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agent_loop/internals/",
+        "framework/agents/",
+        "framework/agents/queen/",
+        "framework/agents/queen/nodes/",
+        "framework/credentials/key_storage.py",
+        "framework/credentials/local/",
+        "framework/credentials/models.py",
+        "framework/credentials/storage.py",
+        "framework/credentials/store.py",
+        "framework/credentials/validation.py",
+        "framework/global_db/",
+        "framework/host/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/maintenance/",
+        "framework/observability/",
+        "framework/orchestrator/",
+        "framework/schemas/",
+        "framework/sentinel/",
+        "framework/skills/",
+        "framework/storage/",
+        "framework/tasks/",
+        "framework/tasks/tools/",
+        "framework/tools/",
+        "framework/tracker/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "aiohttp",
+        "commercial",
+        "croniter",
+        "gcu",
+        "httpx",
+        "mcp",
+        "memory-tools",
+        "pdfplumber",
+        "pil",
+        "pydantic",
+        "yaml"
+      ],
+      "direct_tests": 68,
+      "fan_in": 6,
+      "density": 2.7,
+      "priority": 25,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "7 PyPI dependencies not in the crate table: check them by hand.",
+        "3 imports use aliases or virtual modules and were not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/agent_loop/internals/`, `framework/agents/`, `framework/agents/queen/`, `framework/agents/queen/nodes/`, `framework/credentials/key_storage.py`, `framework/credentials/local/`, `framework/credentials/models.py`, `framework/credentials/storage.py`, `framework/credentials/store.py`, `framework/credentials/validation.py`, `framework/global_db/`, `framework/host/`, `framework/llm/`, `framework/loader/`, `framework/maintenance/`, `framework/observability/`, `framework/orchestrator/`, `framework/schemas/`, `framework/sentinel/`, `framework/skills/`, `framework/storage/`, `framework/tasks/`, `framework/tasks/tools/`, `framework/tools/`, `framework/tracker/`, `framework/utils/`: port them first, or port them together.",
+        "68 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/skills/",
+      "package": "aden-hive",
+      "files": [
+        "framework/skills/__init__.py",
+        "framework/skills/catalog.py",
+        "framework/skills/cli.py",
+        "framework/skills/config.py",
+        "framework/skills/defaults.py",
+        "framework/skills/discovery.py",
+        "framework/skills/install_requests.py",
+        "framework/skills/installer.py",
+        "framework/skills/live_reload.py",
+        "framework/skills/manager.py",
+        "framework/skills/models.py",
+        "framework/skills/overrides.py",
+        "framework/skills/parser.py",
+        "framework/skills/registry.py",
+        "framework/skills/skill_errors.py",
+        "framework/skills/skill_writer.py",
+        "framework/skills/tool_gating.py",
+        "framework/skills/trust.py",
+        "framework/skills/validator.py"
+      ],
+      "loc": 3914,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 9,
+          "samples": [
+            "framework/skills/discovery.py:19",
+            "framework/skills/discovery.py:20",
+            "framework/skills/manager.py:222"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "framework/skills/catalog.py:133",
+            "framework/skills/catalog.py:139",
+            "framework/skills/cli.py:1163"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 80,
+          "samples": [
+            "framework/skills/cli.py:65",
+            "framework/skills/cli.py:263",
+            "framework/skills/cli.py:270"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 15,
+          "samples": [
+            "framework/skills/live_reload.py:33",
+            "framework/skills/live_reload.py:60",
+            "framework/skills/live_reload.py:63"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "framework/skills/install_requests.py:24",
+            "framework/skills/install_requests.py:28",
+            "framework/skills/models.py:10"
+          ]
+        },
+        {
+          "risk": "division-semantics",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/skills/defaults.py:148"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/skills/live_reload.py:69"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 71,
+          "samples": [
+            "framework/skills/cli.py:339",
+            "framework/skills/cli.py:393",
+            "framework/skills/cli.py:435"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 62,
+          "samples": [
+            "framework/skills/catalog.py:79",
+            "framework/skills/catalog.py:92",
+            "framework/skills/cli.py:1307"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "framework/skills/install_requests.py:36",
+            "framework/skills/overrides.py:254",
+            "framework/skills/registry.py:185"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/llm/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "watchfiles",
+        "yaml"
+      ],
+      "direct_tests": 18,
+      "fan_in": 8,
+      "density": 2.3,
+      "priority": 25,
+      "exports": 67,
+      "bridgeable": 41,
+      "notes": [
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "1 import uses aliases or virtual modules and was not followed.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/llm/`: port them first, or port them together.",
+        "18 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/storage/",
+      "package": "aden-hive",
+      "files": [
+        "framework/storage/__init__.py",
+        "framework/storage/checkpoint_store.py",
+        "framework/storage/concurrent.py",
+        "framework/storage/conversation_store.py",
+        "framework/storage/migrate_colony_sessions.py",
+        "framework/storage/migrate_v2.py",
+        "framework/storage/migrate_v3.py",
+        "framework/storage/session_store.py",
+        "framework/storage/session_summary.py"
+      ],
+      "loc": 1685,
+      "wave": 2,
+      "readiness": 13,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "framework/storage/session_store.py:53",
+            "framework/storage/session_store.py:177",
+            "framework/storage/session_summary.py:160"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/storage/concurrent.py:185"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 151,
+          "samples": [
+            "framework/storage/checkpoint_store.py:44",
+            "framework/storage/checkpoint_store.py:70",
+            "framework/storage/checkpoint_store.py:74"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "framework/storage/conversation_store.py:71",
+            "framework/storage/migrate_colony_sessions.py:147",
+            "framework/storage/migrate_colony_sessions.py:290"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 55,
+          "samples": [
+            "framework/storage/checkpoint_store.py:97",
+            "framework/storage/checkpoint_store.py:125",
+            "framework/storage/checkpoint_store.py:181"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 26,
+          "samples": [
+            "framework/storage/checkpoint_store.py:78",
+            "framework/storage/checkpoint_store.py:79",
+            "framework/storage/checkpoint_store.py:90"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/storage/checkpoint_store.py:217",
+            "framework/storage/concurrent.py:33",
+            "framework/storage/concurrent.py:262"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/schemas/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 8,
+      "fan_in": 6,
+      "density": 3.0,
+      "priority": 33,
+      "exports": 16,
+      "bridgeable": 11,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/schemas/`, `framework/utils/`: port them first, or port them together.",
+        "8 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/tasks/",
+      "package": "aden-hive",
+      "files": [
+        "framework/tasks/__init__.py",
+        "framework/tasks/events.py",
+        "framework/tasks/hooks.py",
+        "framework/tasks/models.py",
+        "framework/tasks/reminders.py",
+        "framework/tasks/scoping.py",
+        "framework/tasks/store.py"
+      ],
+      "loc": 1509,
+      "wave": 2,
+      "readiness": 7,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "framework/tasks/reminders.py:106",
+            "framework/tasks/reminders.py:252",
+            "framework/tasks/reminders.py:301"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "framework/tasks/reminders.py:233",
+            "framework/tasks/reminders.py:426",
+            "framework/tasks/reminders.py:436"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 75,
+          "samples": [
+            "framework/tasks/events.py:77",
+            "framework/tasks/events.py:88",
+            "framework/tasks/events.py:102"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "framework/tasks/reminders.py:451",
+            "framework/tasks/reminders.py:452",
+            "framework/tasks/reminders.py:479"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "framework/tasks/hooks.py:35",
+            "framework/tasks/models.py:18",
+            "framework/tasks/models.py:60"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 78,
+          "samples": [
+            "framework/tasks/events.py:26",
+            "framework/tasks/events.py:34",
+            "framework/tasks/events.py:37"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 20,
+          "samples": [
+            "framework/tasks/events.py:51",
+            "framework/tasks/events.py:87",
+            "framework/tasks/events.py:113"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "framework/tasks/models.py:56",
+            "framework/tasks/store.py:494",
+            "framework/tasks/store.py:534"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/agent_loop/",
+        "framework/host/",
+        "framework/tasks/tools/",
+        "framework/utils/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "pydantic"
+      ],
+      "direct_tests": 10,
+      "fan_in": 4,
+      "density": 3.2,
+      "priority": 30,
+      "exports": 33,
+      "bridgeable": 18,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/agent_loop/`, `framework/host/`, `framework/tasks/tools/`, `framework/utils/`: port them first, or port them together.",
+        "10 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/tasks/tools/",
+      "package": "aden-hive",
+      "files": [
+        "framework/tasks/tools/__init__.py",
+        "framework/tasks/tools/_context.py",
+        "framework/tasks/tools/colony_tools.py",
+        "framework/tasks/tools/names.py",
+        "framework/tasks/tools/register.py",
+        "framework/tasks/tools/session_tools.py"
+      ],
+      "loc": 936,
+      "wave": 2,
+      "readiness": 42,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "framework/tasks/tools/names.py:18",
+            "framework/tasks/tools/names.py:22",
+            "framework/tasks/tools/session_tools.py:607"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/tasks/tools/session_tools.py:614"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 56,
+          "samples": [
+            "framework/tasks/tools/colony_tools.py:105",
+            "framework/tasks/tools/colony_tools.py:106",
+            "framework/tasks/tools/colony_tools.py:113"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/tasks/tools/register.py:23",
+            "framework/tasks/tools/session_tools.py:397",
+            "framework/tasks/tools/session_tools.py:404"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "framework/tasks/tools/_context.py:20",
+            "framework/tasks/tools/_context.py:24",
+            "framework/tasks/tools/_context.py:28"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/tasks/tools/session_tools.py:451",
+            "framework/tasks/tools/session_tools.py:459",
+            "framework/tasks/tools/session_tools.py:558"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/tasks/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 5,
+      "fan_in": 6,
+      "density": 1.9,
+      "priority": 45,
+      "exports": 8,
+      "bridgeable": 7,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/llm/`, `framework/loader/`, `framework/tasks/`: port them first, or port them together.",
+        "5 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/tools/",
+      "package": "aden-hive",
+      "files": [
+        "framework/tools/__init__.py",
+        "framework/tools/browser_tools.py",
+        "framework/tools/harness_tools.py",
+        "framework/tools/playbook_tools.py",
+        "framework/tools/queen_lifecycle_tools.py",
+        "framework/tools/queen_mail_tools.py",
+        "framework/tools/tool_tiers.py",
+        "framework/tools/tracker_tools.py",
+        "framework/tools/worker_monitoring_tools.py"
+      ],
+      "loc": 5723,
+      "wave": 2,
+      "readiness": 0,
+      "status": "blocked",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 45,
+          "samples": [
+            "framework/tools/harness_tools.py:49",
+            "framework/tools/harness_tools.py:219",
+            "framework/tools/harness_tools.py:341"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 43,
+          "samples": [
+            "framework/tools/playbook_tools.py:152",
+            "framework/tools/playbook_tools.py:308",
+            "framework/tools/playbook_tools.py:655"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/tools/harness_tools.py:108"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 228,
+          "samples": [
+            "framework/tools/browser_tools.py:59",
+            "framework/tools/harness_tools.py:195",
+            "framework/tools/harness_tools.py:200"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 170,
+          "samples": [
+            "framework/tools/browser_tools.py:98",
+            "framework/tools/harness_tools.py:105",
+            "framework/tools/harness_tools.py:106"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 106,
+          "samples": [
+            "framework/tools/browser_tools.py:113",
+            "framework/tools/harness_tools.py:100",
+            "framework/tools/harness_tools.py:107"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 72,
+          "samples": [
+            "framework/tools/harness_tools.py:77",
+            "framework/tools/harness_tools.py:89",
+            "framework/tools/harness_tools.py:359"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "framework/tools/playbook_tools.py:308",
+            "framework/tools/queen_lifecycle_tools.py:640",
+            "framework/tools/queen_lifecycle_tools.py:767"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agents/queen/",
+        "framework/credentials/models.py",
+        "framework/credentials/validation.py",
+        "framework/global_db/",
+        "framework/host/",
+        "framework/host/playbook/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/server/",
+        "framework/skills/",
+        "framework/tasks/tools/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "aden-tools",
+        "chart-tools",
+        "croniter",
+        "httpx",
+        "memory-tools",
+        "pydantic",
+        "terminal-tools"
+      ],
+      "direct_tests": 23,
+      "fan_in": 4,
+      "density": 3.4,
+      "priority": 27,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "5 PyPI dependencies not in the crate table: check them by hand.",
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/agents/queen/`, `framework/credentials/models.py`, `framework/credentials/validation.py`, `framework/global_db/`, `framework/host/`, `framework/host/playbook/`, `framework/llm/`, `framework/loader/`, `framework/server/`, `framework/skills/`, `framework/tasks/tools/`: port them first, or port them together.",
+        "23 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/tools/queen_lifecycle/",
+      "package": "aden-hive",
+      "files": [
+        "framework/tools/queen_lifecycle/__init__.py",
+        "framework/tools/queen_lifecycle/context.py"
+      ],
+      "loc": 49,
+      "wave": 0,
+      "readiness": 97,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/tools/queen_lifecycle/context.py:29",
+            "framework/tools/queen_lifecycle/context.py:39"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/tools/queen_lifecycle/context.py:22",
+            "framework/tools/queen_lifecycle/context.py:23",
+            "framework/tools/queen_lifecycle/context.py:24"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/tools/queen_lifecycle/context.py:35"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 62,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "framework/tracker/",
+      "package": "aden-hive",
+      "files": [
+        "framework/tracker/__init__.py",
+        "framework/tracker/decision_tracker.py",
+        "framework/tracker/llm_debug_logger.py",
+        "framework/tracker/runtime_log_schemas.py",
+        "framework/tracker/runtime_log_store.py",
+        "framework/tracker/runtime_logger.py"
+      ],
+      "loc": 1067,
+      "wave": 2,
+      "readiness": 21,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "framework/tracker/decision_tracker.py:92",
+            "framework/tracker/llm_debug_logger.py:87",
+            "framework/tracker/runtime_log_store.py:196"
+          ]
+        },
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "framework/tracker/llm_debug_logger.py:151",
+            "framework/tracker/runtime_logger.py:53",
+            "framework/tracker/runtime_logger.py:78"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 28,
+          "samples": [
+            "framework/tracker/runtime_log_store.py:117",
+            "framework/tracker/runtime_log_store.py:120",
+            "framework/tracker/runtime_log_store.py:121"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "framework/tracker/runtime_log_schemas.py:19",
+            "framework/tracker/runtime_log_schemas.py:31",
+            "framework/tracker/runtime_log_schemas.py:68"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "framework/tracker/decision_tracker.py:60",
+            "framework/tracker/llm_debug_logger.py:75",
+            "framework/tracker/llm_debug_logger.py:76"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 20,
+          "samples": [
+            "framework/tracker/decision_tracker.py:58",
+            "framework/tracker/decision_tracker.py:66",
+            "framework/tracker/decision_tracker.py:144"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "framework/tracker/decision_tracker.py:92",
+            "framework/tracker/decision_tracker.py:93",
+            "framework/tracker/decision_tracker.py:94"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "framework/tracker/decision_tracker.py:349",
+            "framework/tracker/decision_tracker.py:370",
+            "framework/tracker/llm_debug_logger.py:72"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/observability/",
+        "framework/schemas/",
+        "framework/storage/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "pydantic"
+      ],
+      "direct_tests": 6,
+      "fan_in": 9,
+      "density": 1.7,
+      "priority": 34,
+      "exports": 10,
+      "bridgeable": 1,
+      "notes": [
+        "Import cycle with hive/, framework/debugger/, framework/maintenance/, framework/storage/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/observability/`, `framework/schemas/`, `framework/storage/`: port them first, or port them together.",
+        "6 test files import it directly."
+      ]
+    },
+    {
+      "id": "framework/trackerdb/",
+      "package": "aden-hive",
+      "files": [
+        "framework/trackerdb/__init__.py",
+        "framework/trackerdb/errors.py"
+      ],
+      "loc": 115,
+      "wave": 0,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/trackerdb/errors.py:33"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/trackerdb/errors.py:129"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 0.0,
+      "priority": 75,
+      "exports": 11,
+      "bridgeable": 2,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "framework/utils/",
+      "package": "aden-hive",
+      "files": [
+        "framework/utils/__init__.py",
+        "framework/utils/io.py",
+        "framework/utils/python_env.py",
+        "framework/utils/task_registry.py",
+        "framework/utils/text.py"
+      ],
+      "loc": 144,
+      "wave": 0,
+      "readiness": 80,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "framework/utils/task_registry.py:42"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "framework/utils/task_registry.py:71",
+            "framework/utils/task_registry.py:79"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "framework/utils/io.py:30"
+          ]
+        },
+        {
+          "risk": "concurrency",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "framework/utils/task_registry.py:80"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "framework/utils/io.py:24",
+            "framework/utils/io.py:36",
+            "framework/utils/task_registry.py:78"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "framework/utils/task_registry.py:48"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 7,
+      "density": 1.4,
+      "priority": 68,
+      "exports": 4,
+      "bridgeable": 2,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "hatch_build.py",
+      "package": "aden-hive",
+      "files": [
+        "hatch_build.py"
+      ],
+      "loc": 18,
+      "wave": 0,
+      "readiness": 97,
+      "status": "caution",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "hatch_build.py:16"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "hatchling"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 58,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "1 PyPI dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "hive/",
+      "package": "aden-hive",
+      "files": [
+        "hive/__init__.py"
+      ],
+      "loc": 166,
+      "wave": 2,
+      "readiness": 94,
+      "status": "ready",
+      "bridge": "pyo3",
+      "platforms": [],
+      "risks": [
+        {
+          "risk": "unordered-iteration",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "hive/__init__.py:187"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "hive/__init__.py:182",
+            "hive/__init__.py:187"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "hive/__init__.py:181"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "hive/__init__.py:57",
+            "hive/__init__.py:180"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "framework/",
+        "framework/agent_loop/",
+        "framework/agent_loop/internals/",
+        "framework/host/",
+        "framework/llm/",
+        "framework/loader/",
+        "framework/server/",
+        "framework/storage/",
+        "framework/tracker/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 0.0,
+      "priority": 72,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Import cycle with framework/debugger/, framework/maintenance/, framework/storage/, framework/tracker/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/sentinel/, framework/schemas/, framework/skills/, framework/pipeline/stages/, framework/pipeline/, framework/observability/, framework/loader/, framework/agents/, framework/server/, framework/llm/, framework/orchestrator/, framework/agents/queen/nodes/, framework/agents/queen/, framework/host/, framework/credentials/validation.py, framework/credentials/local/, framework/credentials/key_storage.py, framework/credentials/template.py, framework/credentials/store.py, framework/credentials/storage.py, framework/credentials/aden/, framework/credentials/__init__.py, framework/agent_loop/internals/, framework/agent_loop/, framework/: port them together.",
+        "Imports `framework/`, `framework/agent_loop/`, `framework/agent_loop/internals/`, `framework/host/`, `framework/llm/`, `framework/loader/`, `framework/server/`, `framework/storage/`, `framework/tracker/`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    }
+  ],
+  "start_here": [
+    "framework/agents/",
+    "framework/trackerdb/",
+    "framework/credentials/catalog.py",
+    "framework/credentials/resolve.py",
+    "framework/credentials/key_storage.py",
+    "framework/credentials/cli.py",
+    "framework/debugger/",
+    "framework/utils/",
+    "framework/credentials/validation.py",
+    "codex_oauth.py"
+  ],
+  "dependencies": [
+    {
+      "name": "aden-tools",
+      "used_by": 14,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "litellm",
+      "used_by": 4,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "croniter",
+      "used_by": 3,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "gcu",
+      "used_by": 3,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "memory-tools",
+      "used_by": 3,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "mcp",
+      "used_by": 2,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "chart-tools",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "commercial",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "dotenv",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "hatchling",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "jsonschema",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "mcp2cli",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "pdfplumber",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "psutil",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "terminal-tools",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "watchfiles",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "pydantic",
+      "used_by": 14,
+      "crates": "serde, garde",
+      "fit": "partial",
+      "note": "Validation errors will differ."
+    },
+    {
+      "name": "yaml",
+      "used_by": 3,
+      "crates": "serde_yaml_ng, saphyr",
+      "fit": "partial",
+      "note": "Round-tripping comments is not covered."
+    },
+    {
+      "name": "cryptography",
+      "used_by": 2,
+      "crates": "ring, RustCrypto crates",
+      "fit": "partial",
+      "note": ""
+    },
+    {
+      "name": "pil",
+      "used_by": 1,
+      "crates": "image",
+      "fit": "partial",
+      "note": ""
+    },
+    {
+      "name": "httpx",
+      "used_by": 9,
+      "crates": "reqwest",
+      "fit": "good",
+      "note": ""
+    },
+    {
+      "name": "aiohttp",
+      "used_by": 4,
+      "crates": "reqwest",
+      "fit": "good",
+      "note": ""
+    }
+  ],
+  "whole_app": {
+    "shape": "server",
+    "entry_points": [
+      {
+        "kind": "cli",
+        "path": "framework.cli:main",
+        "name": "hive",
+        "evidence": "pyproject.toml scripts"
+      },
+      {
+        "kind": "cli",
+        "path": "framework.credentials.cli:main",
+        "name": "hive-cred",
+        "evidence": "pyproject.toml scripts"
+      },
+      {
+        "kind": "server",
+        "path": "antigravity_auth.py",
+        "evidence": "`.listen(` at antigravity_auth.py:139"
+      },
+      {
+        "kind": "server",
+        "path": "codex_oauth.py",
+        "evidence": "`HTTPServer(` at codex_oauth.py:227"
+      },
+      {
+        "kind": "cli",
+        "path": "framework/__main__.py",
+        "evidence": "`if __name__ == \"__main__\"` at framework/__main__.py:5"
+      },
+      {
+        "kind": "cli",
+        "path": "framework/cli.py",
+        "evidence": "`if __name__ == \"__main__\"` at framework/cli.py:101"
+      },
+      {
+        "kind": "cli",
+        "path": "framework/credentials/cli.py",
+        "evidence": "`if __name__ == \"__main__\"` at framework/credentials/cli.py:218"
+      },
+      {
+        "kind": "cli",
+        "path": "framework/global_db/cli.py",
+        "evidence": "`if __name__ == \"__main__\"` at framework/global_db/cli.py:153"
+      },
+      {
+        "kind": "cli",
+        "path": "framework/server/queen_mail_mcp.py",
+        "evidence": "`if __name__ == \"__main__\"` at framework/server/queen_mail_mcp.py:65"
+      }
+    ],
+    "dependencies": [
+      {
+        "name": "aden-tools",
+        "names": [
+          "aden-tools"
+        ],
+        "declared": false,
+        "used_by": 14,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "litellm",
+        "names": [
+          "litellm"
+        ],
+        "declared": true,
+        "used_by": 4,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "croniter",
+        "names": [
+          "croniter"
+        ],
+        "declared": true,
+        "used_by": 3,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "gcu",
+        "names": [
+          "gcu"
+        ],
+        "declared": false,
+        "used_by": 3,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "memory-tools",
+        "names": [
+          "memory-tools"
+        ],
+        "declared": false,
+        "used_by": 3,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "mcp",
+        "names": [
+          "mcp"
+        ],
+        "declared": true,
+        "used_by": 2,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "chart-tools",
+        "names": [
+          "chart-tools"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "commercial",
+        "names": [
+          "commercial"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "dotenv",
+        "names": [
+          "dotenv"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "hatchling",
+        "names": [
+          "hatchling"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "jsonschema",
+        "names": [
+          "jsonschema"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "mcp2cli",
+        "names": [
+          "mcp2cli"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "pdfplumber",
+        "names": [
+          "pdfplumber"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "psutil",
+        "names": [
+          "psutil"
+        ],
+        "declared": true,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "terminal-tools",
+        "names": [
+          "terminal-tools"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "watchfiles",
+        "names": [
+          "watchfiles"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "anthropic",
+        "names": [
+          "anthropic"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "fastmcp",
+        "names": [
+          "fastmcp"
+        ],
+        "declared": true,
+        "used_by": 0,
+        "crates": null,
+        "fit": "unknown",
+        "note": ""
+      },
+      {
+        "name": "pydantic",
+        "names": [
+          "pydantic"
+        ],
+        "declared": true,
+        "used_by": 14,
+        "crates": "serde, garde",
+        "fit": "partial",
+        "note": "Validation errors will differ."
+      },
+      {
+        "name": "yaml",
+        "names": [
+          "yaml"
+        ],
+        "declared": false,
+        "used_by": 3,
+        "crates": "serde_yaml_ng, saphyr",
+        "fit": "partial",
+        "note": "Round-tripping comments is not covered."
+      },
+      {
+        "name": "cryptography",
+        "names": [
+          "cryptography"
+        ],
+        "declared": false,
+        "used_by": 2,
+        "crates": "ring, RustCrypto crates",
+        "fit": "partial",
+        "note": ""
+      },
+      {
+        "name": "pil",
+        "names": [
+          "pil"
+        ],
+        "declared": false,
+        "used_by": 1,
+        "crates": "image",
+        "fit": "partial",
+        "note": ""
+      },
+      {
+        "name": "httpx",
+        "names": [
+          "aiohttp",
+          "httpx"
+        ],
+        "declared": true,
+        "used_by": 10,
+        "crates": "reqwest",
+        "fit": "good",
+        "note": ""
+      }
+    ],
+    "pieces": [
+      {
+        "wave": 0,
+        "units": [
+          "antigravity_auth.py"
+        ],
+        "loc": 425,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "codex_oauth.py"
+        ],
+        "loc": 341,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/credentials/catalog.py"
+        ],
+        "loc": 138,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/credentials/models.py"
+        ],
+        "loc": 300,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/global_db/"
+        ],
+        "loc": 546,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/host/playbook/"
+        ],
+        "loc": 417,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/tools/queen_lifecycle/"
+        ],
+        "loc": 49,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/trackerdb/"
+        ],
+        "loc": 115,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "framework/utils/"
+        ],
+        "loc": 144,
+        "tangled": false
+      },
+      {
+        "wave": 0,
+        "units": [
+          "hatch_build.py"
+        ],
+        "loc": 18,
+        "tangled": false
+      },
+      {
+        "wave": 1,
+        "units": [
+          "framework/credentials/provider.py"
+        ],
+        "loc": 211,
+        "tangled": false
+      },
+      {
+        "wave": 2,
+        "units": [
+          "framework/",
+          "framework/agent_loop/",
+          "framework/agent_loop/internals/",
+          "framework/agents/",
+          "framework/agents/queen/",
+          "framework/agents/queen/nodes/",
+          "framework/credentials/__init__.py",
+          "framework/credentials/aden/",
+          "framework/credentials/key_storage.py",
+          "framework/credentials/local/",
+          "framework/credentials/storage.py",
+          "framework/credentials/store.py",
+          "framework/credentials/template.py",
+          "framework/credentials/validation.py",
+          "framework/debugger/",
+          "framework/host/",
+          "framework/llm/",
+          "framework/loader/",
+          "framework/maintenance/",
+          "framework/observability/",
+          "framework/orchestrator/",
+          "framework/pipeline/",
+          "framework/pipeline/stages/",
+          "framework/schemas/",
+          "framework/sentinel/",
+          "framework/server/",
+          "framework/skills/",
+          "framework/storage/",
+          "framework/tasks/",
+          "framework/tasks/tools/",
+          "framework/tools/",
+          "framework/tracker/",
+          "hive/"
+        ],
+        "loc": 89608,
+        "tangled": true
+      },
+      {
+        "wave": 3,
+        "units": [
+          "framework/credentials/oauth2/"
+        ],
+        "loc": 1114,
+        "tangled": false
+      },
+      {
+        "wave": 3,
+        "units": [
+          "framework/credentials/resolve.py"
+        ],
+        "loc": 93,
+        "tangled": false
+      },
+      {
+        "wave": 4,
+        "units": [
+          "framework/credentials/cli.py"
+        ],
+        "loc": 173,
+        "tangled": false
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D1",
+        "topic": "shape",
+        "question": "The app is a server, entered through hive (framework.cli:main), hive-cred (framework.credentials.cli:main), antigravity_auth.py, codex_oauth.py, framework/__main__.py, framework/cli.py, framework/credentials/cli.py, framework/global_db/cli.py, framework/server/queen_mail_mcp.py. Port every entry point, in that shape?",
+        "recommendation": "Yes: an axum front door (`app front-door`) takes the server over first"
+      },
+      {
+        "id": "D2",
+        "topic": "blocked framework/host/playbook/",
+        "question": "framework/host/playbook/ is blocked: Uses dynamic code (eval, new Function or computed imports). Rework that part in Rust, or keep the unit outside?",
+        "recommendation": "Research the blocker first; then port it with the piece that uses it"
+      },
+      {
+        "id": "D3",
+        "topic": "blocked framework/loader/",
+        "question": "framework/loader/ is blocked: Uses dynamic code (eval, new Function or computed imports). Rework that part in Rust, or keep the unit outside?",
+        "recommendation": "Research the blocker first; then port it with the piece that uses it"
+      },
+      {
+        "id": "D4",
+        "topic": "blocked framework/server/",
+        "question": "framework/server/ is blocked: Uses dynamic code (eval, new Function or computed imports). Rework that part in Rust, or keep the unit outside?",
+        "recommendation": "Research the blocker first; then port it with the piece that uses it"
+      },
+      {
+        "id": "D5",
+        "topic": "blocked framework/tools/",
+        "question": "framework/tools/ is blocked: Uses dynamic code (eval, new Function or computed imports). Rework that part in Rust, or keep the unit outside?",
+        "recommendation": "Research the blocker first; then port it with the piece that uses it"
+      },
+      {
+        "id": "D6",
+        "topic": "dependency aden-tools",
+        "question": "Which crate replaces aden-tools (used by 14 units)?",
+        "recommendation": "Research it against primary sources into rust/research/aden-tools.md before porting what uses it"
+      },
+      {
+        "id": "D7",
+        "topic": "dependency litellm",
+        "question": "Which crate replaces litellm (used by 4 units)?",
+        "recommendation": "Research it against primary sources into rust/research/litellm.md before porting what uses it"
+      },
+      {
+        "id": "D8",
+        "topic": "dependency croniter",
+        "question": "Which crate replaces croniter (used by 3 units)?",
+        "recommendation": "Research it against primary sources into rust/research/croniter.md before porting what uses it"
+      },
+      {
+        "id": "D9",
+        "topic": "dependency gcu",
+        "question": "Which crate replaces gcu (used by 3 units)?",
+        "recommendation": "Research it against primary sources into rust/research/gcu.md before porting what uses it"
+      },
+      {
+        "id": "D10",
+        "topic": "dependency memory-tools",
+        "question": "Which crate replaces memory-tools (used by 3 units)?",
+        "recommendation": "Research it against primary sources into rust/research/memory-tools.md before porting what uses it"
+      },
+      {
+        "id": "D11",
+        "topic": "dependency mcp",
+        "question": "Which crate replaces mcp (used by 2 units)?",
+        "recommendation": "Research it against primary sources into rust/research/mcp.md before porting what uses it"
+      },
+      {
+        "id": "D12",
+        "topic": "dependency chart-tools",
+        "question": "Which crate replaces chart-tools (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/chart-tools.md before porting what uses it"
+      },
+      {
+        "id": "D13",
+        "topic": "dependency commercial",
+        "question": "Which crate replaces commercial (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/commercial.md before porting what uses it"
+      },
+      {
+        "id": "D14",
+        "topic": "dependency dotenv",
+        "question": "Which crate replaces dotenv (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/dotenv.md before porting what uses it"
+      },
+      {
+        "id": "D15",
+        "topic": "dependency hatchling",
+        "question": "Which crate replaces hatchling (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/hatchling.md before porting what uses it"
+      },
+      {
+        "id": "D16",
+        "topic": "dependency jsonschema",
+        "question": "Which crate replaces jsonschema (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/jsonschema.md before porting what uses it"
+      },
+      {
+        "id": "D17",
+        "topic": "dependency mcp2cli",
+        "question": "Which crate replaces mcp2cli (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/mcp2cli.md before porting what uses it"
+      },
+      {
+        "id": "D18",
+        "topic": "dependency pdfplumber",
+        "question": "Which crate replaces pdfplumber (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/pdfplumber.md before porting what uses it"
+      },
+      {
+        "id": "D19",
+        "topic": "dependency psutil",
+        "question": "Which crate replaces psutil (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/psutil.md before porting what uses it"
+      },
+      {
+        "id": "D20",
+        "topic": "dependency terminal-tools",
+        "question": "Which crate replaces terminal-tools (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/terminal-tools.md before porting what uses it"
+      },
+      {
+        "id": "D21",
+        "topic": "dependency watchfiles",
+        "question": "Which crate replaces watchfiles (used by 1 unit)?",
+        "recommendation": "Research it against primary sources into rust/research/watchfiles.md before porting what uses it"
+      },
+      {
+        "id": "D22",
+        "topic": "dependency anthropic",
+        "question": "Which crate replaces anthropic (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/anthropic.md before porting what uses it"
+      },
+      {
+        "id": "D23",
+        "topic": "dependency fastmcp",
+        "question": "Which crate replaces fastmcp (declared, no unit imports it)?",
+        "recommendation": "Research it against primary sources into rust/research/fastmcp.md before porting what uses it"
+      },
+      {
+        "id": "D24",
+        "topic": "dependency pydantic",
+        "question": "pydantic maps to serde, garde only in part (used by 14 units; Validation errors will differ). Use it?",
+        "recommendation": "Use serde, garde, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D25",
+        "topic": "dependency yaml",
+        "question": "yaml maps to serde_yaml_ng, saphyr only in part (used by 3 units; Round-tripping comments is not covered). Use it?",
+        "recommendation": "Use serde_yaml_ng, saphyr, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D26",
+        "topic": "dependency cryptography",
+        "question": "cryptography maps to ring, RustCrypto crates only in part (used by 2 units). Use it?",
+        "recommendation": "Use ring, RustCrypto crates, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D27",
+        "topic": "dependency pil",
+        "question": "pil maps to image only in part (used by 1 unit). Use it?",
+        "recommendation": "Use image, and record cases for the behavior it does not cover"
+      },
+      {
+        "id": "D28",
+        "topic": "tangled units",
+        "question": "framework/, framework/agent_loop/, framework/agent_loop/internals/, framework/agents/, framework/agents/queen/, framework/agents/queen/nodes/, framework/credentials/__init__.py, framework/credentials/aden/, framework/credentials/key_storage.py, framework/credentials/local/, framework/credentials/storage.py, framework/credentials/store.py, framework/credentials/template.py, framework/credentials/validation.py, framework/debugger/, framework/host/, framework/llm/, framework/loader/, framework/maintenance/, framework/observability/, framework/orchestrator/, framework/pipeline/, framework/pipeline/stages/, framework/schemas/, framework/sentinel/, framework/server/, framework/skills/, framework/storage/, framework/tasks/, framework/tasks/tools/, framework/tools/, framework/tracker/, hive/ import each other (89608 lines). Port them as one piece?",
+        "recommendation": "Yes: one piece in wave 2, no glue between its parts"
+      }
+    ]
+  }
+}

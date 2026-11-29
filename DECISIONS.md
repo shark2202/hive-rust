@@ -1,0 +1,269 @@
+# 决策记录（ADR）
+
+> 只追加；旧决策变更时新增 ADR 并写 `Supersedes`，永不重编号。每个 ADR 必须能追溯到 `GOAL.md` 的验收编号。
+
+## ADR-001: 独立仓库与固定参考快照
+
+Status: accepted (2026-11-29)
+
+Context: 用户要求移植在 `./hive_rust` 独立维护、使用 git、并创建公开 GitHub 仓库；上游 `aden-hive`
+仓库很大且包含前端、工具包和无关项目。rust-anything 的整机工作流默认把产物放在 `<repo>/rust/`。
+
+Decision:
+
+- `hive_rust` 自身是独立 git 仓库；上游源码只作为只读参考快照放在 `reference/`（不提交）。
+- 用 `reference/SOURCE.md` + `reference/MANIFEST.sha256`（SHA-256 全量清单）固定上游提交
+  `530c4756…` 与工作树内容；`scripts/fetch-reference.sh` 可重建。
+- Rust 产物遵循 rust-anything 约定放在 `hive_rust/rust/`，以 `hive_rust` 作为整机工作流中的 `repo`。
+- 公开仓库：`github.com/shark2202/hive-rust`（Apache-2.0）。
+
+Consequences:
+
+- 仓库可独立克隆、构建；参考快照可用哈希验证，但公开仓库不重分发上游源码。
+- 录制/对等测试需要本地 `reference/`；CI 只跑已提交的 Rust 契约用例，不依赖 Python。
+
+Trace: G0、D5、D6。
+
+## ADR-002: v1 范围 = core 后端；tools 为 Phase 2
+
+Status: accepted (2026-11-29)
+
+Context: `core/framework` + `core/hive` 为 Hive 后端本体（93,692 行、292 个源文件）；
+`tools/` 是独立发布包 `aden-tools`（104 个集成工具，依赖浏览器/PDF/OCR/SaaS SDK），
+`core/frontend` 是 TypeScript dashboard，`startlux-decision` 与本产品无关。
+
+Decision:
+
+- v1（G0–G4）覆盖 `core/framework/**`、`core/hive/**`、OAuth 辅助服务；dashboard 继续作为构建产物托管，
+  不重写前端。
+- `tools/` 列入 G5 / Phase 2，目标仍是全量对等，不在 v1 发布承诺内。
+- `go_hive/` 仅作为结构参考与契约来源，Rust 运行时不得依赖 Go。
+
+Consequences:
+
+- v1 可交付一个可独立运行的 Hive 后端（CLI + HTTP + 存储 + 运行时）。
+- 工具类路由在 v1 必须返回与上游一致的“工具不可用/未配置”行为，不得伪造成功。
+- 完整“后端全量”交付包含 G5；`GOAL.md` 已把 G5 写入总目标。
+
+Trace: G5、范围章节。
+
+## ADR-003: 对等基准 = 边界行为，而非源码逐行相似
+
+Status: accepted (2026-11-29)
+
+Context: Python 的动态特性（duck typing、动态导入、eval）无法逐行直译；LLM 输出本身非确定。
+用户要求“对等”。
+
+Decision:
+
+- 对等以**可观察边界**定义：HTTP 状态/头/JSON 语义、CLI stdout/stderr/退出码、`HIVE_HOME` 文件格式、
+  SQLite schema/查询结果、事件/SSE 序列、凭据加解密结果。
+- JSON 键序：仅当上游消费者（dashboard/测试）依赖时保持；否则语义等价并在契约测试中规范化。
+- 日志文本、堆栈文本、traceback 不是契约；错误码、错误信封字段是契约。
+- 浮点：默认精确匹配；确需容差时新增 ADR，并在录制时写 `--float-tolerance`，不得为通过而放宽。
+- LLM 行为：以“发给供应商的请求”和“对响应的处理”为对等对象；测试用本地假服务/录制回放。
+
+Consequences:
+
+- 不做 Python→Rust 的逐行镜像；允许更 Rust 化的结构，但边界必须完全一致。
+- 每个单元必须有黄金用例或契约测试；仅“能编译”不算完成。
+
+Trace: G1–G4。
+
+## ADR-004: 兼容性契约不可破坏
+
+Status: accepted (2026-11-29)
+
+Context: 现有 dashboard、脚本、已有 `HIVE_HOME` 数据和凭据必须继续工作。
+
+Decision: 以下为冻结契约，变更需新 ADR + 用户同意：
+
+- HTTP：`contracts/openapi.json` 的 181 paths / 226 operations；错误信封、状态码、SSE 帧。
+- CLI：`contracts/cli-surface.json` 的命令、参数、默认值、退出码。
+- 配置/环境：`contracts/config-keys.json`、`contracts/env-vars.json`。
+- 磁盘：`HIVE_HOME` 目录树、`meta.json`/`summary.json`/`worker.json`/`session` transcript 等 JSON 形态；
+  SQLite schema（tracker v3 等）；凭据存储格式（Fernet）。
+- Worker/Queen profile schema：`contracts/*.schema.json`。
+
+Consequences:
+
+- 兼容性测试优先于内部重构；任何“顺手改名”都算破坏契约。
+- schema 演进只能在“上游也演进”时同步进行。
+
+Trace: G1、G3、G4。
+
+## ADR-005: 技术栈与依赖映射
+
+Status: accepted (2026-11-29)
+
+Context: rust-anything 分析列出 17 个 PyPI 依赖，其中 litellm/croniter/psutil/mcp 等 fit 为 unknown。
+
+Decision:
+
+| 上游 | Rust |
+| --- | --- |
+| asyncio / aiohttp | `tokio` + `axum` + `hyper` |
+| httpx | `reqwest`（rustls） |
+| pydantic | `serde` + `serde_json` + 手写校验（必要时 `garde`） |
+| PyYAML | `serde_yaml`（仅读取 frontmatter/config） |
+| sqlite3 | `rusqlite`（`bundled`，纯 Rust 构建链） |
+| cryptography/Fernet | `fernet` 兼容实现（RustCrypto：`aes`、`cbc`、`hmac`、`sha2`、`base64`） |
+| litellm | 自建供应商适配层（Anthropic/OpenAI/Gemini/OpenRouter/LiteLLM-compatible HTTP） |
+| mcp / fastmcp / mcp2cli | `rmcp` 或按 MCP JSON-RPC 规范手写客户端；MCP server 复用 `rmcp` |
+| croniter | `croner` 或 `cron` |
+| psutil | `sysinfo`（按需） |
+| jsonschema | `jsonschema` crate |
+| watchfiles | `notify` |
+| dotenv | `dotenvy`（仅 CLI 兼容） |
+| regex 特性 | 默认 `regex`；lookaround/backref 用 `fancy-regex` |
+
+- 所有第三方 crate 必须固定版本并记录理由；新增依赖需 ADR（对应仓库规则“依赖变更需明确批准”）。
+- 密钥/随机：`getrandom` + `rand`，测试可注入。
+
+Consequences:
+
+- 不引入任何 Python 运行时、C 依赖或 cgo 等价物；`rusqlite bundled` 自带 SQLite C 源，仅构建期。
+- `unsafe` 在 workspace 层 `forbid`；第三方 crate 的 unsafe 可接受。
+
+Trace: G0、G2。
+
+## ADR-006: 动态代码单元用显式注册表替代
+
+Status: accepted (2026-11-29)
+
+Context: 分析把 `framework/loader/`、`framework/server/`、`framework/tools/`、
+`framework/host/playbook/` 标为 blocked：动态导入、`eval`、运行时改类。
+
+Decision:
+
+- 用**显式注册表**（编译期静态 map/trait 对象 + 配置驱动）替代动态导入与 eval。
+- 每个替代点在 `RULES.md` 与对应任务中记录：原 Python 的动态行为、Rust 的注册点、契约测试。
+- 不在 Rust 中实现通用 eval；需要“用户自定义表达式”的能力，改为受限 DSL 或明确报错（与上游错误行为对等）。
+
+Consequences:
+
+- 插件式扩展点从“任意 import”变为“注册已知实现”，这是唯一允许的语义差异；需在交付报告注明。
+- 工具/技能/Queen 加载必须由契约测试覆盖所有内置条目。
+
+Trace: G2、G3、G5。
+
+## ADR-007: 多 crate workspace，按上游领域拆分
+
+Status: accepted (2026-11-29)
+
+Context: 单 crate 编译失败会阻塞所有并行工作；按 crate 隔离便于 `rust-anything gate`、独立测试和追溯。
+
+Decision:
+
+- `rust/` 为 Cargo workspace；`rust/app` 为 `hive` 二进制；`rust/crates/*` 按领域拆分：
+  foundation/home/conf/types/schemas/storage/tracker/tasks/skills/memory/credentials/session/triggers/mcp/llm/agentloop/colony/server/cli。
+- 依赖方向单向：foundation/home/conf/types → 其余；server/cli 只能依赖下层，不得反向。
+- 每个 crate 的 `lib.rs` 顶部标注对应的 Python 单元、go 参考包与契约。
+
+Consequences:
+
+- 允许按 crate 并行；接口 crate 先冻结。
+- 单元 crate 可单独 `rust-anything gate`；最终由 `rust/app` 装配。
+
+Trace: G0–G4。
+
+## ADR-008: 参考 go_hive 的结构与契约，不参考其运行时
+
+Status: accepted (2026-11-29)
+
+Context: `go_hive` 已完成 226/226 OpenAPI 路由、2,238 条对等测试、六平台构建。它是同一上游的
+已验证移植，包含大量边界行为与契约夹具（`contracts/`、`api-responses/`、`sse-frames/`）。
+
+Decision:
+
+- Rust 实现以 Python 为语义源，以 go_hive 为**结构参考与对等 oracle**：
+  - 复用其 OpenAPI/AsyncAPI/CLI surface/invariants/config/env 契约。
+  - 逐包对照 Go 实现理解边界行为；测试用例优先复用其 `Parity:` 引用。
+- 不复制 Go 代码；不把 Go 运行时作为依赖；Rust 代码保持独立实现。
+
+Consequences:
+
+- 显著降低“重新发现边界行为”的成本，对等测试有现成语料。
+- 必须防止照搬 Go 的实现细节而偏离 Python；冲突时以 Python + 契约测试为准。
+
+Trace: G1–G4。
+
+## ADR-009: 可追溯性与证据链
+
+Status: accepted (2026-11-29)
+
+Context: 用户要求“目标需要落盘维护、支持可追溯”。规模大、跨会话、多人/多 agent。
+
+Decision:
+
+- `MAP.md` 为计划与认领；`STATUS.md` 为实测；`TRACEABILITY.csv` 为机器可读映射；
+  `DECISIONS.md` 为决策；`RULES.md` 为行为修正；`docs/evidence/` 存每次检查点的命令输出摘要。
+- 每个 `done` 任务必须在 `Evidence` 列给出可复跑命令；CI 校验 TRACEABILITY 覆盖率 100%。
+- `rust-anything map --write` 生成的 `rust/MAP.md` 作为实测端口图，定期与本文件核对。
+
+Consequences:
+
+- 文档更新是门禁的一部分，不是可选动作。
+- 任何“口头完成”视为未完成。
+
+Trace: D5、G0。
+
+## ADR-010: 自主推进与检查点
+
+Status: accepted (2026-11-29)
+
+Context: 用户明确要求“自主推进直到任务完成，目标交付，不要等或者停”。rust-anything 默认在每个
+单元后等待批准；本项目的用户指令覆盖该等待点。
+
+Decision:
+
+- 按 `MAP.md` 波次自主推进，不逐单元等待批准；每完成一个波次/检查点提交并推送，刷新
+  `STATUS.md`、`MAP.md`、`TRACEABILITY.csv`。
+- 只有以下情况暂停：不可逆且超出授权的外部动作（删除数据、支付、发布到非指定仓库）、
+  契约冲突需要用户裁决、安全/法律风险。
+- 公开仓库创建与推送已由用户明确授权（`hive_rust`、公开），按 ADR-001 执行。
+
+Consequences:
+
+- 进度快，但必须以证据与门禁兜底；未验证项不得标 `done`。
+- 每个检查点仍向用户报告已交付/未交付/风险。
+
+Trace: 全项目。
+
+## ADR-011: 发布与许可
+
+Status: accepted (2026-11-29)
+
+Context: 上游 Apache-2.0；用户要求公开仓库。
+
+Decision:
+
+- 许可证 Apache-2.0；保留上游版权声明，新增 `NOTICE` 与 `THIRD_PARTY_NOTICES.md`。
+- 不提交 `reference/` 上游源码；仅提交 SOURCE/MANIFEST 与获取脚本。
+- 发布二进制附带版本、commit、构建时间与 SHA-256。
+
+Consequences:
+
+- 公开仓库合规且体积可控；参考快照可验证重建。
+- 若未来需要分发参考源码，需单独 ADR。
+
+Trace: D6、G4。
+
+## ADR-012: 测试中的 LLM 与外部副作用
+
+Status: accepted (2026-11-29)
+
+Context: AgentLoop/Queen 的行为依赖非确定 LLM 响应；真实调用不适合 CI。
+
+Decision:
+
+- CI 一律使用本地假 LLM HTTP 服务或录制回放；禁止访问公网供应商。
+- 对等测试断言“请求形状 + 响应处理 + 消息投影 + 事件序列”，不断言模型文本。
+- `app record` 录制出站 HTTP（`--effects http`）与数据库写入；敏感值脱敏。
+
+Consequences:
+
+- 可在离线环境复现；真实供应商仅做人工验收（不打 CI 门禁）。
+- 需要维护假服务与录制夹具，属于 G2/G3 交付物。
+
+Trace: G2、G3、QA-03。

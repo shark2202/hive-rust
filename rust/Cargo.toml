@@ -1,0 +1,55 @@
+[workspace]
+resolver = "2"
+members = ["app", "crates/*"]
+
+[workspace.package]
+version = "1.0.15-rs.1"
+edition = "2024"
+rust-version = "1.97"
+license = "Apache-2.0"
+repository = "https://github.com/shark2202/hive-rust"
+authors = ["The Hive Rust Authors"]
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+tempfile = "3"
+uuid = { version = "1", features = ["v4", "serde"] }
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+fancy-regex = "0.14"
+async-trait = "0.1"
+futures = "0.3"
+rusqlite = { version = "0.32", features = ["bundled", "chrono", "serde_json"] }
+croner = "2"
+sysinfo = "0.33"
+sha2 = "0.10"
+base64 = "0.22"
+hmac = "0.12"
+aes = "0.8"
+cbc = "0.1"
+rand = "0.8"
+getrandom = "0.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+print_stdout = "allow"
+print_stderr = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

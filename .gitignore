@@ -1,0 +1,24 @@
+# Rust
+/rust/target/
+**/*.rs.bk
+
+# Reference snapshot (rebuilt by scripts/fetch-reference.sh)
+/reference/
+!/reference/SOURCE.md
+!/reference/MANIFEST.sha256
+
+# Build artifacts
+/dist/
+*.tar.gz
+
+# Local scratch
+/tmp/
+/.cache/
+*.log
+.DS_Store
+
+# Editor/agent scratch
+.idea/
+.vscode/
+.claude/
+.rust-anything/

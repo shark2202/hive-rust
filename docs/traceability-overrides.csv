@@ -1,0 +1,9 @@
+python_path,status,evidence
+framework/utils/io.py,in_progress,hive-foundation::atomicfs (write_file/write_json/append_jsonl/copy_file) + 5 tests
+framework/utils/python_env.py,in_progress,hive-foundation::pyenv (parse_int/parse_float/child env) + tests
+framework/config.py,in_progress,hive-conf::load/section/json_int/max_tool_result_chars + tests; worker catalog lookup pending RT-02
+framework/observability/logging.py,in_progress,hive-foundation::logging (RotatingFile/TimestampWriter/server log path) + tests
+framework/host/runtime_health.py,in_progress,hive-foundation::runtimehealth lifecycle + markers + tests
+framework/cli.py,in_progress,hive-cli::hive_command scaffold (root/subcommands/version) + tests
+framework/__main__.py,in_progress,hive-cli::main_entry (command tree) + tests
+hive/__init__.py,in_progress,hive-types::PORT_VERSION/UPSTREAM_VERSION/UPSTREAM_COMMIT + tests; public API pending

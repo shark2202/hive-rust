@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://go_hive.local/contracts/worker-profile.schema.json",
+  "title": "Hive worker profile entry (metadata.json::worker_profiles[])",
+  "description": "One entry in a colony's metadata.json worker_profiles array. Maintained by the REST routes GET/POST/DELETE /api/colonies/{colony_id}/worker_profiles and the queen tool update_worker_profile. The array is a registry of spawn-time bindings and fork-time template fields; it is not a worker instance.",
+  "$comment": "Path: $HIVE_HOME/colonies/<colony_id>/metadata.json, key worker_profiles. The queen tool merges with the existing entry; the REST POST replaces the whole entry from the request body. Only integrations and browser_profile are read at spawn time; task, skill_name, prompt_override, tool_filter and concurrency_hint are template fields applied when the colony is forked / materialized.",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Profile name. The synthetic 'default' profile is always available; it cannot be deleted."
+    },
+    "task": {
+      "type": "string",
+      "description": "Default task/goal for workers spawned from this profile. Fork-time template field; not read by the spawn-time profile resolver."
+    },
+    "skill_name": {
+      "type": "string",
+      "description": "Default skill for this profile. Fork-time template field."
+    },
+    "integrations": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "Provider id -> connected account alias (e.g. {\"slack\": \"work-2\"}). Applied at spawn as the default account for the worker's provider-mapped tool calls; an explicit account= argument on the call still wins."
+    },
+    "concurrency_hint": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Advisory concurrency hint. The enforced cap is the colony-level max_concurrent_workers."
+    },
+    "prompt_override": {
+      "type": "string",
+      "description": "Extra prompt text appended to the worker system prompt. Fork-time template field."
+    },
+    "tool_filter": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Tool names this profile's workers may see. Fork-time template field; an empty array clears the filter."
+    },
+    "browser_profile": {
+      "type": "string",
+      "description": "Chrome profile label that this profile's browser tools target (from list_browser_profiles). Applied at spawn; an empty string means the logical default browser profile."
+    }
+  }
+}

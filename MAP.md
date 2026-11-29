@@ -1,0 +1,223 @@
+# 任务分解与状态（MAP）
+
+> 本文件是**唯一计划源**。`rust/MAP.md`（`rust-anything map --write` 生成）是实测端口图；
+> 两者不一致时，以本文件为计划、以生成文件为事实，并在 `STATUS.md` 记录差异。
+>
+> 认领规则：一个任务同一时间只属于一个执行者。认领时把状态改为 `in_progress (owner, YYYY-MM-DD)`；
+> 完成时改为 `done`，并在 `Evidence` 列写明命令与结果。未验证不得标 `done`。
+
+- 最近更新：2026-11-29
+- 源快照：`530c47564a624af8c4731dc978a65b9820cbc6e5`
+- 基线分析：`docs/analysis/whole-app-plan.md`（47 单元；17 ready / 26 caution / 4 blocked）
+- 契约：`contracts/openapi.json`（181 paths / 226 operations）、`contracts/cli-surface.json`
+
+## 波次总览
+
+| 波次 | 主题 | 验收 | 任务数 | 前置 |
+| --- | --- | --- | ---: | --- |
+| W0 | 基础设施与工作区 | G0 | 16 | — |
+| W1 | 数据与领域层 | G1 | 18 | W0 |
+| W2 | 运行时 | G2 | 24 | W1 |
+| W3 | HTTP 服务 | G3 | 15 | W1、W2 |
+| W4 | CLI 与整机 | G4 | 11 | W1–W3 |
+| W5 | 对等、质量与提纯 | G4 | 10 | W3、W4 |
+| W6 | 发布 | D6 | 5 | G0–G4 |
+| P2 | 工具生态（`aden-tools`） | G5 | 6 | G4 |
+
+---
+
+## W0 — 基础设施（G0）
+
+| ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| FND-01 | Cargo workspace、工具链、`forbid(unsafe_code)`、CI 骨架 | — | `cargo build/test/clippy` | — | done (2026-11-29) | `cargo test --workspace` 40 tests pass；`cargo clippy ... -D warnings` exit 0；CI 三平台 |
+| FND-02 | 版本与构建元数据（`version`、`hive --version`） | `core/hive/__init__.py`、`core/pyproject.toml` | `version` 输出对等 | FND-01 | done (2026-11-29) | `hive --version` → `hive 1.0.15-rs.1`；`hive-foundation::version` 2 tests |
+| FND-03 | 原子文件写、权限、临时文件、符号链接语义 | `framework/utils/io.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::atomicfs` 5 tests（含 0600 权限、overwrite） |
+| FND-04 | `HIVE_HOME` 路径解析与目录树 | `framework/config.py`、`framework/utils/` | 路径矩阵测试 | FND-01 | done (2026-11-29) | `hive-home` 5 tests（layout、expanduser、0700） |
+| FND-05 | 配置加载/保存（JSON/JSON5/环境变量/默认值） | `framework/config.py` | `contracts/config-keys.json` | FND-04 | in_progress (2026-11-29) | `hive-conf` 5 tests（BOM、type rules、max_tool_result_chars）；worker catalog 待 RT-02 |
+| FND-06 | 环境变量契约（读取、覆盖、清理） | `framework/utils/python_env.py` 等 | `contracts/env-vars.json` | FND-05 | todo | — |
+| FND-07 | 平台适配（打开文件/路径/进程/信号） | `framework/utils/`、`platform` | 三平台测试 | FND-01 | done (2026-11-29) | `hive-foundation::platform` 2 tests；CI 三平台编译 |
+| FND-08 | 时钟与随机（可注入） | `framework/utils/` | 可重复测试 | FND-01 | done (2026-11-29) | `hive-foundation::clock` 3 tests（HIVE_FAKE_NOW） |
+| FND-09 | 日志与运行日志 | `framework/observability/`、`framework/runtimelogs/` | 格式测试 | FND-01 | in_progress (2026-11-29) | `hive-foundation::logging` 3 tests（20MiB×3、HIVE_NO_FILE_LOG）；运行日志 rings 待做 |
+| FND-10 | 参数/帮助文本工具（argparse 语义） | `framework/loader/cli.py` 等 | CLI help 黄金用例 | FND-01 | todo | — |
+| FND-11 | Python 环境探测（`pyenv`/解释器选择） | `framework/utils/python_env.py` | 上游行为测试 | FND-06 | in_progress (2026-11-29) | `hive-foundation::pyenv` 5 tests（int/float 语义、uv PYTHONHOME 子进程清理）；解释器选择待做 |
+| FND-12 | 网络守卫（SSRF/地址校验） | `framework/netguard/` | 单元/边界测试 | FND-01 | todo | — |
+| FND-13 | 运行时健康状态机 | `framework/host/runtime_health.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::runtimehealth` 3 tests |
+| FND-14 | 附件工具（文件名净化/MIME/文本探测） | `tools/src/aden_tools/utils/attachments.py`（参考） | go 对等用例 | FND-01 | todo | — |
+| FND-15 | 质量/校验工具（`quality`、幂等检查） | `framework/quality/`（若存） | 单元测试 | FND-01 | todo | — |
+| FND-16 | 参考快照脚本与 MANIFEST 校验 | `reference/SOURCE.md` | `shasum -c` | — | done (2026-11-29) | `reference/MANIFEST.sha256`（583 项） |
+
+## W1 — 数据与领域层（G1）
+
+| ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| DATA-01 | 公共类型/错误/ID（session、colony、worker、queen） | `framework/schemas/`、`framework/agents/` | 序列化黄金用例 | FND | todo |
+| DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | todo |
+| DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | todo |
+| DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | todo |
+| DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | todo |
+| DATA-06 | 任务计划/状态机/提醒/hook 门禁 | `framework/tasks/`（1509 行）、`framework/tasks/tools/`（936 行） | go tasks 128 测试对等 | DATA-05 | todo |
+| DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | todo |
+| DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | todo |
+| DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | todo |
+| DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | todo |
+| DATA-11 | OAuth2 提供者与刷新 | `framework/credentials/oauth2/` | 本地假服务测试 | DATA-10 | todo |
+| DATA-12 | 会话目录/冷热列表/标题/报告包 | `framework/server/_session_report.py`、`session*.py` | go sessionreport 对等 | DATA-03 | todo |
+| DATA-13 | 触发器（cron/interval、错过补算、持久化） | `framework/sentinel/`、触发器模块 | go triggers 测试对等 | DATA-05 | todo |
+| DATA-14 | 限流器（SQLite 计数、四层限额） | `framework/rate_limiter.py` | go ratelimit 对等 | DATA-03 | todo |
+| DATA-15 | Queen 定义/人格/worker 定义/worker profile | `framework/agents/queen/`、`host/worker_definition.py` | `contracts/*.schema.json` | DATA-01 | todo |
+| DATA-16 | Soul / playbook 数据结构 | `framework/soul/`、`host/playbook/` | 序列化测试 | DATA-01 | todo |
+| DATA-17 | 资源/图表/长期记忆评测数据结构 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-01 | todo |
+| DATA-18 | 数据层互操作套件（读上游真实夹具） | `core/tests/` 相关夹具 | 一次性读取全部格式 | DATA-03–14 | todo |
+
+## W2 — 运行时（G2）
+
+| ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| RT-01 | 事件总线（事件类型、日志、策略、历史分页、快照） | `framework/host/event_bus.py`（2269 行） | go eventbus 对等 | DATA | todo |
+| RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | todo |
+| RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | todo |
+| RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | todo |
+| RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | todo |
+| RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | todo |
+| RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | todo |
+| RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | todo |
+| RT-09 | Tracker 工具与 queen lifecycle 工具 | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 单元/集成测试 | DATA-05、RT-07 | todo |
+| RT-10 | Queen 运行时（人格、阶段、记忆、会话） | `framework/agents/queen/`（4505 行） | go queen 对等 | RT-05 | todo |
+| RT-11 | Colony 运行时（spawn/schedule/collect、worker、db 记账） | `framework/host/`（9759 行） | go colony 84 测试对等 | RT-05、DATA-05 | todo |
+| RT-12 | Host/AgentHost/ColonyBinding | `framework/host/` | 生命周期测试 | RT-11 | todo |
+| RT-13 | Orchestrator（DataBuffer、输出校验、安全求值） | `framework/orchestrator/`（4360 行） | 40 测试对等 | RT-05 | todo |
+| RT-14 | Sentinel（监控、告警、修复动作） | `framework/sentinel/`（1618 行） | 单元测试 | RT-01 | todo |
+| RT-15 | 维护/Janitor（tier-1/2/3、存档、保留策略） | `framework/maintenance/`（1525 行） | go janitor 42 测试对等 | DATA-03 | todo |
+| RT-16 | Pipeline / stages（收敛运行器） | `framework/pipeline/`（610 行） | go playbook 对等 | RT-05 | todo |
+| RT-17 | 通道/QueenMail/发送器 | `framework/server/channels.py`、`queen_mail*` | 协议测试 | RT-01 | todo |
+| RT-18 | LLMJudge / Playbook 收敛 | `framework/server/judge.py`、`host/playbook/` | 单元测试 | RT-03 | todo |
+| RT-19 | Claude Code Queens（外部 runner 协议） | `framework/server/claude_code_queens.py` | 协议测试 | RT-11 | todo |
+| RT-20 | 代码分析工具（AST analyze/grep/LSP） | `framework/tools/*ast*`、`loader` | 工具契约测试 | RT-07 | todo |
+| RT-21 | 资源/图表/长期记忆评测运行时 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-17 | todo |
+| RT-22 | SSE/流 token/视觉回退/native HTTP | `framework/server/sse.py`、`streamtoken*` | 帧对齐测试 | RT-01 | todo |
+| RT-23 | Loader（agent loader、技能加载、动态注册表替代） | `framework/loader/`（6854 行） | ADR-006；显式注册表测试 | RT-07 | todo |
+| RT-24 | 运行时装配与启动（boot、provider、工具、session manager） | `framework/server/app.py`、`host/` | `hive serve` 冒烟 | RT-05–23 | todo |
+
+## W3 — HTTP 服务（G3）
+
+| ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| SRV-01 | Axum 基础：路由、JSON 信封、错误、CORS、日志、请求 ID | `framework/server/app.py` | 中间件测试 | FND、RT-01 | todo |
+| SRV-02 | 启动/健康/特性/版本/静态 dashboard | `framework/server/app.py`、`boot_status.py` | `/api/health` 等契约 | SRV-01 | todo |
+| SRV-03 | 会话读/写/创建/fork/标题/附件 | `routes_sessions.py`（3265 行） | OpenAPI 对等 | SRV-01、DATA-12 | todo |
+| SRV-04 | Queens/Colonies/Workers/Agents | `routes_queens.py`、`routes_colonies.py`、`routes_colony_workers.py`、`routes_workers.py` | OpenAPI 对等 | SRV-01、RT-11 | todo |
+| SRV-05 | 配置/凭据/模型/供应商/限流 | `routes_config.py`、`routes_credentials.py`、`routes_models.py` | OpenAPI 对等 | SRV-01、DATA-05–11 | todo |
+| SRV-06 | 技能/记忆/提示词/MCP | `routes_skills.py`、`routes_memories.py`、`routes_prompts.py`、`routes_mcp.py` | OpenAPI 对等 | SRV-01、DATA-07–08 | todo |
+| SRV-07 | 任务/事件/日志/维护/Sentinel | `routes_tasks.py`、`routes_events.py`、`routes_logs.py`、`routes_maintenance.py`、`routes_sentinel.py` | OpenAPI 对等 | SRV-01、RT-14–15 | todo |
+| SRV-08 | 聊天/执行/流（SSE）/消息 | `routes_execution.py`、`routes_messages.py`、`sse.py` | SSE 帧对齐 | SRV-01、RT-05、RT-22 | todo |
+| SRV-09 | 通道/QueenMail/Claude Code Queens | `channels.py`、`routes_claude_code_queens.py` | OpenAPI/AsyncAPI 对等 | SRV-01、RT-17–19 | todo |
+| SRV-10 | 报告包/附件/上传下载 | `_session_report.py`、`routes_sessions.py` | 字节级/哈希测试 | SRV-03 | todo |
+| SRV-11 | 226/226 OpenAPI 覆盖率门禁 | `contracts/openapi.json` | `scripts/check-contracts.sh` | SRV-01–10 | todo |
+| SRV-12 | 静态 dashboard 托管（外部 dist） | `framework/server/app.py` | 文件服务测试 | SRV-01 | todo |
+| SRV-13 | 契约测试套件（每路由 golden） | `contracts/api-responses/`（go 端口） | `cargo test` + 报告 | SRV-01–10 | todo |
+| SRV-14 | `app record/replay`（确定性 HTTP 用例） | `rust/app-cases/` | 100% pass | SRV-13 | todo |
+| SRV-15 | `app shadow` 差异审计 | `rust/app-cases/shadow/` | 0 未解释差异 | SRV-14 | todo |
+
+## W4 — CLI 与整机（G4）
+
+| ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| CLI-01 | `hive` 根命令、`serve`、`open` | `framework/cli.py`、`loader/cli.py` | cli-surface 对等 | SRV-02 | todo |
+| CLI-02 | `queen` / `colony` / `session` / `chat` | `loader/cli.py` | cli-surface 对等 | CLI-01、SRV-03–04 | todo |
+| CLI-03 | `skill` 全部子命令 | `framework/skills/cli.py` | cli-surface 对等 | CLI-01、DATA-07 | todo |
+| CLI-04 | `mcp` 全部子命令 | `framework/loader/mcp_registry_cli.py` | cli-surface 对等 | CLI-01、RT-08 | todo |
+| CLI-05 | `debugger` | `framework/debugger/` | 输出测试 | CLI-01 | todo |
+| CLI-06 | `janitor run/status` | `framework/maintenance/cli.py` | cli-surface 对等 | CLI-01、RT-15 | todo |
+| CLI-07 | `hive-cred token/browse/inspect` | `framework/credentials/cli.py` | cli-surface 对等 | DATA-09–11 | todo |
+| CLI-08 | `global_db` 子命令 | `framework/global_db/cli.py` | 对等测试 | DATA-04 | todo |
+| CLI-09 | `queen_mail_mcp` 入口 | `framework/server/queen_mail_mcp.py` | 协议测试 | RT-17 | todo |
+| CLI-10 | 帮助文本/默认值/退出码黄金对等 | `contracts/cli-surface.json` | `scripts/check-cli.sh` | CLI-01–09 | todo |
+| CLI-11 | `app front-door` / `wire` / `lift` | `rust/app/` | fallback 0 | SRV-14 | todo |
+
+## W5 — 对等、质量与提纯（G4）
+
+| ID | 任务 | 证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- |
+| QA-01 | TRACEABILITY 100%（每个 Python 文件） | `scripts/check-contracts.sh` | W0–W4 | todo |
+| QA-02 | 对等矩阵（Python 单元 ↔ Rust 模块 ↔ 测试 ↔ 契约） | `docs/parity-matrix.md` | QA-01 | todo |
+| QA-03 | 端到端确定性套件（CLI + HTTP + 存储） | CI job | W3–W4 | todo |
+| QA-04 | 边界/模糊测试（Unicode、路径穿越、NaN、-0、大整数） | fuzz targets | W3 | todo |
+| QA-05 | 性能预算（启动、路由 p95、AgentLoop 开销） | bench 报告 | W3 | todo |
+| QA-06 | 安全评审（secret 泄漏、SSRF、沙箱、文件权限） | `SECURITY_REVIEW.md` | W3 | todo |
+| QA-07 | 三平台构建矩阵 | CI | W4 | todo |
+| QA-08 | `app lift`：删除 fallback、kill switch、纯 Rust 重放 | `rust-anything app lift` | W3–W4 | todo |
+| QA-09 | `app drift` CI 门禁 | CI | QA-08 | todo |
+| QA-10 | 交付报告（已交付/未交付/已知差异） | `DELIVERY.md` | QA-01–09 | todo |
+
+## W6 — 发布（D6）
+
+| ID | 任务 | 证据 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- |
+| REL-01 | 版本策略与 CHANGELOG | `CHANGELOG.md` | QA-08 | todo |
+| REL-02 | 公开仓库 CI 全绿 | GitHub Actions | W0 | blocked (2026-11-29)：token 缺 `workflow` scope；workflow 存于 `docs/ci/ci.yml.pending`，`scripts/install-ci.sh` 一键启用 |
+| REL-03 | LICENSE/NOTICE/THIRD_PARTY_NOTICES | 文件审查 | W0 | in_progress (2026-11-29)（LICENSE/NOTICE 已落盘） |
+| REL-04 | Release 二进制（darwin/linux/windows） | GitHub Release | QA-07 | todo |
+| REL-05 | 用户文档（安装/迁移/配置兼容） | `docs/` | REL-01 | todo |
+
+## P2 — 工具体系（G5，`tools/`）
+
+| ID | 任务 | 参考 | 状态 |
+| --- | --- | --- | --- |
+| TOOL-01 | `aden-tools` 公共 API/工具 schema 清单 | `tools/src/aden_tools/`、`contracts/tool-definitions.json` | todo |
+| TOOL-02 | 浏览器/终端/文件/图表工具 | `tools/src/aden_tools/tools/` | todo |
+| TOOL-03 | SaaS 集成（Linear/Slack/GitHub/Notion/…） | 同上 | todo |
+| TOOL-04 | PDF/OCR/图像/数据处理 | 同上 | todo |
+| TOOL-05 | 工具权限/沙箱/限流/凭据注入 | `tools/src/aden_tools/utils/` | todo |
+| TOOL-06 | 工具契约测试与 G5 验收 | `contracts/tool-definitions.json` | todo |
+
+---
+
+## 当前前沿（Frontier）
+
+按用户“自主推进、不等不停”的指令，当前执行顺序：
+
+1. **W0 全部**：workspace、foundation crates、CLI 骨架、CI。
+2. **W1 全部**：数据层优先（schemas/storage/tracker/tasks/credentials/skills/memory）。
+3. **W2 运行时核心**：eventbus → llm → agentloop → tools → colony。
+4. **W3 服务端**：先健康/会话/配置，再全路由；每批跑契约门禁。
+5. **W4 CLI**、**W5 提纯**、**W6 发布**。
+6. **P2 工具体系** 在 G0–G4 稳定后启动。
+
+## 单元 → 任务映射（rust-anything 47 单元）
+
+| rust-anything 单元 | 任务 |
+| --- | --- |
+| `framework/trackerdb/` | DATA-05 |
+| `framework/utils/` | FND-03/04/07/08/11 |
+| `framework/global_db/` | DATA-04 |
+| `framework/debugger/` | CLI-05 |
+| `hive/` | DATA-01 |
+| `framework/agents/queen/nodes/`、`framework/agents/queen/` | DATA-15、RT-10 |
+| `framework/agents/` | DATA-01/15 |
+| `framework/pipeline/`、`pipeline/stages/` | RT-16 |
+| `framework/observability/` | FND-09 |
+| `framework/schemas/` | DATA-01/02 |
+| `framework/tasks/`、`tasks/tools/` | DATA-06 |
+| `framework/tracker/` | DATA-05 |
+| `framework/maintenance/` | RT-15 |
+| `framework/storage/` | DATA-03 |
+| `framework/`（根） | FND-04/05/06 |
+| `framework/agent_loop/`、`internals/` | RT-05/06 |
+| `framework/host/`、`host/playbook/` | DATA-16、RT-11/12/18 |
+| `framework/llm/` | RT-02/03/04 |
+| `framework/loader/` | RT-07/08/23 |
+| `framework/orchestrator/` | RT-13 |
+| `framework/sentinel/` | RT-14 |
+| `framework/server/` | SRV-*、RT-17/19/22/24 |
+| `framework/skills/` | DATA-07、CLI-03 |
+| `framework/tools/`、`tools/queen_lifecycle/` | RT-07/09/20 |
+| `framework/credentials/**` | DATA-09/10/11、CLI-07 |
+| `antigravity_auth.py`、`codex_oauth.py` | CLI-07（OAuth 辅助） |
+| `hatch_build.py` | REL-01（构建元数据） |
+
+## 变更日志
+
+| 日期 | 变更 | 影响 |
+| --- | --- | --- |
+| 2026-11-29 | 建立 GOAL/MAP/ADR/契约/参考快照；W0 启动 | 基线 |

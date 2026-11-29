@@ -1,0 +1,3764 @@
+{
+  "schema_version": 1,
+  "scanner": "go_hive/scripts/freeze_env_config_contract.py",
+  "scanner_version": "1.0.0",
+  "reference": {
+    "name": "python",
+    "head": "bd5041862d5df219a029b190141dda3db8c7eeab",
+    "version": "1.0.15"
+  },
+  "target": {
+    "name": "go_hive",
+    "head": "bd5041862d5df219a029b190141dda3db8c7eeab",
+    "version": "1.0.27-go.1"
+  },
+  "method": "curated per-key table (go_hive/scripts/env_config_contract_data.py) whose reader anchors are resolved and validated against the checked-out source; line numbers are recomputed, a missing anchor is a hard failure. Types/defaults/invalid-value rules were read from both implementations.",
+  "scope_note": "Covers configuration.json keys read by either runtime. Per-colony notifications.json (sentinel_enabled/channel/target/allowlist/thread) and agent/worker sidecars are separate files and out of scope. The Go-only `mcp` block is included and marked go_only.",
+  "summary": {
+    "keys": 137,
+    "sections": 22,
+    "status_counts": {
+      "aligned": 131,
+      "go_only": 4,
+      "go_partial": 1,
+      "unread": 1
+    },
+    "env_overrides": 28,
+    "boundary_rules": 9
+  },
+  "sections": [
+    {
+      "name": "channels",
+      "keys": [
+        {
+          "path": "channels.<name>.enabled",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/channels.py",
+              "line": 501,
+              "snippet": "settings = get_hive_config().get(\"channels\") or {}"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/channels_config.go",
+              "line": 34,
+              "snippet": "func ChannelSections(config map[string]any) []ChannelSection {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader.go",
+              "line": 333,
+              "snippet": "channelHost := newServeChannelHost(home, manager, createSession)"
+            },
+            {
+              "file": "go_hive/go-hive/internal/channels/host.go",
+              "line": 78,
+              "snippet": "func NewHost(options HostOptions) *Host {"
+            }
+          ],
+          "status": "go_partial",
+          "notes": "partial: Go reads the section with upstream's shape and starts one stdio plugin subprocess per enabled channel when command/args are configured; Python hive.channels entry-point discovery is not implemented, so entry-point-only channels remain unavailable. GET /api/channels reports running/off/failed. Recorded in contracts/config-support-ledger.json."
+        }
+      ]
+    },
+    {
+      "name": "judge",
+      "keys": [
+        {
+          "path": "judge.protocol",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/judge.py",
+              "line": 75,
+              "snippet": "proto = protocols.get(str(s.get(\"protocol\") or \"\"))"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/judge.go",
+              "line": 46,
+              "snippet": "name := pyStrOr(slot[\"protocol\"], \"\")"
+            }
+          ],
+          "status": "aligned",
+          "notes": "only typesafe exists; an unknown protocol logs and returns no answer on both sides."
+        },
+        {
+          "path": "judge.api_base",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/judge.py",
+              "line": 33,
+              "snippet": "if not isinstance(s, dict) or not s.get(\"api_base\") or not s.get(\"api_key\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/judge.go",
+              "line": 30,
+              "snippet": "if !pyTruthy(slot[\"api_base\"]) || !pyTruthy(slot[\"api_key\"]) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "both api_base and api_key are required for the slot to count."
+        },
+        {
+          "path": "judge.model",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/judge.py",
+              "line": 45,
+              "snippet": "body = {\"state\": state, \"model\": s.get(\"model\"), \"questions\": {\"answer\": q}}"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/judge.go",
+              "line": 76,
+              "snippet": "\"model\":     slot[\"model\"],"
+            }
+          ],
+          "status": "aligned",
+          "notes": "sent as-is in the /systemone body."
+        },
+        {
+          "path": "judge.api_key",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/judge.py",
+              "line": 50,
+              "snippet": "headers={\"Authorization\": f\"Bearer {s['api_key']}\"},"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/judge.go",
+              "line": 30,
+              "snippet": "if !pyTruthy(slot[\"api_base\"]) || !pyTruthy(slot[\"api_key\"]) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "literal key only; no env indirection on either side."
+        },
+        {
+          "path": "judge.threshold",
+          "type": "number",
+          "default": 0.5,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/stall_check.py",
+              "line": 90,
+              "snippet": "threshold = float(slot.get(\"threshold\", 0.5))"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/stall_check.go",
+              "line": 105,
+              "snippet": "threshold := 0.5"
+            }
+          ],
+          "status": "aligned",
+          "notes": "stall check only; invalid value falls back to 0.5."
+        }
+      ]
+    },
+    {
+      "name": "llm",
+      "keys": [
+        {
+          "path": "llm.provider",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 283,
+              "snippet": "if llm.get(\"provider\") and llm.get(\"model\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 278,
+              "snippet": "provider, hasProvider := llmSection[\"provider\"]"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 210,
+              "snippet": "func MainSlotModel(home hivehome.Home, requested string) string {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "both require provider+model before the slot counts as configured; the session builder joins them as provider/model (get_preferred_model shape), and without a usable pair both fall back to the same hardcoded default pair (anthropic/claude-sonnet-5-5)."
+        },
+        {
+          "path": "llm.model",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 285,
+              "snippet": "model = str(llm[\"model\"]).strip()"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 282,
+              "snippet": "model, hasModel := llmSection[\"model\"]"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 210,
+              "snippet": "func MainSlotModel(home hivehome.Home, requested string) string {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "openrouter/<id> prefix is stripped on both sides before the provider/model join. The Go session builder (MainSlotProvider → MainSlotModel) joins the pair the same way; a model request override is used as given, as RuntimeConfig(model=...) does."
+        },
+        {
+          "path": "llm.api_key",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 784,
+              "snippet": "literal = llm.get(\"api_key\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 369,
+              "snippet": "if pyTruthy(llmSection[\"api_key\"]) {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 110,
+              "snippet": "if literal, ok := section[\"api_key\"].(string); ok && literal != \"\" {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "a literal key beats ambient sources on both sides. Go resolves the runtime key with the same order in MainSlotKey (endpoint → pool → literal → subscriptions → credential store → api_key_env_var → provider env); the status and hot-swap routes mirror it. Pinned by TestMainSlotKeyFollowsTheUpstreamOrder."
+        },
+        {
+          "path": "llm.api_keys",
+          "type": "list[string]",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 728,
+              "snippet": "keys = llm.get(\"api_keys\")"
+            },
+            {
+              "file": "core/framework/llm/key_pool.py",
+              "line": 28,
+              "snippet": "class KeyPool:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 361,
+              "snippet": "if pool, ok := llmSection[\"api_keys\"].([]any); ok && len(pool) > 0 {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/llm/keypool.go",
+              "line": 16,
+              "snippet": "type KeyPool struct {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 61,
+              "snippet": "func MainSlotAPIKeys(home hivehome.Home) []string {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/llm/transport.go",
+              "line": 100,
+              "snippet": "if p.KeyPool != nil {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 280,
+              "snippet": "func MainSlotKeyPool(home hivehome.Home) *llm.KeyPool {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "empty strings are filtered; non-list is ignored on both sides. Go installs the pool as llm.KeyPool on the session provider (first key for single-key callers, rotation on 2+) and parks a 429ed key for 60s, like Python's KeyPool. Boundary: a PUT-rebuilt transport takes the route-resolved key until the next session build installs the pool again."
+        },
+        {
+          "path": "llm.api_base",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1409,
+              "snippet": "if llm.get(\"api_base\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 343,
+              "snippet": "\"api_base\":               llmSection[\"api_base\"],"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 168,
+              "snippet": "func MainSlotAPIBase(home hivehome.Home) string {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "subscription endpoints win first (codex/kimi/antigravity), then the configured api_base, then openrouter's https://openrouter.ai/api/v1, on both sides. Pinned by TestMainSlotAPIBasePrefersSubscriptionEndpointsThenTheSection."
+        },
+        {
+          "path": "llm.api_key_env_var",
+          "type": "string",
+          "default": null,
+          "env_override": "name read from the file",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 852,
+              "snippet": "api_key_env_var = llm.get(\"api_key_env_var\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 396,
+              "snippet": "if envValue := llmSection[\"api_key_env_var\"]; pyTruthy(envValue) {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 140,
+              "snippet": "if envName, ok := section[\"api_key_env_var\"].(string); ok && strings.TrimSpace(envName) != \"\" {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "the env var named here is a fallback AFTER the credential store for Python's get_api_key; Go's MainSlotKey (session build) and llm_config (status/hot swap) follow the same order."
+        },
+        {
+          "path": "llm.max_tokens",
+          "type": "int",
+          "default": 8192,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 584,
+              "snippet": "if \"max_tokens\" in llm:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 337,
+              "snippet": "\"max_tokens\":             llmSection[\"max_tokens\"],"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/chat_memory_wiring.go",
+              "line": 30,
+              "snippet": "func chatTurnMaxTokens(homeRoot string) int {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 366,
+              "snippet": "func LLMMaxTokens(home hivehome.Home) int {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "missing -> model catalog -> DEFAULT_MAX_TOKENS=8192. Go consumes it for the queen turn budget (chatTurnMaxTokens → agentCtx.MaxTokens) with the same fallback chain, not only in the REST readback; the fallback chain and the built session's MaxTokens are pinned by TestChatTurnMaxTokensFollowsTheMainSlot / TestChatRuntimeBudgetsTheQueenTurnFromTheMainSlot."
+        },
+        {
+          "path": "llm.max_context_tokens",
+          "type": "int",
+          "default": 32000,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 574,
+              "snippet": "if \"max_context_tokens\" in llm:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 338,
+              "snippet": "\"max_context_tokens\":     llmSection[\"max_context_tokens\"],"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 438,
+              "snippet": "mainSection := configSection(home, \"llm\")"
+            }
+          ],
+          "status": "aligned",
+          "notes": "missing -> catalog -> 32000 (DEFAULT_MAX_CONTEXT_TOKENS). A queen without her own section budgets her loop by this value first (QueenMaxContextTokens falls through the main slot), matching get_queen_max_context_tokens."
+        },
+        {
+          "path": "llm.aux_max_tokens",
+          "type": "int",
+          "default": "min(8192, max_tokens)",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 700,
+              "snippet": "if \"aux_max_tokens\" in llm:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 472,
+              "snippet": "func AuxMaxTokens(home hivehome.Home) int {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "both read the JSON int, else min(8192, llm.max_tokens). Wired: serve installs it process-wide with llm.SetAuxMaxTokens, and the recall/judge/sentinel/skill-test call sites read llm.AuxMaxTokens(). Pinned by TestConfiguredAuxMaxTokensReachesTheJudge."
+        },
+        {
+          "path": "llm.endpoint",
+          "type": "string (endpoint name)",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 341,
+              "snippet": "name = section.get(\"endpoint\") if isinstance(section, dict) else None"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 355,
+              "snippet": "if name, ok := llmSection[\"endpoint\"].(string); ok && name != \"\" {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 98,
+              "snippet": "if name, ok := section[\"endpoint\"].(string); ok && strings.TrimSpace(name) != \"\" {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "named endpoint must exist in model_endpoints; its stored credential (or its never-ambient placeholder) wins over ambient keys on both sides. Go's MainSlotKey checks it first, exactly like _endpoint_key."
+        },
+        {
+          "path": "llm.extra_body",
+          "type": "object",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 642,
+              "snippet": "extra_body = section.get(\"extra_body\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/llm/request_shape.go",
+              "line": 180,
+              "snippet": "if extraBody, ok := llmSection[\"extra_body\"].(map[string]any); ok && len(extraBody) > 0 {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 194,
+              "snippet": "func MainSlotExtraKwargs(home hivehome.Home, apiKey string) map[string]any {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "non-object/empty -> not sent; copied verbatim into every request body. Go's MainSlotProvider installs it as the provider's extra kwargs at session build (upstream get_llm_extra_kwargs does the same), and a section PUT carries it to the rebuilt transport."
+        },
+        {
+          "path": "llm.num_ctx",
+          "type": "int",
+          "default": 16384,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1458,
+              "snippet": "return {\"num_ctx\": llm.get(\"num_ctx\", 16384)}"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/llm/request_shape.go",
+              "line": 178,
+              "snippet": "return map[string]any{\"num_ctx\": numCtxOr(llmSection[\"num_ctx\"], 16384)}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 194,
+              "snippet": "func MainSlotExtraKwargs(home hivehome.Home, apiKey string) map[string]any {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "only sent for provider=ollama on both sides. Go reads a JSON integer (json.Number included) and defaults to 16384; a non-integer/absent value keeps the default."
+        },
+        {
+          "path": "llm.use_claude_code_subscription",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 790,
+              "snippet": "if llm.get(\"use_claude_code_subscription\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/llm/request_shape.go",
+              "line": 158,
+              "snippet": "if truthy(llmSection[\"use_claude_code_subscription\"]) && apiKey != \"\" {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 114,
+              "snippet": "if pyTruthy(section[\"use_claude_code_subscription\"]) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "adds Bearer auth headers; Go resolves the token from ~/.claude/.credentials.json at session build (upstream also checks the macOS Keychain and refreshes expiry; the port reads the CLI-refreshed file and does not refresh). The config gate and header shape match."
+        },
+        {
+          "path": "llm.use_codex_subscription",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 802,
+              "snippet": "if llm.get(\"use_codex_subscription\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/llm/request_shape.go",
+              "line": 163,
+              "snippet": "if truthy(llmSection[\"use_codex_subscription\"]) && apiKey != \"\" {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 119,
+              "snippet": "if pyTruthy(section[\"use_codex_subscription\"]) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "adds ChatGPT backend headers (Authorization/User-Agent/ChatGPT-Account-Id) on both sides; Go resolves the token from ~/.codex/auth.json and the account id from tokens.account_id (else the JWT claim) at session build."
+        },
+        {
+          "path": "llm.use_kimi_code_subscription",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 814,
+              "snippet": "if llm.get(\"use_kimi_code_subscription\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 80,
+              "snippet": "{\"kimi_code\", \"Kimi Code Subscription\", \"Use your Kimi Code plan\", \"use_kimi_code_subscription\"},"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 124,
+              "snippet": "if pyTruthy(section[\"use_kimi_code_subscription\"]) {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 174,
+              "snippet": "return llm.KimiAPIBase"
+            }
+          ],
+          "status": "aligned",
+          "notes": "runtime wired end-to-end: MainSlotKey resolves the token from ~/.kimi/config.toml and MainSlotAPIBase returns https://api.kimi.com/coding, so a session on this flag authenticates and routes like Python's get_api_key/get_api_base branches (the kimi/ model prefix routes through the Anthropic Messages transport). Pinned by TestMainSlotProviderReadsTheSubscriptionTokens."
+        },
+        {
+          "path": "llm.use_antigravity_subscription",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 826,
+              "snippet": "if llm.get(\"use_antigravity_subscription\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/llm_config.go",
+              "line": 210,
+              "snippet": "case \"antigravity\":"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 129,
+              "snippet": "if pyTruthy(section[\"use_antigravity_subscription\"]) {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 48,
+              "snippet": "func AntigravityProviderFor(home hivehome.Home, model string) *llm.AntigravityProvider {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "runtime wired end-to-end: the flag swaps the session to the ported AntigravityProvider (Gemini cloudcode API + OAuth refresh, internal/llm/antigravity.go), matching core/framework/llm/antigravity.py + session_manager.build_llm; MainSlotKey still reads the account token for the get_api_key branch. Pinned by TestMainSlotProviderBuildsTheAntigravityProvider and the httptest refresh/retry/fallback suite."
+        },
+        {
+          "path": "llm.antigravity_client_id",
+          "type": "string",
+          "default": null,
+          "env_override": "ANTIGRAVITY_CLIENT_ID",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 911,
+              "snippet": "cfg_val = get_hive_config().get(\"llm\", {}).get(\"antigravity_client_id\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 547,
+              "snippet": "func AntigravityClientID(home hivehome.Home) string {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/main_slot.go",
+              "line": 52,
+              "snippet": "ClientID:     func() string { return AntigravityClientID(home) },"
+            },
+            {
+              "file": "go_hive/go-hive/internal/llm/antigravity_credentials.go",
+              "line": 335,
+              "snippet": "clientID = strings.TrimSpace(p.clientID())"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: ANTIGRAVITY_CLIENT_ID, then llm.antigravity_client_id; consumed by the ported Antigravity OAuth refresh (oauth2.googleapis.com token exchange in internal/llm/antigravity_credentials.go), matching framework/llm/antigravity.py. Reader precedence + refresh pinned by TestAntigravityClientCredentials / TestAntigravityRefreshWithoutClientIDFails."
+        },
+        {
+          "path": "llm.antigravity_client_secret",
+          "type": "string",
+          "default": null,
+          "env_override": "ANTIGRAVITY_CLIENT_SECRET",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 935,
+              "snippet": "cfg_val = get_hive_config().get(\"llm\", {}).get(\"antigravity_client_secret\") or None"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 554,
+              "snippet": "func AntigravityClientSecret(home hivehome.Home) string {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/llm/antigravity_credentials.go",
+              "line": 342,
+              "snippet": "clientSecret = p.clientSecret()"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: ANTIGRAVITY_CLIENT_SECRET, then llm.antigravity_client_secret; consumed by the Antigravity OAuth refresh client credential exchange (internal/llm/antigravity_credentials.go). Same wiring as the client id; precedence pinned by TestAntigravityClientCredentials."
+        }
+      ]
+    },
+    {
+      "name": "loop",
+      "keys": [
+        {
+          "path": "loop.max_tool_result_chars",
+          "type": "int",
+          "default": 30000,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 714,
+              "snippet": "loop = get_hive_config().get(\"loop\", {})"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/agentloop/loop_config.go",
+              "line": 237,
+              "snippet": "MaxToolResultChars:    30_000,"
+            },
+            {
+              "file": "go_hive/go-hive/internal/hiveconf/hiveconf.go",
+              "line": 97,
+              "snippet": "func MaxToolResultChars(home hivehome.Home, fallback int) int {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "both read the JSON int and fall back to the call site's value (30_000 global default). Wired: hiveconf.MaxToolResultChars applies to the queen chat loop (chatLoopConfig) and to each colony worker loop (BuildWorkerLoopConfig), so a pinned threshold moves the spillover point."
+        }
+      ]
+    },
+    {
+      "name": "mcp",
+      "keys": [
+        {
+          "path": "mcp.enabled",
+          "type": "bool",
+          "default": true,
+          "env_override": null,
+          "python": [],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/cli/mcp_config.go",
+              "line": 74,
+              "snippet": "Enabled        *bool           `json:\"enabled\"`"
+            }
+          ],
+          "status": "go_only",
+          "notes": "go_only: confirmed no upstream counterpart — Python configures MCP servers through the registry (`hive mcp add`) and .mcp.json, and never reads an `mcp` block from configuration.json. Go reads it as the operator pin: enabled gates the whole subsystem (default true)."
+        },
+        {
+          "path": "mcp.namespace",
+          "type": "string",
+          "default": "",
+          "env_override": null,
+          "python": [],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/cli/mcp_config.go",
+              "line": 75,
+              "snippet": "Namespace      string          `json:\"namespace\"`"
+            }
+          ],
+          "status": "go_only",
+          "notes": "go_only: confirmed no upstream counterpart. Empty (the default) registers the server's own bare tool names, matching Python's registry keys (core/framework/loader/tool_registry.py::register_mcp_server); a non-empty value opts into the Go-only prefixed <namespace>__<server>__<tool> form with [^A-Za-z0-9_] folded to _."
+        },
+        {
+          "path": "mcp.timeout_seconds",
+          "type": "number",
+          "default": 240.0,
+          "env_override": "HIVE_MCP_CALL_RESULT_TIMEOUT",
+          "python": [],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/cli/mcp_config.go",
+              "line": 76,
+              "snippet": "TimeoutSeconds *float64        `json:\"timeout_seconds\"`"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/mcp_loader.go",
+              "line": 149,
+              "snippet": "// configuration.json is the fallback for HIVE_MCP_CALL_RESULT_TIMEOUT:"
+            }
+          ],
+          "status": "go_only",
+          "notes": "env > file > 240s default, the general rule: internal/tools.MCPCallResultTimeout resolves HIVE_MCP_CALL_RESULT_TIMEOUT first, then the file value. Was file > env until the config-env-align lane; the reversal is fixed and pinned by TestMCPCallResultTimeoutPrecedence."
+        },
+        {
+          "path": "mcp.servers",
+          "type": "list | object(name->spec)",
+          "default": "[]",
+          "env_override": null,
+          "python": [],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/cli/mcp_config.go",
+              "line": 77,
+              "snippet": "Servers        json.RawMessage `json:\"servers\"`"
+            }
+          ],
+          "status": "go_only",
+          "notes": "go_only: confirmed no upstream counterpart. Accepts both the list and map shapes; a same-named registry entry is replaced by the file entry and `enabled: false` removes it from the load set."
+        }
+      ]
+    },
+    {
+      "name": "memory_recall",
+      "keys": [
+        {
+          "path": "memory_recall.mode",
+          "type": "\"index\" | \"wait\" | \"background\"",
+          "default": "index",
+          "env_override": "HIVE_MEMORY_RECALL",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1087,
+              "snippet": "mode = get_memory_recall_env_mode() or raw.get(\"mode\")"
+            },
+            {
+              "file": "core/framework/config.py",
+              "line": 1091,
+              "snippet": "mode=mode if mode in MEMORY_RECALL_MODES else default.mode,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/memory/recall_config.go",
+              "line": 81,
+              "snippet": "} else if configured, ok := section[\"mode\"].(string); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/memory/recall_config.go",
+              "line": 91,
+              "snippet": "if !validMode {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "HIVE_MEMORY_RECALL (strip+lower, name must be a known mode) > configuration.json > default(index); an invalid value on either layer keeps index. Read at each message so Settings/ env changes reach running sessions."
+        },
+        {
+          "path": "memory_recall.wait_seconds",
+          "type": "number > 0",
+          "default": 10.0,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1089,
+              "snippet": "is_seconds = isinstance(wait, int | float) and not isinstance(wait, bool) and wait > 0"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/memory/recall_config.go",
+              "line": 95,
+              "snippet": "if seconds, ok := recallSeconds(section[\"wait_seconds\"]); ok && seconds > 0 {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "bool/string/<=0 rejected (falls back to 10.0); ints and floats accepted on both sides."
+        }
+      ]
+    },
+    {
+      "name": "memory_reflection",
+      "keys": [
+        {
+          "path": "memory_reflection.every_turns",
+          "type": "int >= 1",
+          "default": 6,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1027,
+              "snippet": "every_turns: int = 6"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/chat_memory_wiring.go",
+              "line": 308,
+              "snippet": "cfg.EveryTurns = reflectionPositiveInt(section[\"every_turns\"], cfg.EveryTurns)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "int (bool rejected), >=1; invalid keeps 6."
+        },
+        {
+          "path": "memory_reflection.long_every",
+          "type": "int >= 1",
+          "default": 4,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1029,
+              "snippet": "long_every: int = 4"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/chat_memory_wiring.go",
+              "line": 309,
+              "snippet": "cfg.LongEvery = reflectionPositiveInt(section[\"long_every\"], cfg.LongEvery)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same validation as every_turns."
+        },
+        {
+          "path": "memory_reflection.model",
+          "type": "\"main\" | \"worker\"",
+          "default": "main",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1045,
+              "snippet": "model = raw.get(\"model\", default.model)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/chat_memory_wiring.go",
+              "line": 310,
+              "snippet": "if model, ok := section[\"model\"].(string); ok && (model == \"main\" || model == \"worker\") {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "other strings keep \"main\"."
+        }
+      ]
+    },
+    {
+      "name": "model_endpoints",
+      "keys": [
+        {
+          "path": "model_endpoints.<name>.api_base",
+          "type": "object(str->str)",
+          "default": "{}",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/llm/endpoints.py",
+              "line": 63,
+              "snippet": "raw = get_hive_config().get(\"model_endpoints\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/llm/endpoints.go",
+              "line": 79,
+              "snippet": "raw, _ := loadHiveConfig()[\"model_endpoints\"].(map[string]any)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "name must match [a-z0-9_-]+; blank api_base skipped; trailing / trimmed. magpie is built in."
+        }
+      ]
+    },
+    {
+      "name": "pipeline",
+      "keys": [
+        {
+          "path": "pipeline.stages",
+          "type": "list[{type, order?, config?}]",
+          "default": "[]",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/host/colony_runtime.py",
+              "line": 687,
+              "snippet": "stages_config = config.get(\"pipeline\", {}).get(\"stages\", [])"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/colony/trigger.go",
+              "line": 135,
+              "snippet": "rawStages, present := section[\"stages\"]"
+            }
+          ],
+          "status": "aligned",
+          "notes": "Declarative trigger middleware (upstream framework/pipeline). Stages run in ascending order on every ColonyRuntime.trigger before a worker spawns; a reject short-circuits as PipelineRejectedError and spawns nothing; a missing/empty list is the no-op default (PipelineRunner([])). Go builds the same runner in internal/pipeline from the same type/order/config spec, reads it in NewColonyRuntime, and fails startup on an unknown type (upstream's KeyError). The seven built-in stage semantics and the Go-side applied-output subset are documented in docs/pipeline.md. Production reachability: no production caller on either side — upstream's ColonyRuntime.trigger is only an embedding/timer API (register_trigger has no callers) and the server injects the queen node instead; see docs/pipeline.md §7."
+        }
+      ]
+    },
+    {
+      "name": "provider_library",
+      "keys": [
+        {
+          "path": "provider_library.<name>",
+          "type": "object (slot-shaped)",
+          "default": "{}",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 1294,
+              "snippet": "lib = get_hive_config().get(\"provider_library\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 65,
+              "snippet": "raw, ok := config[\"provider_library\"].(map[string]any)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "named saved slots; applying copies the object into a role slot, no indirection. Non-object entries ignored."
+        }
+      ]
+    },
+    {
+      "name": "queen_llm",
+      "keys": [
+        {
+          "path": "queen_llm.<queen_id>.provider",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 614,
+              "snippet": "def get_queen_llm_section(queen_id: str | None) -> dict[str, Any] | None:"
+            },
+            {
+              "file": "core/framework/server/queen_models.py",
+              "line": 38,
+              "snippet": "section = get_queen_llm_section(queen_id)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 527,
+              "snippet": "if sections, ok := config[\"queen_llm\"].(map[string]any); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.model",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 624,
+              "snippet": "section = sections.get(queen_id)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 565,
+              "snippet": "if strings.TrimSpace(queenStr(object[\"provider\"])) == \"\" || strings.TrimSpace(queenStr(object[\"model\"])) == \"\" {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.api_key",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 655,
+              "snippet": "if section.get(\"api_key\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 570,
+              "snippet": "apiKey := queenStr(object[\"api_key\"])"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.api_base",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 671,
+              "snippet": "if section.get(\"api_base\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 576,
+              "snippet": "apiBase := strings.TrimSpace(queenStr(object[\"api_base\"]))"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.api_key_env_var",
+          "type": "string",
+          "default": null,
+          "env_override": "name read from the file",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 660,
+              "snippet": "env_var = section.get(\"api_key_env_var\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 572,
+              "snippet": "if envName := queenStr(object[\"api_key_env_var\"]); envName != \"\" {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.max_context_tokens",
+          "type": "int",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 684,
+              "snippet": "if \"max_context_tokens\" in section:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 527,
+              "snippet": "if sections, ok := config[\"queen_llm\"].(map[string]any); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.endpoint",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 652,
+              "snippet": "endpoint_key = _endpoint_key(section)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 527,
+              "snippet": "if sections, ok := config[\"queen_llm\"].(map[string]any); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        },
+        {
+          "path": "queen_llm.<queen_id>.extra_body",
+          "type": "object",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 642,
+              "snippet": "extra_body = section.get(\"extra_body\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens.go",
+              "line": 527,
+              "snippet": "if sections, ok := config[\"queen_llm\"].(map[string]any); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 292,
+              "snippet": "func QueenLLMSection(home hivehome.Home, queenID string) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 50,
+              "snippet": "func queenAwareChatProvider(home hivehome.Home, requestedModel, queenID string) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired at session start and on PUT: queenAwareChatProvider builds her provider from this section (the colony host uses her model for her colony), and a queen_llm write rebuilds the running sessions' transport in place (ProviderSlot → NewHTTPProvider, the constructor the session started on). Hot-swap matrix vs upstream: Python mutates the shared provider and her next model call uses it; Go pins the provider for the turn in flight and the next turn resolves the replacement — a deliberate no-tearing variant, recorded in go_hive/docs/configuration.md §3.8. max_context_tokens budgets her loop; endpoint/api_key_env_var/extra_body resolve through the shared Section* readers."
+        }
+      ]
+    },
+    {
+      "name": "queen_mail",
+      "keys": [
+        {
+          "path": "queen_mail.enabled",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1174,
+              "snippet": "enabled=raw.get(\"enabled\") is True,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 134,
+              "snippet": "config.Enabled = section[\"enabled\"] == true"
+            }
+          ],
+          "status": "aligned",
+          "notes": "only JSON true enables it; 1/\"true\" do not."
+        },
+        {
+          "path": "queen_mail.queens",
+          "type": "list[string]",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1175,
+              "snippet": "queens=tuple(q for q in queens if isinstance(q, str) and q) if isinstance(queens, list) else None,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 136,
+              "snippet": "if rawQueens, present := section[\"queens\"]; present {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "absent -> every queen; non-list -> every queen; empty entries dropped."
+        },
+        {
+          "path": "queen_mail.daily_limit",
+          "type": "int >= 1",
+          "default": 100,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1147,
+              "snippet": "daily_limit: int = 100"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 148,
+              "snippet": "config.DailyLimit = positiveInt(section[\"daily_limit\"], config.DailyLimit)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "bool is rejected as an int on both sides."
+        },
+        {
+          "path": "queen_mail.max_depth",
+          "type": "int >= 1",
+          "default": 8,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1149,
+              "snippet": "max_depth: int = 8"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 149,
+              "snippet": "config.MaxDepth = positiveInt(section[\"max_depth\"], config.MaxDepth)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same validation."
+        },
+        {
+          "path": "queen_mail.max_parallel_turns",
+          "type": "int >= 1",
+          "default": 2,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1153,
+              "snippet": "max_parallel_turns: int = 2"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 150,
+              "snippet": "config.MaxParallelTurns = positiveInt(section[\"max_parallel_turns\"], config.MaxParallelTurns)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same validation."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.name",
+          "type": "string",
+          "default": "id",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1209,
+              "snippet": "name=text(\"name\", default.name) or queen_id,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 347,
+              "snippet": "Name:            textOr(entry[\"name\"], queenID),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "blank/whitespace falls back to the id."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.title",
+          "type": "string",
+          "default": "Claude Code",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1210,
+              "snippet": "title=text(\"title\", default.title) or default.title,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 348,
+              "snippet": "Title:           textOr(entry[\"title\"], DefaultClaudeTitle),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same fallback."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.command",
+          "type": "string | list[string]",
+          "default": "[\"claude\"]",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1203,
+              "snippet": "command_parts = texts(\"command\") or default.command"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 349,
+              "snippet": "Command:         commandOf(entry[\"command\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "a non-empty string is one argv element; a list is filtered to non-empty strings."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.auth",
+          "type": "\"api_key\" | \"subscription\"",
+          "default": "api_key",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1212,
+              "snippet": "auth=auth if auth in (\"api_key\", \"subscription\") else default.auth,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 350,
+              "snippet": "Auth:            authOf(entry[\"auth\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "anything else keeps api_key."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.api_key",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1213,
+              "snippet": "api_key=text(\"api_key\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 351,
+              "snippet": "APIKey:          textOr(entry[\"api_key\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "blank is none; ignored when auth=subscription."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.api_base",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1214,
+              "snippet": "api_base=text(\"api_base\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 352,
+              "snippet": "APIBase:         textOr(entry[\"api_base\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "passed as ANTHROPIC_BASE_URL."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.config_dir",
+          "type": "string",
+          "default": "HIVE_HOME/claude_code/<id>/config",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1215,
+              "snippet": "config_dir=text(\"config_dir\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 353,
+              "snippet": "ConfigDir:       textOr(entry[\"config_dir\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "None is resolved by the runner, not the config reader."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.cwd",
+          "type": "string",
+          "default": "HIVE_HOME/claude_code/<id>/workspace",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1216,
+              "snippet": "cwd=text(\"cwd\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 354,
+              "snippet": "Cwd:             textOr(entry[\"cwd\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same resolution split."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.permission_mode",
+          "type": "string",
+          "default": "default",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1217,
+              "snippet": "permission_mode=text(\"permission_mode\", default.permission_mode) or default.permission_mode,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 355,
+              "snippet": "PermissionMode:  textOr(entry[\"permission_mode\"], DefaultClaudePermissionMode),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "passed verbatim to --permission-mode; no allowlist of values."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.allowed_tools",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1218,
+              "snippet": "allowed_tools=texts(\"allowed_tools\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 356,
+              "snippet": "AllowedTools:    stringsList(entry[\"allowed_tools\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "non-string entries and empties dropped."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.disallowed_tools",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1219,
+              "snippet": "disallowed_tools=texts(\"disallowed_tools\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 357,
+              "snippet": "DisallowedTools: stringsList(entry[\"disallowed_tools\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same filtering."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.add_dirs",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1220,
+              "snippet": "add_dirs=texts(\"add_dirs\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 358,
+              "snippet": "AddDirs:         stringsList(entry[\"add_dirs\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same filtering."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.model",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1221,
+              "snippet": "model=text(\"model\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 359,
+              "snippet": "Model:           textOr(entry[\"model\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "None leaves Claude Code's own default."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.timeout_minutes",
+          "type": "int >= 1",
+          "default": 30,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1129,
+              "snippet": "timeout_minutes: int = 30"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 360,
+              "snippet": "TimeoutMinutes:  positiveInt(entry[\"timeout_minutes\"], DefaultClaudeTimeoutMinutes),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "bool/invalid keeps 30."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.system_prompt",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1223,
+              "snippet": "system_prompt=text(\"system_prompt\", None),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 361,
+              "snippet": "SystemPrompt:    textOr(entry[\"system_prompt\"], \"\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "appended after Hive's note."
+        },
+        {
+          "path": "queen_mail.claude_code.<id>.env",
+          "type": "object str->str",
+          "default": {},
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1224,
+              "snippet": "env=tuple((k, v) for k, v in env.items() if isinstance(k, str) and isinstance(v, str)) if isinstance(env, dict) else (),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/queenmail/config.go",
+              "line": 362,
+              "snippet": "Env:             envMap(entry[\"env\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "non-string keys/values dropped."
+        }
+      ]
+    },
+    {
+      "name": "queen_tools",
+      "keys": [
+        {
+          "path": "queen_tools.always_enabled_categories",
+          "type": "list[string]",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/agents/queen/queen_tools_defaults.py",
+              "line": 398,
+              "snippet": "override = get_hive_config().get(\"queen_tools\", {}).get(\"always_enabled_categories\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_queens_tools.go",
+              "line": 520,
+              "snippet": "if section, ok := HiveConfig(deps.Home)[\"queen_tools\"].(map[string]any); ok {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "list of strings; non-list/entries ignored; applies to the default tool catalogue."
+        }
+      ]
+    },
+    {
+      "name": "retention",
+      "keys": [
+        {
+          "path": "retention.enabled",
+          "type": "bool",
+          "default": true,
+          "env_override": "HIVE_RETENTION_ENABLED",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1502,
+              "snippet": "enabled: bool = True  # master kill switch"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 33,
+              "snippet": "Enabled:             true,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "file: exact bool only; env: (0,false,no,'') false. Same on both sides."
+        },
+        {
+          "path": "retention.mode",
+          "type": "\"archive\" | \"delete\"",
+          "default": "archive",
+          "env_override": "HIVE_RETENTION_MODE",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1503,
+              "snippet": "mode: str = \"archive\"  # \"archive\" | \"delete\" — disposal for tiers 2/3"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 34,
+              "snippet": "Mode:                \"archive\","
+            }
+          ],
+          "status": "aligned",
+          "notes": "neither side validates the enum; an unknown string is kept (janitor treats non-delete as archive on both sides)."
+        },
+        {
+          "path": "retention.archive_dir",
+          "type": "string",
+          "default": "HIVE_HOME/archive",
+          "env_override": "HIVE_RETENTION_ARCHIVE_DIR",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1504,
+              "snippet": "archive_dir: str = \"\"  # default: $HIVE_HOME/archive"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 35,
+              "snippet": "ArchiveDir:          \"\","
+            }
+          ],
+          "status": "aligned",
+          "notes": "empty resolves to $HIVE_HOME/archive."
+        },
+        {
+          "path": "retention.event_logs_days",
+          "type": "int",
+          "default": 7,
+          "env_override": "HIVE_RETENTION_EVENT_LOGS_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1506,
+              "snippet": "event_logs_days: int = 7"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 36,
+              "snippet": "EventLogsDays:       7,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "file: JSON integer only (bool/float/string ignored); env: invalid int keeps the file/default value."
+        },
+        {
+          "path": "retention.llm_logs_days",
+          "type": "int",
+          "default": 7,
+          "env_override": "HIVE_RETENTION_LLM_LOGS_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1507,
+              "snippet": "llm_logs_days: int = 7"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 37,
+              "snippet": "LLMLogsDays:         7,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.compaction_log_days",
+          "type": "int",
+          "default": 7,
+          "env_override": "HIVE_RETENTION_COMPACTION_LOG_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1508,
+              "snippet": "compaction_log_days: int = 7"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 38,
+              "snippet": "CompactionLogDays:   7,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.tool_artifacts_days",
+          "type": "int",
+          "default": 14,
+          "env_override": "HIVE_RETENTION_TOOL_ARTIFACTS_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1509,
+              "snippet": "tool_artifacts_days: int = 14"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 39,
+              "snippet": "ToolArtifactsDays:   14,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.rotated_logs_days",
+          "type": "int",
+          "default": 30,
+          "env_override": "HIVE_RETENTION_ROTATED_LOGS_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1510,
+              "snippet": "rotated_logs_days: int = 30"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 40,
+              "snippet": "RotatedLogsDays:     30,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.worker_deep_clean_days",
+          "type": "int",
+          "default": 14,
+          "env_override": "HIVE_RETENTION_WORKER_DEEP_CLEAN_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1512,
+              "snippet": "worker_deep_clean_days: int = 14"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 41,
+              "snippet": "WorkerDeepCleanDays: 14,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.queen_hygiene_days",
+          "type": "int",
+          "default": 30,
+          "env_override": "HIVE_RETENTION_QUEEN_HYGIENE_DAYS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1514,
+              "snippet": "queen_hygiene_days: int = 30"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 42,
+              "snippet": "QueenHygieneDays:    30,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.events_rewrite_min_bytes",
+          "type": "int",
+          "default": 1000000,
+          "env_override": "HIVE_RETENTION_EVENTS_REWRITE_MIN_BYTES",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1515,
+              "snippet": "events_rewrite_min_bytes: int = 1_000_000"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 43,
+              "snippet": "EventsRewriteMin:    1_000_000,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "int64 in Go; JSON integer only."
+        },
+        {
+          "path": "retention.active_grace_hours",
+          "type": "int",
+          "default": 48,
+          "env_override": "HIVE_RETENTION_ACTIVE_GRACE_HOURS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1517,
+              "snippet": "active_grace_hours: int = 48"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 44,
+              "snippet": "ActiveGraceHours:    48,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.io_sleep_ms",
+          "type": "int",
+          "default": 10,
+          "env_override": "HIVE_RETENTION_IO_SLEEP_MS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1518,
+              "snippet": "io_sleep_ms: int = 10"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 45,
+              "snippet": "IOSleepMS:           10,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.batch_size",
+          "type": "int",
+          "default": 200,
+          "env_override": "HIVE_RETENTION_BATCH_SIZE",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1519,
+              "snippet": "batch_size: int = 200"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 46,
+              "snippet": "BatchSize:           200,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same rule."
+        },
+        {
+          "path": "retention.junk_min_bytes",
+          "type": "int",
+          "default": 50000000,
+          "env_override": "HIVE_RETENTION_JUNK_MIN_BYTES",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1520,
+              "snippet": "junk_min_bytes: int = 50_000_000"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/maintenance/config.go",
+              "line": 47,
+              "snippet": "JunkMinBytes:        50_000_000,"
+            }
+          ],
+          "status": "aligned",
+          "notes": "int64 in Go."
+        }
+      ]
+    },
+    {
+      "name": "sentinel",
+      "keys": [
+        {
+          "path": "sentinel.classify_after_seconds",
+          "type": "number >= 1",
+          "default": 300.0,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/sentinel/store.py",
+              "line": 56,
+              "snippet": "raw = global_sentinel_config().get(\"classify_after_seconds\", _DEFAULT_CLASSIFY_AFTER_SECONDS)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/sentinel/store.go",
+              "line": 123,
+              "snippet": "raw, ok := block[\"classify_after_seconds\"]"
+            }
+          ],
+          "status": "aligned",
+          "notes": "float() coercion; values < 1 clamp to 1.0; invalid -> 300.0."
+        },
+        {
+          "path": "sentinel.max_nudges_before_escalate",
+          "type": "int >= 1",
+          "default": 5,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/sentinel/store.py",
+              "line": 64,
+              "snippet": "raw = global_sentinel_config().get(\"max_nudges_before_escalate\", _DEFAULT_MAX_NUDGES_BEFORE_ESCALATE)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/sentinel/store.go",
+              "line": 140,
+              "snippet": "raw, ok := block[\"max_nudges_before_escalate\"]"
+            }
+          ],
+          "status": "aligned",
+          "notes": "int(); values < 1 clamp to 1; invalid -> 5."
+        },
+        {
+          "path": "sentinel.escalate_when_ui_attached",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/sentinel/store.py",
+              "line": 72,
+              "snippet": "return bool(global_sentinel_config().get(\"escalate_when_ui_attached\", _DEFAULT_ESCALATE_WHEN_UI_ATTACHED))"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/sentinel/store.go",
+              "line": 158,
+              "snippet": "raw, ok := block[\"escalate_when_ui_attached\"]"
+            }
+          ],
+          "status": "aligned",
+          "notes": "Python bool() admits truthy strings; Go uses PyTruthy to match."
+        }
+      ]
+    },
+    {
+      "name": "soul",
+      "keys": [
+        {
+          "path": "soul.queens.<id>.enabled",
+          "type": "bool",
+          "default": "true when the entry exists",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1298,
+              "snippet": "if not isinstance(raw, dict) or raw.get(\"enabled\") is False:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 164,
+              "snippet": "if enabled, present := raw[\"enabled\"]; present && enabled == false {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "only JSON false disables; an absent entry means no soul."
+        },
+        {
+          "path": "soul.queens.<id>.mode",
+          "type": "\"review\" | \"auto\"",
+          "default": "review",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1328,
+              "snippet": "mode=raw.get(\"mode\") if raw.get(\"mode\") in (\"review\", \"auto\") else default.mode,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 231,
+              "snippet": "if mode, ok := raw[\"mode\"].(string); ok && (mode == \"review\" || mode == \"auto\") {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "other values keep review."
+        },
+        {
+          "path": "soul.queens.<id>.hour",
+          "type": "int 0..23",
+          "default": 4,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1329,
+              "snippet": "hour=count(raw.get(\"hour\"), default.hour, low=0, high=23),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 218,
+              "snippet": "Hour:              pyCount(raw[\"hour\"], defaults.Hour, 0, intPtr(23)),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "out of range -> 4."
+        },
+        {
+          "path": "soul.queens.<id>.model",
+          "type": "\"queen\" | \"worker\"",
+          "default": "queen",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1330,
+              "snippet": "model=raw.get(\"model\") if raw.get(\"model\") in (\"queen\", \"worker\") else default.model,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 234,
+              "snippet": "if model, ok := raw[\"model\"].(string); ok && (model == \"queen\" || model == \"worker\") {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "other values keep queen."
+        },
+        {
+          "path": "soul.queens.<id>.max_edits",
+          "type": "int >= 1",
+          "default": 5,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1331,
+              "snippet": "max_edits=count(raw.get(\"max_edits\"), default.max_edits),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 220,
+              "snippet": "MaxEdits:          pyCount(raw[\"max_edits\"], defaults.MaxEdits, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "bool rejected."
+        },
+        {
+          "path": "soul.queens.<id>.bootstrap_edits",
+          "type": "int >= 1",
+          "default": 30,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1332,
+              "snippet": "bootstrap_edits=count(raw.get(\"bootstrap_edits\"), default.bootstrap_edits),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 221,
+              "snippet": "BootstrapEdits:    pyCount(raw[\"bootstrap_edits\"], defaults.BootstrapEdits, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same validation."
+        },
+        {
+          "path": "soul.queens.<id>.include_titles",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1333,
+              "snippet": "include_titles=patterns(\"include_titles\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 222,
+              "snippet": "IncludeTitles:     patterns(raw, \"include_titles\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "regex strings; non-list/empty entries dropped."
+        },
+        {
+          "path": "soul.queens.<id>.exclude_titles",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1334,
+              "snippet": "exclude_titles=patterns(\"exclude_titles\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 223,
+              "snippet": "ExcludeTitles:     patterns(raw, \"exclude_titles\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same filtering."
+        },
+        {
+          "path": "soul.queens.<id>.sources.file",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1335,
+              "snippet": "source_file=str(sources.get(\"file\") or \"\") or None,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 241,
+              "snippet": "if file := OrString(sources[\"file\"]); file != \"\" {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "relative paths resolve against HIVE_HOME."
+        },
+        {
+          "path": "soul.queens.<id>.sources.keys",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1336,
+              "snippet": "source_keys=tuple(str(k) for k in sources.get(\"keys\") or [] if isinstance(k, str) and k),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 256,
+              "snippet": "list, _ := sources[\"keys\"].([]any)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "empty strings dropped."
+        },
+        {
+          "path": "soul.queens.<id>.bootstrap_memories",
+          "type": "list[string]",
+          "default": [],
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1337,
+              "snippet": "bootstrap_memories=patterns(\"bootstrap_memories\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 225,
+              "snippet": "BootstrapMemories: patterns(raw, \"bootstrap_memories\"),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same filtering."
+        },
+        {
+          "path": "soul.queens.<id>.sections[].key",
+          "type": "string",
+          "default": "default section list",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1317,
+              "snippet": "key=str(entry[\"key\"]).strip(),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 187,
+              "snippet": "key := strings.TrimSpace(PyString(mapping[\"key\"]))"
+            }
+          ],
+          "status": "aligned",
+          "notes": "a missing/blank key drops the entry."
+        },
+        {
+          "path": "soul.queens.<id>.sections[].title",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1318,
+              "snippet": "title=str(entry[\"title\"]).strip(),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 188,
+              "snippet": "title := strings.TrimSpace(PyString(mapping[\"title\"]))"
+            }
+          ],
+          "status": "aligned",
+          "notes": "blank title drops the entry."
+        },
+        {
+          "path": "soul.queens.<id>.sections[].limit",
+          "type": "int >= 1",
+          "default": 400,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1319,
+              "snippet": "limit=count(entry.get(\"limit\"), 400),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 195,
+              "snippet": "Limit:    pyCount(mapping[\"limit\"], 400, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "invalid -> 400."
+        },
+        {
+          "path": "soul.queens.<id>.sections[].max_age_days",
+          "type": "int >= 1",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1320,
+              "snippet": "max_age_days=max_age if isinstance(max_age, int) and not isinstance(max_age, bool) and max_age >= 1 else None,"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 198,
+              "snippet": "if age, isInt := AsInt(mapping[\"max_age_days\"]); isInt && age >= 1 {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "None/0/invalid means keep forever."
+        },
+        {
+          "path": "soul.queens.<id>.sections[].evidence",
+          "type": "int >= 1",
+          "default": 1,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1321,
+              "snippet": "evidence=count(entry.get(\"evidence\"), 1),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 196,
+              "snippet": "Evidence: pyCount(mapping[\"evidence\"], 1, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "invalid -> 1."
+        },
+        {
+          "path": "soul.queens.<id>.header",
+          "type": "string",
+          "default": "built-in header",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1339,
+              "snippet": "header=str(raw.get(\"header\") or default.header),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 245,
+              "snippet": "if header := OrString(raw[\"header\"]); header != \"\" {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "blank keeps the built-in header."
+        },
+        {
+          "path": "soul.queens.<id>.session_chars",
+          "type": "int >= 1",
+          "default": 12000,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1340,
+              "snippet": "session_chars=count(raw.get(\"session_chars\"), default.session_chars),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 228,
+              "snippet": "SessionChars:      pyCount(raw[\"session_chars\"], defaults.SessionChars, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "invalid -> 12000."
+        },
+        {
+          "path": "soul.queens.<id>.message_chars",
+          "type": "int >= 1",
+          "default": 400,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1341,
+              "snippet": "message_chars=count(raw.get(\"message_chars\"), default.message_chars),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/soul/config.go",
+              "line": 229,
+              "snippet": "MessageChars:      pyCount(raw[\"message_chars\"], defaults.MessageChars, 1, nil),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "invalid -> 400."
+        }
+      ]
+    },
+    {
+      "name": "top-level",
+      "keys": [
+        {
+          "path": "adaptive_tool_budget",
+          "type": "bool",
+          "default": true,
+          "env_override": "HIVE_ADAPTIVE_TOOL_BUDGET",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 963,
+              "snippet": "raw = os.environ.get(\"HIVE_ADAPTIVE_TOOL_BUDGET\")"
+            },
+            {
+              "file": "core/framework/config.py",
+              "line": 966,
+              "snippet": "value = get_hive_config().get(\"adaptive_tool_budget\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 47,
+              "snippet": "if value, ok := envFeatureFlag(\"HIVE_ADAPTIVE_TOOL_BUDGET\"); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 50,
+              "snippet": "return boolConfigFlag(home, \"adaptive_tool_budget\", true)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "env > configuration.json > default(true); empty env string falls through to the file on both sides."
+        },
+        {
+          "path": "email_senders",
+          "type": "bool",
+          "default": false,
+          "env_override": "HIVE_EMAIL_SENDERS",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 992,
+              "snippet": "raw = os.environ.get(\"HIVE_EMAIL_SENDERS\")"
+            },
+            {
+              "file": "core/framework/config.py",
+              "line": 995,
+              "snippet": "value = get_hive_config().get(\"email_senders\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 55,
+              "snippet": "if value, ok := envFeatureFlag(\"HIVE_EMAIL_SENDERS\"); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 58,
+              "snippet": "return boolConfigFlag(home, \"email_senders\", false)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "env > file > default(false); sync_email_senders_env publishes the resolved flag back to the process env on both sides."
+        },
+        {
+          "path": "stall_check",
+          "type": "bool",
+          "default": false,
+          "env_override": "HIVE_STALL_CHECK",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1009,
+              "snippet": "raw = os.environ.get(\"HIVE_STALL_CHECK\")"
+            },
+            {
+              "file": "core/framework/config.py",
+              "line": 1012,
+              "snippet": "return bool(get_hive_config().get(\"stall_check\", False))"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/hive_config.go",
+              "line": 21,
+              "snippet": "if raw, ok := os.LookupEnv(\"HIVE_STALL_CHECK\"); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/hive_config.go",
+              "line": 31,
+              "snippet": "return pyTruthy(HiveConfig(home)[\"stall_check\"])"
+            }
+          ],
+          "status": "aligned",
+          "notes": "empty/whitespace env falls through to the file; falsey = (0,false,no,off)."
+        },
+        {
+          "path": "memory_timeline",
+          "type": "bool",
+          "default": false,
+          "env_override": "HIVE_MEMORY_TIMELINE",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1357,
+              "snippet": "raw = os.environ.get(\"HIVE_MEMORY_TIMELINE\")"
+            },
+            {
+              "file": "core/framework/config.py",
+              "line": 1360,
+              "snippet": "value = get_hive_config().get(\"memory_timeline\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 63,
+              "snippet": "if value, ok := envFeatureFlag(\"HIVE_MEMORY_TIMELINE\"); ok {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_features.go",
+              "line": 66,
+              "snippet": "return boolConfigFlag(home, \"memory_timeline\", false)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same env > file > default(false) chain."
+        },
+        {
+          "path": "gcu_enabled",
+          "type": "bool",
+          "default": true,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 945,
+              "snippet": "return get_hive_config().get(\"gcu_enabled\", True)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/cli/browser_supervisor_adapters.go",
+              "line": 51,
+              "snippet": "if enabled, present := config[\"gcu_enabled\"].(bool); present {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "file only. Go additionally lets HIVE_BROWSER_BRIDGE force the bridge on/off (documented operator override, not a parity break)."
+        },
+        {
+          "path": "gcu_viewport_scale",
+          "type": "number (0.1-1.0)",
+          "default": 0.8,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 1391,
+              "snippet": "scale = get_hive_config().get(\"gcu_viewport_scale\", 0.8)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/hive_config.go",
+              "line": 77,
+              "snippet": "scale, ok := pythonNumber(HiveConfig(home)[\"gcu_viewport_scale\"])"
+            }
+          ],
+          "status": "aligned",
+          "notes": "out-of-range / non-number -> 0.8; Python's isinstance(True, int) quirk (true -> 1.0) is replicated in Go."
+        },
+        {
+          "path": "created_at",
+          "type": "string (ISO time)",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "quickstart.sh",
+              "line": 1048,
+              "snippet": "config[\"created_at\"] = created_at"
+            }
+          ],
+          "go": [],
+          "status": "unread",
+          "notes": "unread: written by the installers (quickstart.sh/quickstart.ps1), read by neither runtime — a write-once install timestamp, not a runtime knob. Go preserves it on every configuration write; TestConfigWritesPreserveChannelsAndCreatedAt pins that."
+        },
+        {
+          "path": "external_skills",
+          "type": "list[string]",
+          "default": "[]",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/skills/discovery.py",
+              "line": 149,
+              "snippet": "for raw in get_hive_config().get(\"external_skills\") or []:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/skills/discovery.go",
+              "line": 218,
+              "snippet": "raw, _ := cfg[\"external_skills\"].([]any)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "non-string entries ignored; paths may be nonexistent and resolve later."
+        },
+        {
+          "path": "rate_limits",
+          "type": "object (dotted platform.action.window)",
+          "default": "built-in table",
+          "env_override": "HIVE_RATE_<PLATFORM>_<ACTION>_<WINDOW>",
+          "python": [
+            {
+              "file": "core/framework/rate_limiter.py",
+              "line": 30,
+              "snippet": "return get_hive_config().get(\"rate_limits\", {})"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/ratelimit/rate_limiter.go",
+              "line": 123,
+              "snippet": "section, ok := cfg[\"rate_limits\"].(map[string]any)"
+            }
+          ],
+          "status": "aligned",
+          "notes": "file values can raise defaults but never past the hard ceiling; env overrides exist on the Python side (HIVE_RATE_...) and are documented in the rate-limiter module."
+        }
+      ]
+    },
+    {
+      "name": "turn_context",
+      "keys": [
+        {
+          "path": "turn_context.<name>.enabled",
+          "type": "bool",
+          "default": false,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/turn_context.py",
+              "line": 114,
+              "snippet": "settings = get_hive_config().get(\"turn_context\") or {}"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/turn_context.go",
+              "line": 159,
+              "snippet": "if section, ok := config[\"turn_context\"].(map[string]any); ok && section != nil {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "section must be an object; a truthy enabled starts the installed entry point. `{\"voice\": true}` does not enable anything."
+        }
+      ]
+    },
+    {
+      "name": "user_profile",
+      "keys": [
+        {
+          "path": "user_profile.displayName",
+          "type": "string",
+          "default": "\"\"",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 682,
+              "snippet": "\"displayName\": profile.get(\"displayName\", \"\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/profile.go",
+              "line": 128,
+              "snippet": "\"prompt_library_sort\": NormalizePromptSort(profile[\"prompt_library_sort\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "GET returns \"\" for missing; PUT trims. Go's ProfileResponse 500s on a non-object user_profile exactly like upstream's AttributeError path."
+        },
+        {
+          "path": "user_profile.about",
+          "type": "string",
+          "default": "\"\"",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 683,
+              "snippet": "\"about\": profile.get(\"about\", \"\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/profile.go",
+              "line": 148,
+              "snippet": "aboutValue, hasAbout := body[\"about\"]"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same trim; max length enforced by both (profile.go mirrors routes_config)."
+        },
+        {
+          "path": "user_profile.theme",
+          "type": "\"\" | \"light\" | \"dark\"",
+          "default": "\"\"",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 684,
+              "snippet": "\"theme\": profile.get(\"theme\", \"\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/profile.go",
+              "line": 150,
+              "snippet": "setTheme := themeIsString && (themeValue == \"light\" || themeValue == \"dark\")"
+            }
+          ],
+          "status": "aligned",
+          "notes": "PUT ignores other values."
+        },
+        {
+          "path": "user_profile.density",
+          "type": "\"\" | \"spacious\" | \"compact\"",
+          "default": "\"\"",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 685,
+              "snippet": "\"density\": profile.get(\"density\", \"\"),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/profile.go",
+              "line": 152,
+              "snippet": "setDensity := densityIsString && (densityValue == \"spacious\" || densityValue == \"compact\")"
+            }
+          ],
+          "status": "aligned",
+          "notes": "PUT ignores other values."
+        },
+        {
+          "path": "user_profile.prompt_library_sort",
+          "type": "object {my,community}",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/server/routes_config.py",
+              "line": 686,
+              "snippet": "\"prompt_library_sort\": _normalize_prompt_sort(profile.get(\"prompt_library_sort\")),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/profile.go",
+              "line": 128,
+              "snippet": "\"prompt_library_sort\": NormalizePromptSort(profile[\"prompt_library_sort\"]),"
+            }
+          ],
+          "status": "aligned",
+          "notes": "only known sort keys survive; absent -> null so the UI cache is not clobbered."
+        }
+      ]
+    },
+    {
+      "name": "vision_fallback",
+      "keys": [
+        {
+          "path": "vision_fallback.provider",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 324,
+              "snippet": "vision = get_hive_config().get(\"vision_fallback\", {})"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.model",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 325,
+              "snippet": "if vision.get(\"provider\") and vision.get(\"model\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.api_key",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 363,
+              "snippet": "if vision.get(\"api_key\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.api_base",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 376,
+              "snippet": "if vision.get(\"api_base\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.api_key_env_var",
+          "type": "string",
+          "default": null,
+          "env_override": "name read from the file",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 365,
+              "snippet": "api_key_env_var = vision.get(\"api_key_env_var\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.max_tokens",
+          "type": "int",
+          "default": "aux_max_tokens",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/agent_loop/internals/vision_fallback.py",
+              "line": 329,
+              "snippet": "\"max_tokens\": int(get_hive_config().get(\"vision_fallback\", {}).get(\"max_tokens\") or get_aux_max_tokens()),"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        },
+        {
+          "path": "vision_fallback.endpoint",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 360,
+              "snippet": "endpoint_key = _endpoint_key(vision)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/routes_models.go",
+              "line": 28,
+              "snippet": "var modelRoleSlots = []string{\"llm\", \"worker_llm\", \"vision_fallback\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 331,
+              "snippet": "func VisionFallbackSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 92,
+              "snippet": "func visionCaptionerFor(home hivehome.Home) *visionfallback.Captioner {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: visionCaptionerFor builds a resolver-backed captioner and the slot is re-read on every caption, so a PUT reaches the next tool image without a session rebuild (upstream reads the config per caption_tool_image call); key/base/endpoint resolve through SectionAPIKey/SectionAPIBase and max_tokens falls back to the aux budget. For a text-only main model the agent loop splices the caption (viewport coordinates, crop remapped) into the tool result and drops the image blocks."
+        }
+      ]
+    },
+    {
+      "name": "worker_llm",
+      "keys": [
+        {
+          "path": "worker_llm.provider",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 301,
+              "snippet": "worker_llm = get_hive_config().get(\"worker_llm\", {})"
+            },
+            {
+              "file": "core/framework/server/session_manager.py",
+              "line": 511,
+              "snippet": "def build_worker_llm(self):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/colony/runtime_options.go",
+              "line": 51,
+              "snippet": "// worker_llm separately)."
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.model",
+          "type": "string",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 302,
+              "snippet": "if worker_llm.get(\"provider\") and worker_llm.get(\"model\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.api_key",
+          "type": "string",
+          "default": "inherit",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 398,
+              "snippet": "literal = worker_llm.get(\"api_key\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.api_base",
+          "type": "string",
+          "default": "inherit",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 471,
+              "snippet": "if worker_llm.get(\"api_base\"):"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.api_key_env_var",
+          "type": "string",
+          "default": null,
+          "env_override": "name read from the file",
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 448,
+              "snippet": "api_key_env_var = worker_llm.get(\"api_key_env_var\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.max_tokens",
+          "type": "int",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 547,
+              "snippet": "if worker_llm and \"max_tokens\" in worker_llm:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 455,
+              "snippet": "func WorkerMaxTokens(home hivehome.Home) int {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.max_context_tokens",
+          "type": "int",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 566,
+              "snippet": "if worker_llm and \"max_context_tokens\" in worker_llm:"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.endpoint",
+          "type": "string",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 393,
+              "snippet": "endpoint_key = _endpoint_key(worker_llm)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.extra_body",
+          "type": "object",
+          "default": "inherit llm",
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 512,
+              "snippet": "extra_body = section_extra_body(worker_llm)"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        },
+        {
+          "path": "worker_llm.num_ctx",
+          "type": "int",
+          "default": 16384,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/config.py",
+              "line": 511,
+              "snippet": "return {\"num_ctx\": worker_llm.get(\"num_ctx\", 16384)}"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/provider_library.go",
+              "line": 12,
+              "snippet": "var RoleSections = []string{\"llm\", \"worker_llm\", \"vision_fallback\", \"judge\"}"
+            },
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 320,
+              "snippet": "func WorkerLLMSection(home hivehome.Home) map[string]any {"
+            },
+            {
+              "file": "go_hive/go-hive/internal/cli/loader_model_slots.go",
+              "line": 65,
+              "snippet": "func workerChatProvider(home hivehome.Home) (llm.Completer, error) {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "wired: workerChatProvider builds the colony's dedicated WorkerLLM and the colony's worker contexts run on it (buildContext → workerCompleter); key/base/endpoint/extra_body/num_ctx resolve through SectionAPIKey/SectionAPIBase/sectionExtraKwargs, max_context_tokens budgets the worker loop, and max_tokens has a reader (WorkerMaxTokens) with no call site on either side — upstream's get_worker_max_tokens has none either. A PUT is new-session effective, matching upstream's _write_role_section (only role=llm hot-swaps running sessions)."
+        }
+      ]
+    },
+    {
+      "name": "worker_tools",
+      "keys": [
+        {
+          "path": "worker_tools.always_enabled_categories",
+          "type": "list[string]",
+          "default": null,
+          "env_override": null,
+          "python": [
+            {
+              "file": "core/framework/agents/queen/queen_tools_defaults.py",
+              "line": 462,
+              "snippet": "override = get_hive_config().get(\"worker_tools\", {}).get(\"always_enabled_categories\")"
+            }
+          ],
+          "go": [
+            {
+              "file": "go_hive/go-hive/internal/server/config_slots.go",
+              "line": 527,
+              "snippet": "func WorkerKeepSetFromConfig(home hivehome.Home) func() map[string]struct{} {"
+            }
+          ],
+          "status": "aligned",
+          "notes": "same list-of-strings rule as queen_tools: a mixed list is not an override. Wired: server.WorkerKeepSetFromConfig expands the categories and hands the colony runtime its WorkerKeepSet; an empty list turns worker tiering off, an absent key keeps the hardcoded default."
+        }
+      ]
+    }
+  ],
+  "boundary_rules": [
+    {
+      "rule": "general precedence",
+      "contract": "env > configuration.json > built-in default",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 963,
+          "snippet": "raw = os.environ.get(\"HIVE_ADAPTIVE_TOOL_BUDGET\")"
+        },
+        {
+          "file": "go_hive/go-hive/internal/server/config_features.go",
+          "line": 47,
+          "snippet": "if value, ok := envFeatureFlag(\"HIVE_ADAPTIVE_TOOL_BUDGET\"); ok {"
+        }
+      ],
+      "status": "aligned",
+      "notes": "Holds for adaptive_tool_budget, email_senders, stall_check, memory_timeline and every HIVE_RETENTION_<FIELD>."
+    },
+    {
+      "rule": "empty env string",
+      "contract": "feature flags: empty/whitespace = not set -> fall through to configuration.json; retention bool fields: empty = false",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 964,
+          "snippet": "if raw is not None and raw.strip() != \"\":"
+        },
+        {
+          "file": "go_hive/go-hive/internal/server/config_features.go",
+          "line": 27,
+          "snippet": "if trimmed == \"\" {"
+        },
+        {
+          "file": "core/framework/config.py",
+          "line": 1539,
+          "snippet": "setattr(cfg, f.name, env_val.strip().lower() not in (\"0\", \"false\", \"no\", \"\"))"
+        }
+      ],
+      "status": "aligned",
+      "notes": "The two rules are deliberately different; both runtimes implement the same split."
+    },
+    {
+      "rule": "non-boolean env values",
+      "contract": "deny-list (0/false/no/off) -> false; any other non-empty value -> true. Not strconv.ParseBool.",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 965,
+          "snippet": "return raw.strip().lower() not in (\"0\", \"false\", \"no\", \"off\")"
+        },
+        {
+          "file": "go_hive/go-hive/internal/server/config_features.go",
+          "line": 31,
+          "snippet": "case \"0\", \"false\", \"no\", \"off\":"
+        }
+      ],
+      "status": "aligned",
+      "notes": "So HIVE_STALL_CHECK=disabled is TRUE on both sides. Documented as a boundary, not a bug to fix casually."
+    },
+    {
+      "rule": "file value of the wrong JSON type",
+      "contract": "flag/section readers require the exact type; non-bool for a flag keeps the default; non-object section reads as empty",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 967,
+          "snippet": "if isinstance(value, bool):"
+        },
+        {
+          "file": "go_hive/go-hive/internal/server/config_features.go",
+          "line": 38,
+          "snippet": "value, ok := HiveConfig(home)[key].(bool)"
+        },
+        {
+          "file": "core/framework/config.py",
+          "line": 1037,
+          "snippet": "raw = raw if isinstance(raw, dict) else {}"
+        }
+      ],
+      "status": "aligned",
+      "notes": "JSON 1 is not a bool on either side (Go decodes to json.Number/float64; Python bool is a distinct type)."
+    },
+    {
+      "rule": "bad JSON / unreadable configuration.json",
+      "contract": "read as {} -> every reader falls back to its default; a warning is logged on the Python side",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 224,
+          "snippet": "except (json.JSONDecodeError, OSError) as e:"
+        },
+        {
+          "file": "go_hive/go-hive/internal/hiveconf/hiveconf.go",
+          "line": 38,
+          "snippet": "if err := decoder.Decode(&out); err != nil || out == nil {"
+        }
+      ],
+      "status": "aligned",
+      "notes": "Both strip a UTF-8 BOM; Go additionally rejects trailing JSON values after the object."
+    },
+    {
+      "rule": "integer fields: invalid value",
+      "contract": "JSON: non-integer (bool/float/string) is ignored and the default/file value stays; env: invalid integer is ignored (Go) or warned+ignored (Python)",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 1530,
+          "snippet": "if f.name in raw and type(raw[f.name]) is type(getattr(cfg, f.name)):"
+        },
+        {
+          "file": "go_hive/go-hive/internal/maintenance/config.go",
+          "line": 136,
+          "snippet": "if strings.ContainsAny(num.String(), \".eE\") {"
+        }
+      ],
+      "status": "aligned",
+      "notes": "Floats like 7.0 are rejected by both (Python type mismatch; Go rejects decimal spellings)."
+    },
+    {
+      "rule": "bounded / non-negative fields",
+      "contract": "soul hour 0..23, every count >= 1, sentinel seconds >= 1, gcu viewport 0.1..1.0; out-of-range keeps the default (or clamps where the doc says clamp)",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 1302,
+          "snippet": "def count(value: Any, fallback: int, *, low: int = 1, high: int | None = None) -> int:"
+        },
+        {
+          "file": "go_hive/go-hive/internal/soul/config.go",
+          "line": 218,
+          "snippet": "Hour:              pyCount(raw[\"hour\"], defaults.Hour, 0, intPtr(23)),"
+        },
+        {
+          "file": "go_hive/go-hive/internal/sentinel/store.go",
+          "line": 131,
+          "snippet": "if value < 1.0 {"
+        }
+      ],
+      "status": "aligned",
+      "notes": "sentinel clamps to the floor; soul/gcu fall back to the default. Both sides agree per field."
+    },
+    {
+      "rule": "credentials vs env",
+      "contract": "LLM key resolution: slot literal api_key -> named endpoint key -> subscription token -> credential store -> api_key_env_var -> main key",
+      "evidence": [
+        {
+          "file": "core/framework/config.py",
+          "line": 757,
+          "snippet": "Credential store is checked BEFORE the env var so that desktop"
+        },
+        {
+          "file": "go_hive/go-hive/internal/server/llm_config.go",
+          "line": 396,
+          "snippet": "if envValue := llmSection[\"api_key_env_var\"]; pyTruthy(envValue) {"
+        }
+      ],
+      "status": "go_partial",
+      "notes": "Go's hot-swap path mirrors the order; its boot path is simpler. Any parity test for keys must pin this order."
+    },
+    {
+      "rule": "MCP call timeout",
+      "contract": "env > file > 240s default: HIVE_MCP_CALL_RESULT_TIMEOUT wins over mcp.timeout_seconds (the reversal was fixed in the config-env-align lane)",
+      "evidence": [
+        {
+          "file": "go_hive/go-hive/internal/cli/mcp_loader.go",
+          "line": 149,
+          "snippet": "// configuration.json is the fallback for HIVE_MCP_CALL_RESULT_TIMEOUT:"
+        },
+        {
+          "file": "go_hive/go-hive/internal/tools/mcp_client.go",
+          "line": 46,
+          "snippet": "func MCPCallResultTimeout() time.Duration {"
+        }
+      ],
+      "status": "go_only",
+      "notes": "No Python counterpart (Python has no mcp block in configuration.json). Freeze as a Go extension."
+    }
+  ]
+}

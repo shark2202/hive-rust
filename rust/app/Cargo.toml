@@ -1,0 +1,24 @@
+[package]
+name = "hive-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap.workspace = true
+hive-cli = { path = "../crates/hive-cli" }
+hive-foundation = { path = "../crates/hive-foundation" }
+hive-home = { path = "../crates/hive-home" }
+
+[[bin]]
+name = "hive"
+path = "src/bin/hive.rs"
+
+[[bin]]
+name = "hive-cred"
+path = "src/bin/hive-cred.rs"
+
+[lints]
+workspace = true
