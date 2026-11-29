@@ -30,7 +30,7 @@ fn version_is_exact_and_exits_zero() {
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        "hive 1.0.15-rs.1"
+        "hive 1.0.15"
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),

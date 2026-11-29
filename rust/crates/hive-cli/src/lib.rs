@@ -635,7 +635,7 @@ mod tests {
             .try_get_matches_from(["hive", "--version"])
             .unwrap_err();
         assert_eq!(err.kind(), ErrorKind::DisplayVersion);
-        assert!(err.to_string().contains("1.0.15-rs.1"));
+        assert!(err.to_string().contains("1.0.15"));
     }
 
     #[test]

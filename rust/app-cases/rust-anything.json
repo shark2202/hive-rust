@@ -1,0 +1,12 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "run-original-hive",
+  "run": [
+    "bash",
+    "scripts/run-original-hive.sh"
+  ],
+  "timeout_secs": 30,
+  "recorded": [
+    "version"
+  ]
+}

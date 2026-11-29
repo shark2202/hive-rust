@@ -335,3 +335,24 @@ Consequences:
 - 交付报告与 `DELIVERY.md` 记录该差异。
 
 Trace: RT-13、G2。
+
+## ADR-016: `--version` 输出与上游完全一致（supersedes ADR-014）
+
+Status: accepted (2026-11-30), supersedes ADR-014
+
+Context: rust-anything 的整机 replay 比对 `hive --version` 的字节输出；G0 也要求版本文本对等。
+ADR-014 的 `-rs.1` 后缀使这两个门禁无法通过。
+
+Decision:
+
+- `hive --version` / `hive-cred --version` 输出上游版本：`hive 1.0.15`、`hive-cred 1.0.15`。
+- 移植版本 `1.0.15-rs.1` 保存在 `hive_foundation::version::PORT_VERSION`，写入 README/发布元数据，
+  不占用 CLI 契约。
+- golden 测试锁定 `hive 1.0.15`。
+
+Consequences:
+
+- 与上游版本输出逐字节一致；移植身份从版本字符串移到仓库/发布说明。
+- 取代 ADR-014。
+
+Trace: G0、G4、CLI-10。
