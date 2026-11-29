@@ -700,7 +700,7 @@ impl NodeConversation {
         self.next_seq
     }
 
-    pub async fn add_user_message(&mut self, content: impl Into<String>) -> Message {
+    pub async fn add_user_message(&mut self, content: impl Into<String>) -> StoreResult<Message> {
         let mut message = Message::new(self.next_seq, MessageRole::User, content);
         message.phase_id = self.current_phase.clone();
         message.run_id = self.run_id.clone();
@@ -716,7 +716,7 @@ impl NodeConversation {
         image_content: Option<Vec<Map<String, Value>>>,
         is_system_reminder: bool,
         is_trigger: bool,
-    ) -> Message {
+    ) -> StoreResult<Message> {
         let mut message = Message::new(self.next_seq, MessageRole::User, content);
         message.phase_id = self.current_phase.clone();
         message.run_id = self.run_id.clone();
@@ -732,7 +732,7 @@ impl NodeConversation {
         &mut self,
         content: impl Into<String>,
         tool_calls: Option<Vec<Map<String, Value>>>,
-    ) -> Message {
+    ) -> StoreResult<Message> {
         self.add_assistant_message_with(content, tool_calls, false, None, None)
             .await
     }
@@ -744,7 +744,7 @@ impl NodeConversation {
         truncated: bool,
         thinking_blocks: Option<Vec<Map<String, Value>>>,
         reasoning_content: Option<String>,
-    ) -> Message {
+    ) -> StoreResult<Message> {
         let images = collect_attach_file_chip_urls(&self.messages);
         let mut message = Message::new(self.next_seq, MessageRole::Assistant, content);
         message.tool_calls = tool_calls;
@@ -765,7 +765,7 @@ impl NodeConversation {
         &mut self,
         tool_use_id: &str,
         content: impl Into<String>,
-    ) -> Message {
+    ) -> StoreResult<Message> {
         self.add_tool_result_with(tool_use_id, content, false, None, false, None)
             .await
     }
@@ -782,12 +782,12 @@ impl NodeConversation {
         image_content: Option<Vec<Map<String, Value>>>,
         is_skill_content: bool,
         spillover_path: Option<String>,
-    ) -> Message {
+    ) -> StoreResult<Message> {
         // Dedup guard: Anthropic accepts one result per tool_call.
         if let Some(existing) = self.messages.iter().rev().find(|message| {
             message.role == MessageRole::Tool && message.tool_use_id.as_deref() == Some(tool_use_id)
         }) {
-            return existing.clone();
+            return Ok(existing.clone());
         }
         let mut message = Message::new(self.next_seq, MessageRole::Tool, content);
         message.tool_use_id = Some(tool_use_id.to_string());
@@ -797,7 +797,7 @@ impl NodeConversation {
         message.is_skill_content = is_skill_content;
         message.run_id = self.run_id.clone();
         message.spillover_path = spillover_path;
-        let message = self.push_message(message).await;
+        let message = self.push_message(message).await?;
 
         if !is_error && !is_skill_content && !self.microcompact_inflight {
             self.microcompact_inflight = true;
@@ -808,15 +808,15 @@ impl NodeConversation {
             }
             self.microcompact_inflight = false;
         }
-        message
+        Ok(message)
     }
 
-    async fn push_message(&mut self, message: Message) -> Message {
+    async fn push_message(&mut self, message: Message) -> StoreResult<Message> {
         self.messages.push(message.clone());
         self.next_seq += 1;
         self.last_api_input_tokens = None;
-        self.persist(&message).await;
-        message
+        self.persist(&message).await?;
+        Ok(message)
     }
 
     /// Look up the function name behind a tool_use_id.
@@ -1146,9 +1146,9 @@ impl NodeConversation {
         keep_recent: usize,
         phase_graduated: bool,
         max_verbatim_client: Option<usize>,
-    ) {
+    ) -> StoreResult<()> {
         if self.messages.is_empty() {
-            return;
+            return Ok(());
         }
         let total = self.messages.len();
         let mut split = if phase_graduated && self.current_phase.is_some() {
@@ -1165,7 +1165,7 @@ impl NodeConversation {
             split += 1;
         }
         if split == 0 {
-            return;
+            return Ok(());
         }
 
         let old_messages: Vec<Message> = self.messages[..split].to_vec();
@@ -1214,22 +1214,23 @@ impl NodeConversation {
                 .first()
                 .map(|message| message.seq)
                 .unwrap_or(self.next_seq);
-            let _ = store.delete_parts_before(delete_before, None).await;
+            store.delete_parts_before(delete_before, None).await?;
             for message in &preserved {
-                let _ = store
+                store
                     .write_part(message.seq, message.to_storage_dict())
-                    .await;
+                    .await?;
             }
-            let _ = store
+            store
                 .write_part(summary_message.seq, summary_message.to_storage_dict())
-                .await;
-            self.write_next_seq().await;
+                .await?;
+            self.write_next_seq().await?;
         }
 
         self.messages = preserved;
         self.messages.push(summary_message);
         self.messages.extend(recent_messages);
         self.last_api_input_tokens = None;
+        Ok(())
     }
 
     fn find_phase_graduated_split(&self) -> Option<usize> {
@@ -1285,13 +1286,14 @@ impl NodeConversation {
     /// Remove all messages, keep the system prompt, preserve `next_seq`.
     ///
     /// Parity: `NodeConversation.clear`.
-    pub async fn clear(&mut self) {
+    pub async fn clear(&mut self) -> StoreResult<()> {
         if let Some(store) = self.store.clone() {
-            let _ = store.delete_parts_before(self.next_seq, None).await;
-            self.write_next_seq().await;
+            store.delete_parts_before(self.next_seq, None).await?;
+            self.write_next_seq().await?;
         }
         self.messages.clear();
         self.last_api_input_tokens = None;
+        Ok(())
     }
 
     /// Evict image blocks from all but the newest `keep_latest` messages that
@@ -1328,18 +1330,19 @@ impl NodeConversation {
         evicted
     }
 
-    async fn persist(&mut self, message: &Message) {
+    async fn persist(&mut self, message: &Message) -> StoreResult<()> {
         let Some(store) = self.store.clone() else {
-            return;
+            return Ok(());
         };
         if !self.meta_persisted {
-            let _ = self.persist_meta().await;
+            self.persist_meta().await?;
         }
-        let _ = store
+        store
             .write_part(message.seq, message.to_storage_dict())
-            .await;
-        self.write_next_seq().await;
-        let _ = store.clear_partial(message.seq).await;
+            .await?;
+        self.write_next_seq().await?;
+        store.clear_partial(message.seq).await?;
+        Ok(())
     }
 
     async fn persist_meta(&mut self) -> StoreResult<()> {
@@ -1389,13 +1392,13 @@ impl NodeConversation {
         Ok(())
     }
 
-    async fn write_next_seq(&self) {
+    async fn write_next_seq(&self) -> StoreResult<()> {
         let Some(store) = self.store.as_ref() else {
-            return;
+            return Ok(());
         };
-        let cursor = store.read_cursor().await.ok().flatten();
+        let cursor = store.read_cursor().await?;
         let updated = update_cursor_next_seq(cursor.as_ref(), self.next_seq);
-        let _ = store.write_cursor(updated).await;
+        store.write_cursor(updated).await
     }
 
     /// Reconstruct a conversation from a store.
@@ -1950,9 +1953,10 @@ mod tests {
     async fn add_tool_result_dedups_same_id() {
         let mut conv = NodeConversation::with_system_prompt("");
         conv.add_assistant_message("", Some(vec![tool_call("t1", "search", json!({}))]))
-            .await;
-        let first = conv.add_tool_result("t1", "ok").await;
-        let second = conv.add_tool_result("t1", "different").await;
+            .await
+            .unwrap();
+        let first = conv.add_tool_result("t1", "ok").await.unwrap();
+        let second = conv.add_tool_result("t1", "different").await.unwrap();
         assert_eq!(first.seq, second.seq);
         assert_eq!(conv.message_count(), 2);
         assert_eq!(conv.messages()[1].content, "ok");
@@ -2055,7 +2059,7 @@ mod tests {
         assert_eq!(conv.estimate_tokens(), 0);
         assert!(!conv.needs_compaction());
         // 1200 chars -> 400 estimated tokens (chars/3), over (300-50).
-        conv.add_user_message("汉".repeat(1200)).await;
+        conv.add_user_message("汉".repeat(1200)).await.unwrap();
         assert_eq!(conv.estimate_tokens(), 400);
         assert!(conv.needs_compaction());
         assert!(conv.compaction_warning());
@@ -2068,13 +2072,15 @@ mod tests {
     async fn compact_preserves_client_input_and_recent_messages() {
         let mut conv = NodeConversation::with_system_prompt("sys");
         conv.add_user_message_with("first", false, true, None, false, false)
-            .await;
-        conv.add_assistant_message("reply one", None).await;
+            .await
+            .unwrap();
+        conv.add_assistant_message("reply one", None).await.unwrap();
         conv.add_user_message_with("second", false, true, None, false, false)
-            .await;
-        conv.add_assistant_message("reply two", None).await;
-        conv.add_user_message("recent").await;
-        conv.compact("SUMMARY", 1, false, None).await;
+            .await
+            .unwrap();
+        conv.add_assistant_message("reply two", None).await.unwrap();
+        conv.add_user_message("recent").await.unwrap();
+        conv.compact("SUMMARY", 1, false, None).await.unwrap();
         let messages = conv.messages();
         // Verbatim client input keeps its original order ahead of the
         // summary; the summary takes the slot just below the recent tail.
@@ -2097,8 +2103,8 @@ mod tests {
             Some(store.clone()),
             Some("run-a".into()),
         );
-        conv.add_user_message("hello").await;
-        conv.add_assistant_message("hi", None).await;
+        conv.add_user_message("hello").await.unwrap();
+        conv.add_assistant_message("hi", None).await.unwrap();
         conv.checkpoint_partial_assistant("partial!", None)
             .await
             .unwrap();
@@ -2123,7 +2129,7 @@ mod tests {
     #[tokio::test]
     async fn non_ascii_content_is_not_split_mid_character() {
         let mut conv = NodeConversation::with_system_prompt("");
-        conv.add_user_message("你好，世界🌍").await;
+        conv.add_user_message("你好，世界🌍").await.unwrap();
         assert_eq!(conv.messages()[0].content, "你好，世界🌍");
         assert_eq!(conv.messages()[0].content.chars().count(), 6);
         assert!(conv.export_summary().contains("你好，世界🌍"));

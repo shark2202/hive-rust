@@ -261,38 +261,66 @@ fn worker_ctx(provider: Arc<dyn LlmProvider>, input: &[(&str, Value)]) -> AgentC
 /// Store wrapper that can inject failures for specific operations.
 struct FlakyStore {
     inner: MemoryConversationStore,
-    fail_cursor: bool,
-    fail_partial: bool,
-    fail_delete: bool,
+    fail_part: AtomicBool,
+    fail_meta: AtomicBool,
+    fail_cursor: AtomicBool,
+    fail_partial: AtomicBool,
+    fail_clear_partial: AtomicBool,
+    fail_delete: AtomicBool,
 }
 
 impl FlakyStore {
     fn new(fail_cursor: bool, fail_partial: bool, fail_delete: bool) -> Arc<Self> {
         Arc::new(Self {
             inner: MemoryConversationStore::new(),
-            fail_cursor,
-            fail_partial,
-            fail_delete,
+            fail_part: AtomicBool::new(false),
+            fail_meta: AtomicBool::new(false),
+            fail_cursor: AtomicBool::new(fail_cursor),
+            fail_partial: AtomicBool::new(fail_partial),
+            fail_clear_partial: AtomicBool::new(false),
+            fail_delete: AtomicBool::new(fail_delete),
         })
+    }
+
+    fn fail_part(self: &Arc<Self>) -> &Arc<Self> {
+        self.fail_part.store(true, Ordering::SeqCst);
+        self
+    }
+    fn fail_meta(self: &Arc<Self>) -> &Arc<Self> {
+        self.fail_meta.store(true, Ordering::SeqCst);
+        self
+    }
+    fn fail_clear_partial(self: &Arc<Self>) -> &Arc<Self> {
+        self.fail_clear_partial.store(true, Ordering::SeqCst);
+        self
+    }
+    fn set_fail_cursor(&self, value: bool) {
+        self.fail_cursor.store(value, Ordering::SeqCst);
     }
 }
 
 #[async_trait]
 impl ConversationStore for FlakyStore {
     async fn write_part(&self, seq: i64, data: Value) -> StoreResult<()> {
+        if self.fail_part.load(Ordering::SeqCst) {
+            return Err(StoreError::Message("part write failed".into()));
+        }
         self.inner.write_part(seq, data).await
     }
     async fn read_parts(&self) -> StoreResult<Vec<Value>> {
         self.inner.read_parts().await
     }
     async fn write_meta(&self, data: Map<String, Value>) -> StoreResult<()> {
+        if self.fail_meta.load(Ordering::SeqCst) {
+            return Err(StoreError::Message("meta write failed".into()));
+        }
         self.inner.write_meta(data).await
     }
     async fn read_meta(&self) -> StoreResult<Option<Map<String, Value>>> {
         self.inner.read_meta().await
     }
     async fn write_cursor(&self, data: Map<String, Value>) -> StoreResult<()> {
-        if self.fail_cursor {
+        if self.fail_cursor.load(Ordering::SeqCst) {
             return Err(StoreError::Message("cursor write failed".into()));
         }
         self.inner.write_cursor(data).await
@@ -301,13 +329,13 @@ impl ConversationStore for FlakyStore {
         self.inner.read_cursor().await
     }
     async fn delete_parts_before(&self, seq: i64, run_id: Option<&str>) -> StoreResult<()> {
-        if self.fail_delete {
+        if self.fail_delete.load(Ordering::SeqCst) {
             return Err(StoreError::Message("stale delete failed".into()));
         }
         self.inner.delete_parts_before(seq, run_id).await
     }
     async fn write_partial(&self, seq: i64, data: Value) -> StoreResult<()> {
-        if self.fail_partial {
+        if self.fail_partial.load(Ordering::SeqCst) {
             return Err(StoreError::Message("partial write failed".into()));
         }
         self.inner.write_partial(seq, data).await
@@ -319,6 +347,9 @@ impl ConversationStore for FlakyStore {
         self.inner.read_all_partials().await
     }
     async fn clear_partial(&self, seq: i64) -> StoreResult<()> {
+        if self.fail_clear_partial.load(Ordering::SeqCst) {
+            return Err(StoreError::Message("clear partial failed".into()));
+        }
         self.inner.clear_partial(seq).await
     }
 }
@@ -1007,9 +1038,9 @@ async fn empty_finish_with_missing_outputs_fails_after_threshold() {
 }
 
 // Parity: agent_loop.py:2542-2568 — forever-alive node (no output_keys)
-// nudges, then surfaces a typed failure instead of success.
+// nudges, then parks for the user (`_await_user_input(EMPTY_RESPONSES)`).
 #[tokio::test]
-async fn empty_finish_without_output_keys_fails_after_threshold() {
+async fn empty_finish_without_output_keys_parks_for_user() {
     let provider = ScriptedProvider::new(vec![vec![finish(5, 0)], vec![finish(5, 0)]]);
     let config = LoopConfig {
         stall_detection_threshold: 2,
@@ -1018,11 +1049,12 @@ async fn empty_finish_without_output_keys_fails_after_threshold() {
     let result = AgentLoop::new(config)
         .execute(&worker_ctx(provider.clone(), &[("task", json!("x"))]))
         .await;
-    assert!(!result.success);
+    assert!(result.success, "park is not a failure: {:?}", result.error);
     assert_eq!(result.exit_reason, "empty_responses");
+    assert_eq!(result.error, None);
     assert_eq!(
-        result.error.as_deref(),
-        Some("Empty responses: 2 consecutive empty responses")
+        result.reliability_stats.get("empty_responses_parked"),
+        Some(&1)
     );
     assert_eq!(provider.request_count(), 2);
 }
@@ -1040,7 +1072,10 @@ async fn empty_finish_with_satisfied_outputs_completes() {
         Some(store.clone()),
         None,
     );
-    conversation.add_user_message("perform the task").await;
+    conversation
+        .add_user_message("perform the task")
+        .await
+        .unwrap();
     let mut cursor = store.read_cursor().await.unwrap().unwrap_or_default();
     cursor.insert("outputs".into(), json!({"answer": "42"}));
     store.write_cursor(cursor).await.unwrap();
@@ -1068,9 +1103,16 @@ impl hive_agentloop::JudgeProtocol for AlwaysRetryJudge {
 // Parity: cursor_persistence.py:183 — cursor write failures propagate.
 #[tokio::test]
 async fn cursor_write_failure_propagates() {
-    let store = FlakyStore::new(true, false, false);
+    // Seed a resumable conversation while cursor writes succeed, then inject
+    // the failure so the loop's own checkpoint hits it.
+    let store = FlakyStore::new(false, false, false);
+    let config = LoopConfig::default();
+    let mut conversation = NodeConversation::new("", &config, None, Some(store.clone()), None);
+    conversation.add_user_message("seed task").await.unwrap();
+    store.set_fail_cursor(true);
+
     let provider = ScriptedProvider::new(vec![text_turn("hello")]);
-    let loop_ = AgentLoop::new(LoopConfig::default())
+    let loop_ = AgentLoop::new(config)
         .with_store(store)
         .with_judge(Arc::new(AlwaysRetryJudge));
     let result = loop_
@@ -1080,7 +1122,60 @@ async fn cursor_write_failure_propagates() {
     assert_eq!(result.exit_reason, "persistence_error");
     assert_eq!(
         result.error.as_deref(),
-        Some("Cursor persistence failed: cursor write failed")
+        Some("Message persistence failed: cursor write failed")
+    );
+}
+
+// Parity: conversation.py::_persist — message part / meta / partial-clear
+// write failures propagate instead of being dropped.
+#[tokio::test]
+async fn message_part_write_failure_propagates() {
+    let store = FlakyStore::new(false, false, false);
+    store.fail_part();
+    let provider = ScriptedProvider::new(vec![text_turn("never")]);
+    let result = AgentLoop::new(LoopConfig::default())
+        .with_store(store)
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "persistence_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Message persistence failed: part write failed")
+    );
+}
+
+#[tokio::test]
+async fn message_meta_write_failure_propagates() {
+    let store = FlakyStore::new(false, false, false);
+    store.fail_meta();
+    let provider = ScriptedProvider::new(vec![text_turn("never")]);
+    let result = AgentLoop::new(LoopConfig::default())
+        .with_store(store)
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "persistence_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Message persistence failed: meta write failed")
+    );
+}
+
+#[tokio::test]
+async fn message_clear_partial_failure_propagates() {
+    let store = FlakyStore::new(false, false, false);
+    store.fail_clear_partial();
+    let provider = ScriptedProvider::new(vec![text_turn("never")]);
+    let result = AgentLoop::new(LoopConfig::default())
+        .with_store(store)
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "persistence_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Message persistence failed: clear partial failed")
     );
 }
 

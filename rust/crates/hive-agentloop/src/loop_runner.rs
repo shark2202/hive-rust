@@ -35,7 +35,7 @@ use crate::reminders::{
     LoopActivity, Placement, Reminder, ReminderHub, ReminderPoint, wrap_reminder,
 };
 use crate::stall::{canonical_json, is_stalled, is_tool_doom_loop};
-use crate::store::ConversationStore;
+use crate::store::{ConversationStore, StoreResult};
 use crate::tool_input::coerce_tool_input;
 use crate::tool_result::{next_spill_filename, restore_spill_counter, truncate_tool_result};
 use crate::types::{AgentContext, AgentReport, AgentResult, AgentSpec};
@@ -536,8 +536,17 @@ impl AgentLoop {
                 )
                 .await
             {
-                self.inject_reminder(&mut conversation, ReminderPoint::SessionStart, &block)
-                    .await;
+                if let Err(error) = self
+                    .inject_reminder(&mut conversation, ReminderPoint::SessionStart, &block)
+                    .await
+                {
+                    return self.fail(
+                        &mut counters,
+                        &format!("Reminder persistence failed: {error}"),
+                        "persistence_error",
+                        started,
+                    );
+                }
                 *counters.entry("reminders".into()).or_insert(0) += 1;
             }
             let seed = if initial_message.is_empty() {
@@ -546,7 +555,14 @@ impl AgentLoop {
                 initial_message.clone()
             };
             let stamped = format!("[{}] {seed}", stamp_local());
-            conversation.add_user_message(stamped).await;
+            if let Err(error) = conversation.add_user_message(stamped).await {
+                return self.fail(
+                    &mut counters,
+                    &format!("Message persistence failed: {error}"),
+                    "persistence_error",
+                    started,
+                );
+            }
         }
 
         let mut spill_counter = restore_spill_counter(self.config.spillover_dir.as_deref());
@@ -583,10 +599,25 @@ impl AgentLoop {
             .await;
 
             // Drain reminders parked by reactive sources.
+            let mut drain_failed = false;
             for reminder in self.reminder_hub.take_pending() {
-                self.inject_pending_reminder(&mut conversation, &reminder)
-                    .await;
+                if let Err(error) = self
+                    .inject_pending_reminder(&mut conversation, &reminder)
+                    .await
+                {
+                    final_result = Some(self.fail(
+                        &mut counters,
+                        &format!("Reminder persistence failed: {error}"),
+                        "persistence_error",
+                        started,
+                    ));
+                    drain_failed = true;
+                    break;
+                }
                 *counters.entry("reminders".into()).or_insert(0) += 1;
+            }
+            if drain_failed {
+                break;
             }
 
             let turn = self
@@ -682,27 +713,50 @@ impl AgentLoop {
                             Some(self.fail(&mut counters, &error, "ghost_stream", started));
                         break;
                     }
-                    conversation
+                    if let Err(error) = conversation
                         .add_user_message(format!(
                             "[System: Your response was empty. You have required outputs that are not yet set: {}. Review your task and call the appropriate tools to make progress.]",
                             python_string_list(&missing)
                         ))
-                        .await;
-                } else {
-                    if consecutive_empty_turns >= threshold {
-                        let error = format!(
-                            "Empty responses: {consecutive_empty_turns} consecutive empty responses"
-                        );
-                        *counters.entry("empty_responses".into()).or_insert(0) += 1;
-                        final_result =
-                            Some(self.fail(&mut counters, &error, "empty_responses", started));
+                        .await
+                    {
+                        final_result = Some(self.fail(
+                            &mut counters,
+                            &format!("Message persistence failed: {error}"),
+                            "persistence_error",
+                            started,
+                        ));
                         break;
                     }
-                    conversation
+                } else {
+                    if consecutive_empty_turns >= threshold {
+                        // Parity: `_await_user_input(reason=EMPTY_RESPONSES)`.
+                        // A forever-alive node (no output_keys) parks for the
+                        // user and resets the counter instead of failing.
+                        *counters.entry("empty_responses_parked".into()).or_insert(0) += 1;
+                        let mut result = AgentResult::new(true);
+                        result.output = accumulator.to_dict();
+                        result.exit_reason = "empty_responses".into();
+                        result.tokens_used = total_input + total_output;
+                        result.tool_calls_used = tool_calls_used;
+                        result.reliability_stats = counters.clone();
+                        final_result = Some(result);
+                        break;
+                    }
+                    if let Err(error) = conversation
                         .add_user_message(
                             "[System: Your response was empty. Review the conversation and respond to the user or take action with your tools.]",
                         )
-                        .await;
+                        .await
+                    {
+                        final_result = Some(self.fail(
+                            &mut counters,
+                            &format!("Message persistence failed: {error}"),
+                            "persistence_error",
+                            started,
+                        ));
+                        break;
+                    }
                 }
                 *counters.entry("empty_response_nudges".into()).or_insert(0) += 1;
                 skip_judge = true;
@@ -786,15 +840,33 @@ impl AgentLoop {
                                 )
                                 .await
                             {
-                                self.inject_reminder(
-                                    &mut conversation,
-                                    ReminderPoint::UserPromptSubmit,
-                                    &block,
-                                )
-                                .await;
+                                if let Err(error) = self
+                                    .inject_reminder(
+                                        &mut conversation,
+                                        ReminderPoint::UserPromptSubmit,
+                                        &block,
+                                    )
+                                    .await
+                                {
+                                    final_result = Some(self.fail(
+                                        &mut counters,
+                                        &format!("Reminder persistence failed: {error}"),
+                                        "persistence_error",
+                                        started,
+                                    ));
+                                    break;
+                                }
                                 *counters.entry("reminders".into()).or_insert(0) += 1;
                             }
-                            conversation.add_user_message(feedback).await;
+                            if let Err(error) = conversation.add_user_message(feedback).await {
+                                final_result = Some(self.fail(
+                                    &mut counters,
+                                    &format!("Message persistence failed: {error}"),
+                                    "persistence_error",
+                                    started,
+                                ));
+                                break;
+                            }
                         }
                     }
                     JudgeAction::Escalate => {
@@ -967,7 +1039,14 @@ impl AgentLoop {
                 && (conversation.usage_ratio() >= 1.0 || conversation.needs_compaction())
             {
                 compacted_this_turn = true;
-                self.compact(ctx, conversation, counters).await;
+                if let Err(error) = self.compact(ctx, conversation, counters).await {
+                    return Err(self.fail(
+                        counters,
+                        &format!("Compaction persistence failed: {error}"),
+                        "persistence_error",
+                        Instant::now(),
+                    ));
+                }
             }
 
             let mut messages = conversation.to_llm_messages(Some(llm.model_name()));
@@ -977,9 +1056,17 @@ impl AgentLoop {
                 .and_then(Value::as_str)
                 == Some("assistant")
             {
-                conversation
+                if let Err(error) = conversation
                     .add_user_message("[Continue working on your current task.]")
-                    .await;
+                    .await
+                {
+                    return Err(self.fail(
+                        counters,
+                        &format!("Message persistence failed: {error}"),
+                        "persistence_error",
+                        Instant::now(),
+                    ));
+                }
                 messages = conversation.to_llm_messages(Some(llm.model_name()));
             }
 
@@ -1029,8 +1116,8 @@ impl AgentLoop {
 
             for event in events {
                 if self.cancelled() {
-                    if !accumulated_text.is_empty() || !tool_calls.is_empty() {
-                        conversation
+                    if (!accumulated_text.is_empty() || !tool_calls.is_empty())
+                        && let Err(error) = conversation
                             .add_assistant_message_with(
                                 accumulated_text,
                                 Some(tool_calls.iter().map(tool_call_dict).collect()),
@@ -1038,7 +1125,14 @@ impl AgentLoop {
                                 None,
                                 None,
                             )
-                            .await;
+                            .await
+                    {
+                        return Err(self.fail(
+                            counters,
+                            &format!("Message persistence failed: {error}"),
+                            "persistence_error",
+                            Instant::now(),
+                        ));
                     }
                     return Err(self.cancel_result(counters, Instant::now()));
                 }
@@ -1179,7 +1273,7 @@ impl AgentLoop {
             turn_output += output_tokens;
 
             // Persist the assistant turn.
-            conversation
+            if let Err(error) = conversation
                 .add_assistant_message_with(
                     accumulated_text.clone(),
                     if tool_calls.is_empty() {
@@ -1199,7 +1293,15 @@ impl AgentLoop {
                         Some(reasoning_content.clone())
                     },
                 )
-                .await;
+                .await
+            {
+                return Err(self.fail(
+                    counters,
+                    &format!("Message persistence failed: {error}"),
+                    "persistence_error",
+                    Instant::now(),
+                ));
+            }
 
             self.emit(LoopEvent::LlmTurnComplete {
                 stop_reason,
@@ -1220,7 +1322,7 @@ impl AgentLoop {
             }
 
             // Execute the batch.
-            let batch = self
+            let batch = match self
                 .execute_tool_batch(
                     ctx,
                     conversation,
@@ -1233,7 +1335,11 @@ impl AgentLoop {
                     counters,
                     spill_counter,
                 )
-                .await;
+                .await
+            {
+                Ok(batch) => batch,
+                Err(failure) => return Err(failure),
+            };
             all_tool_results.extend(batch.tool_results.clone());
             judge_tool_results = batch.tool_results.clone();
             if !batch.fingerprints.is_empty() {
@@ -1290,7 +1396,7 @@ impl AgentLoop {
         tool_calls_used: &mut i64,
         counters: &mut BTreeMap<String, i64>,
         spill_counter: &mut u64,
-    ) -> BatchOutcome {
+    ) -> Result<BatchOutcome, AgentResult> {
         let mut outcome = BatchOutcome::default();
         let hard_limit = self.config.tool_call_hard_limit();
         let soft_interval = self.config.tool_call_budget;
@@ -1307,7 +1413,7 @@ impl AgentLoop {
         for (index, call) in tool_calls.iter().enumerate() {
             if self.cancelled() {
                 outcome.cancelled = true;
-                return outcome;
+                return Ok(outcome);
             }
             let mut input = call.tool_input.clone();
             if let Some(tool) = tools_by_name.get(call.tool_name.as_str()) {
@@ -1316,14 +1422,23 @@ impl AgentLoop {
 
             // Grace wind-down: only terminal tools dispatch.
             if in_grace && !GRACE_TERMINAL_TOOLS.contains(&call.tool_name.as_str()) {
-                self.append_tool_result(
-                    conversation,
-                    &call.tool_use_id,
-                    "Tool call skipped: iteration grace wind-down is active.",
-                    false,
-                    None,
-                )
-                .await;
+                if let Err(error) = self
+                    .append_tool_result(
+                        conversation,
+                        &call.tool_use_id,
+                        "Tool call skipped: iteration grace wind-down is active.",
+                        false,
+                        None,
+                    )
+                    .await
+                {
+                    return Err(self.fail(
+                        counters,
+                        &format!("Message persistence failed: {error}"),
+                        "persistence_error",
+                        Instant::now(),
+                    ));
+                }
                 self.emit(LoopEvent::ToolCallCompleted {
                     tool_use_id: call.tool_use_id.clone(),
                     tool_name: call.tool_name.clone(),
@@ -1437,7 +1552,15 @@ impl AgentLoop {
                 result.is_error,
                 result.spillover_path.clone(),
             )
-            .await;
+            .await
+            .map_err(|error| {
+                self.fail(
+                    counters,
+                    &format!("Message persistence failed: {error}"),
+                    "persistence_error",
+                    Instant::now(),
+                )
+            })?;
 
             outcome.tool_results.push(
                 serde_json::json!({
@@ -1469,8 +1592,17 @@ impl AgentLoop {
                 .await
         {
             *counters.entry("reminders".into()).or_insert(0) += 1;
-            self.inject_reminder(conversation, ReminderPoint::PostToolUse, &block)
-                .await;
+            if let Err(error) = self
+                .inject_reminder(conversation, ReminderPoint::PostToolUse, &block)
+                .await
+            {
+                return Err(self.fail(
+                    counters,
+                    &format!("Reminder persistence failed: {error}"),
+                    "persistence_error",
+                    Instant::now(),
+                ));
+            }
         }
 
         // Soft budget checkpoint reminders.
@@ -1495,9 +1627,17 @@ impl AgentLoop {
                 "[Not executed — the tool-call budget hard stop was reached before this call. This is not an error and the call did not fail; re-issue it on the next turn if still needed.]"
             };
             for call in skipped {
-                conversation
+                if let Err(error) = conversation
                     .add_tool_result_with(&call.tool_use_id, defer_msg, false, None, false, None)
-                    .await;
+                    .await
+                {
+                    return Err(self.fail(
+                        counters,
+                        &format!("Message persistence failed: {error}"),
+                        "persistence_error",
+                        Instant::now(),
+                    ));
+                }
                 outcome.tool_results.push(
                     serde_json::json!({
                         "tool_name": call.tool_name,
@@ -1556,7 +1696,7 @@ impl AgentLoop {
             );
             self.reminder_hub.post(reminder);
         }
-        outcome
+        Ok(outcome)
     }
 
     async fn dispatch_tool(
@@ -1662,10 +1802,11 @@ impl AgentLoop {
         content: &str,
         is_error: bool,
         spillover_path: Option<String>,
-    ) {
+    ) -> StoreResult<()> {
         conversation
             .add_tool_result_with(tool_use_id, content, is_error, None, false, spillover_path)
-            .await;
+            .await
+            .map(|_| ())
     }
 
     async fn compact(
@@ -1673,7 +1814,7 @@ impl AgentLoop {
         ctx: &AgentContext,
         conversation: &mut NodeConversation,
         counters: &mut BTreeMap<String, i64>,
-    ) {
+    ) -> StoreResult<()> {
         // The LLM summary is the ONLY (non-destructive) compaction. Without
         // a summarizer (provider down / circuit breaker), leave the
         // conversation intact and let the next request surface the
@@ -1682,7 +1823,7 @@ impl AgentLoop {
             *counters
                 .entry("compaction_skipped_no_llm".into())
                 .or_insert(0) += 1;
-            return;
+            return Ok(());
         };
         let before = conversation.estimate_tokens();
         if let Some(block) = self
@@ -1708,11 +1849,11 @@ impl AgentLoop {
             *counters
                 .entry("compaction_skipped_no_llm".into())
                 .or_insert(0) += 1;
-            return;
+            return Ok(());
         };
         conversation
             .compact(&summary, 2, false, MAX_VERBATIM_CLIENT_MESSAGES)
-            .await;
+            .await?;
         let after = conversation.estimate_tokens();
         *counters.entry("compactions".into()).or_insert(0) += 1;
         self.emit(LoopEvent::ContextCompacted {
@@ -1731,9 +1872,10 @@ impl AgentLoop {
             .await
         {
             self.inject_reminder(conversation, ReminderPoint::PostCompact, &block)
-                .await;
+                .await?;
             *counters.entry("reminders".into()).or_insert(0) += 1;
         }
+        Ok(())
     }
 
     async fn inject_reminder(
@@ -1741,7 +1883,7 @@ impl AgentLoop {
         conversation: &mut NodeConversation,
         point: ReminderPoint,
         block: &str,
-    ) {
+    ) -> StoreResult<()> {
         self.emit(LoopEvent::ReminderInjected {
             point,
             body: block.to_string(),
@@ -1749,17 +1891,18 @@ impl AgentLoop {
         .await;
         conversation
             .add_user_message_with(block, false, false, None, true, false)
-            .await;
+            .await
+            .map(|_| ())
     }
 
     async fn inject_pending_reminder(
         &self,
         conversation: &mut NodeConversation,
         reminder: &Reminder,
-    ) {
+    ) -> StoreResult<()> {
         let block = wrap_reminder(std::slice::from_ref(&reminder.body));
         if block.is_empty() {
-            return;
+            return Ok(());
         }
         self.emit(LoopEvent::ReminderInjected {
             point: ReminderPoint::IdleTick,
@@ -1770,24 +1913,32 @@ impl AgentLoop {
             Placement::UserMessage => {
                 conversation
                     .add_user_message_with(&block, false, false, None, true, false)
-                    .await;
+                    .await?;
             }
             Placement::ToolResultTail => {
-                let messages = conversation.messages_mut();
-                if let Some(last) = messages
-                    .iter_mut()
-                    .rev()
-                    .find(|message| message.role == MessageRole::Tool)
-                {
-                    last.content.push_str("\n\n");
-                    last.content.push_str(&block);
-                } else {
+                let attached = {
+                    let messages = conversation.messages_mut();
+                    match messages
+                        .iter_mut()
+                        .rev()
+                        .find(|message| message.role == MessageRole::Tool)
+                    {
+                        Some(last) => {
+                            last.content.push_str("\n\n");
+                            last.content.push_str(&block);
+                            true
+                        }
+                        None => false,
+                    }
+                };
+                if !attached {
                     conversation
                         .add_user_message_with(&block, false, false, None, true, false)
-                        .await;
+                        .await?;
                 }
             }
         }
+        Ok(())
     }
 
     async fn emit(&self, event: LoopEvent) {

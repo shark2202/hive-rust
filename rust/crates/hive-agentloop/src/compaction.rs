@@ -340,7 +340,7 @@ mod tests {
     async fn oversized_user_message_keeps_head_and_tail() {
         let mut conv = crate::conversation::NodeConversation::with_system_prompt("");
         let body = format!("{}MID{}", "a".repeat(120_000), "z".repeat(120_000));
-        conv.add_user_message(body).await;
+        conv.add_user_message(body).await.unwrap();
         let clipped = truncate_oversized_user_messages(&mut conv);
         assert_eq!(clipped, 1);
         let content = &conv.messages()[0].content;
@@ -354,7 +354,8 @@ mod tests {
     async fn system_reminders_are_not_clipped() {
         let mut conv = crate::conversation::NodeConversation::with_system_prompt("");
         conv.add_user_message_with("x".repeat(200_000), false, false, None, true, false)
-            .await;
+            .await
+            .unwrap();
         assert_eq!(truncate_oversized_user_messages(&mut conv), 0);
     }
 

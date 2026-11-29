@@ -215,7 +215,7 @@ mod tests {
             Some(store.clone()),
             Some("run-1".into()),
         );
-        conversation.add_user_message("task").await;
+        conversation.add_user_message("task").await.unwrap();
 
         let mut accumulator = OutputAccumulator::new();
         accumulator.set("answer", json!("42")).await;
@@ -271,7 +271,7 @@ mod tests {
             Some(store.clone()),
             Some("run-a".into()),
         );
-        conversation.add_user_message("task").await;
+        conversation.add_user_message("task").await.unwrap();
 
         let mut ctx = AgentContext::new("w", crate::types::AgentSpec::new("w", "W", "d"));
         ctx.run_id = "run-b".into();
@@ -284,7 +284,7 @@ mod tests {
         let config = LoopConfig::default();
         let mut conversation =
             NodeConversation::new("sys", &config, None, Some(store.clone()), None);
-        conversation.add_user_message("task").await;
+        conversation.add_user_message("task").await.unwrap();
 
         let mut ctx = AgentContext::new("queen", crate::types::AgentSpec::new("queen", "Q", "d"));
         ctx.stream_id = "queen".into();
