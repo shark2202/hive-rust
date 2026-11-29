@@ -1,0 +1,27 @@
+[package]
+name = "hive-server-browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+axum.workspace = true
+async-trait.workspace = true
+hive-home = { path = "../hive-home" }
+hive-colony = { path = "../hive-colony" }
+hive-server = { path = "../hive-server" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# Same in-process router driver as hive-server/sessions: `tower` is already in
+# the lockfile as axum's own dependency (exact version, no new graph).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

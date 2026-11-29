@@ -110,7 +110,7 @@
 
 ```
 $ uv run --no-project python scripts/check-route-coverage.py
-operations: 197/226 covered
+operations: 226/226 covered
 ```
 
 已合并进 `hive serve` 的路由组：server core（health/startup/features/version）、

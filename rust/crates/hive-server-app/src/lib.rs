@@ -78,8 +78,22 @@ pub fn build_app_with_state(state: AppState) -> Router {
     let defaults = DefaultQueens::bundled().expect("bundled queen profiles are valid");
     let queens = hive_server_queens::router()
         .with_state(hive_server_queens::GroupState::new(home.clone()).with_defaults(defaults));
-    let config = hive_server_config::router().with_state(hive_server_config::GroupState::new(home));
-    apply_global_layers(base.merge(sessions).merge(queens).merge(config), state)
+    let config =
+        hive_server_config::router().with_state(hive_server_config::GroupState::new(home.clone()));
+    let global = hive_server_global::router().with_state(hive_server_global::GroupState::new());
+    let mut browser_state = hive_server_browser::GroupState::new(home);
+    // The composition owns the resolved dashboard path; pass the same one to
+    // the route group so `/` and the SPA fallback agree.
+    browser_state.frontend = state.frontend_dist.clone();
+    let browser = hive_server_browser::router().with_state(browser_state);
+    apply_global_layers(
+        base.merge(sessions)
+            .merge(queens)
+            .merge(config)
+            .merge(global)
+            .merge(browser),
+        state,
+    )
 }
 
 /// Run the server until SIGINT/SIGTERM (or the listener fails).

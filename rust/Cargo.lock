@@ -1082,7 +1082,9 @@ dependencies = [
  "hive-home",
  "hive-queen",
  "hive-server",
+ "hive-server-browser",
  "hive-server-config",
+ "hive-server-global",
  "hive-server-queens",
  "hive-server-sessions",
  "hive-types",
@@ -1090,6 +1092,23 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "hive-server-browser"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "hive-colony",
+ "hive-home",
+ "hive-server",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
  "tower",
 ]
@@ -1115,6 +1134,21 @@ dependencies = [
  "thiserror",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "hive-server-global"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "axum",
+ "hive-storage",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
+ "uuid",
 ]
 
 [[package]]

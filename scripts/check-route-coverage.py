@@ -26,18 +26,22 @@ def norm(path: str) -> str:
 
 def implemented() -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
-    route_re = re.compile(r'\.route\(\s*"([^"]+)"\s*,\s*([^)]*\))', re.S)
     for crate in CRATES:
         for path in crate.rglob("*.rs"):
             text = path.read_text(errors="replace")
-            for match in route_re.finditer(text):
-                route_path = norm(match.group(1))
-                chain = match.group(2)
-                queue = re.findall(r"\b([a-z]+)\s*\(", chain)
-                methods = [m for m in queue if m in METHODS]
-                # A chain like get(a).post(b) appears as get, a, post, b; filter.
-                for method in methods:
-                    found.add((method.upper(), route_path))
+            # Split on `.route(` so a chained method router
+            # (`get(a).post(b).delete(c)`) is scanned as one segment.
+            for segment in text.split(".route(")[1:]:
+                end = segment.find(".route(")
+                if end >= 0:
+                    segment = segment[:end]
+                path_match = re.search(r'"([^"]+)"', segment)
+                if not path_match:
+                    continue
+                route_path = norm(path_match.group(1))
+                for method in METHODS:
+                    if re.search(rf"\b{method}\s*\(", segment):
+                        found.add((method.upper(), route_path))
     return found
 
 

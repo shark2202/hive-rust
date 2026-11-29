@@ -21,6 +21,8 @@ hive-server-sessions = { path = "../hive-server-sessions" }
 hive-server-queens = { path = "../hive-server-queens" }
 hive-server-config = { path = "../hive-server-config" }
 hive-queen = { path = "../hive-queen" }
+hive-server-global = { path = "../hive-server-global" }
+hive-server-browser = { path = "../hive-server-browser" }
 
 [dev-dependencies]
 tempfile.workspace = true

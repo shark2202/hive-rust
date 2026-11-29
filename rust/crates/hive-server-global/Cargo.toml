@@ -1,0 +1,26 @@
+[package]
+name = "hive-server-global"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+hive-storage = { path = "../hive-storage" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# `tower` is not a workspace dependency; tests drive the router in-process with
+# `ServiceExt::oneshot` (R-023: exact version already in Cargo.lock as axum's
+# own tower dependency).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true
