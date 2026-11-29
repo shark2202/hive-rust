@@ -367,9 +367,14 @@ fn queen_id_re() -> &'static Regex {
 
 /// Whether an id is a valid on-disk queen id.
 ///
-/// Parity: `queen_profiles.py::_QUEEN_ID_RE`.
+/// Parity: `queen_profiles.py::_QUEEN_ID_RE` used with Python `re.match`.
+/// Python's `$` also matches just before a single trailing newline, so
+/// `"abc\n"` is valid upstream while Rust's `$` would reject it; strip exactly
+/// one trailing `\n` before matching to keep that behaviour. Two trailing
+/// newlines and `\r\n` remain invalid (Python `$` does not match before them).
 pub fn is_valid_queen_id(id: &str) -> bool {
-    queen_id_re().is_match(id)
+    let candidate = id.strip_suffix('\n').unwrap_or(id);
+    queen_id_re().is_match(candidate)
 }
 
 /// Whether a queen id is one of the shipped defaults.
@@ -589,6 +594,19 @@ default_preset_skills: []
         assert!(!is_valid_queen_id("-queen"));
         assert!(!is_valid_queen_id("queen/growth"));
         assert!(!is_valid_queen_id(""));
+    }
+
+    #[test]
+    fn queen_id_allows_one_trailing_newline_like_python_dollar() {
+        // Python `re.match(r"^[a-z0-9][a-z0-9_-]{0,62}$", value)`:
+        // `$` matches immediately before a single final newline.
+        assert!(is_valid_queen_id("queen_growth\n"));
+        assert!(is_valid_queen_id("a\n"));
+        assert!(!is_valid_queen_id("queen_growth\n\n"));
+        assert!(!is_valid_queen_id("queen_growth\r\n"));
+        assert!(!is_valid_queen_id("\nqueen_growth"));
+        assert!(!is_valid_queen_id("queen_growth\nx"));
+        assert!(!is_valid_queen_id("\n"));
     }
 
     #[test]

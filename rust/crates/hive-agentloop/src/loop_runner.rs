@@ -22,8 +22,7 @@ use hive_llm::{CompletionRequest, LlmProvider, StreamEvent, Tool, ToolResult};
 use serde_json::{Map, Value};
 
 use crate::compaction::{
-    MAX_VERBATIM_CLIENT_MESSAGES, deterministic_summary, microcompact,
-    truncate_oversized_user_messages,
+    MAX_VERBATIM_CLIENT_MESSAGES, microcompact, truncate_oversized_user_messages,
 };
 use crate::config::LoopConfig;
 use crate::conversation::{Message, MessageRole, NodeConversation};
@@ -564,6 +563,7 @@ impl AgentLoop {
         let mut final_result: Option<AgentResult> = None;
         let mut grace_start: Option<i64> = None;
         let mut loops = 0i64;
+        let mut consecutive_empty_turns = 0i64;
 
         while iteration < total_iterations {
             loops += 1;
@@ -636,6 +636,78 @@ impl AgentLoop {
                 break;
             }
 
+            // Real tool work resets the ghost-empty streak.
+            if !turn.tool_results.is_empty() {
+                consecutive_empty_turns = 0;
+            }
+
+            // Empty-response guard (agent_loop.py:2468-2568). An empty
+            // completion is never silently accepted: if required outputs are
+            // satisfied it completes; otherwise it nudges, and a persistent
+            // ghost stream fails instead of returning a fake success.
+            let truly_empty = turn
+                .final_text
+                .as_deref()
+                .map(str::is_empty)
+                .unwrap_or(true)
+                && turn.tool_results.is_empty();
+            let mut skip_judge = false;
+            if truly_empty {
+                let missing = accumulator.missing_keys(
+                    Some(&ctx.agent_spec.output_keys),
+                    Some(&ctx.agent_spec.nullable_output_keys),
+                );
+                let has_real_outputs = !ctx.agent_spec.output_keys.is_empty();
+                if missing.is_empty() && has_real_outputs {
+                    *counters.entry("empty_response_accept".into()).or_insert(0) += 1;
+                    let mut result = AgentResult::new(true);
+                    result.output = accumulator.to_dict();
+                    result.exit_reason = "completed".into();
+                    result.tokens_used = total_input + total_output;
+                    result.tool_calls_used = tool_calls_used;
+                    result.reliability_stats = counters.clone();
+                    final_result = Some(result);
+                    break;
+                }
+                consecutive_empty_turns += 1;
+                let threshold = self.config.stall_detection_threshold.max(1);
+                if !missing.is_empty() {
+                    if consecutive_empty_turns >= threshold {
+                        let error = format!(
+                            "Ghost empty stream: {consecutive_empty_turns} consecutive empty responses with missing outputs {}",
+                            python_string_list(&missing)
+                        );
+                        *counters.entry("ghost_stream".into()).or_insert(0) += 1;
+                        final_result =
+                            Some(self.fail(&mut counters, &error, "ghost_stream", started));
+                        break;
+                    }
+                    conversation
+                        .add_user_message(format!(
+                            "[System: Your response was empty. You have required outputs that are not yet set: {}. Review your task and call the appropriate tools to make progress.]",
+                            python_string_list(&missing)
+                        ))
+                        .await;
+                } else {
+                    if consecutive_empty_turns >= threshold {
+                        let error = format!(
+                            "Empty responses: {consecutive_empty_turns} consecutive empty responses"
+                        );
+                        *counters.entry("empty_responses".into()).or_insert(0) += 1;
+                        final_result =
+                            Some(self.fail(&mut counters, &error, "empty_responses", started));
+                        break;
+                    }
+                    conversation
+                        .add_user_message(
+                            "[System: Your response was empty. Review the conversation and respond to the user or take action with your tools.]",
+                        )
+                        .await;
+                }
+                *counters.entry("empty_response_nudges".into()).or_insert(0) += 1;
+                skip_judge = true;
+            }
+
             // Stall detection on text-only turns.
             if let Some(text) = &turn.final_text
                 && !text.is_empty()
@@ -664,7 +736,7 @@ impl AgentLoop {
 
             // Judge the turn.
             let judged = iteration % self.config.judge_every_n_turns.max(1) == 0;
-            if judged {
+            if !skip_judge && judged {
                 let verdict = judge_turn(
                     turn.mark_complete,
                     self.judge.as_deref(),
@@ -737,8 +809,10 @@ impl AgentLoop {
                 }
             }
 
-            // Persist the checkpoint cursor.
-            let _ = write_cursor(
+            // Persist the checkpoint cursor. A write failure is propagated:
+            // a swallowed error would leave resume state inconsistent with
+            // the real progress (R-021 / cursor_persistence parity).
+            if let Err(error) = write_cursor(
                 self.conversation_store.clone(),
                 ctx,
                 &accumulator,
@@ -749,7 +823,16 @@ impl AgentLoop {
                 self.cancelled(),
                 tool_calls_used,
             )
-            .await;
+            .await
+            {
+                final_result = Some(self.fail(
+                    &mut counters,
+                    &format!("Cursor persistence failed: {error}"),
+                    "persistence_error",
+                    started,
+                ));
+                break;
+            }
 
             iteration += 1;
 
@@ -818,7 +901,7 @@ impl AgentLoop {
                 return Ok((conversation, state.accumulator, state.start_iteration));
             }
             // No resumable conversation: clear stale parts (visible data loss).
-            let _ = store.delete_parts_before(i64::MAX, None).await;
+            store.delete_parts_before(i64::MAX, None).await?;
         }
         let conversation = NodeConversation::new(
             static_prompt.clone(),
@@ -869,6 +952,7 @@ impl AgentLoop {
         let mut judge_tool_results: Vec<Map<String, Value>> = Vec::new();
         let mut turn_input = 0i64;
         let mut turn_output = 0i64;
+        let mut compacted_this_turn = false;
 
         loop {
             // The judge only sees tool results from the FINAL inner LLM step;
@@ -877,8 +961,12 @@ impl AgentLoop {
             if self.cancelled() {
                 return Err(self.cancel_result(counters, Instant::now()));
             }
-            // Pre-send guard + proactive compaction.
-            if conversation.usage_ratio() >= 1.0 || conversation.needs_compaction() {
+            // Pre-send guard + proactive compaction (at most once per
+            // turn-loop, matching upstream's `_compacted_this_iter`).
+            if !compacted_this_turn
+                && (conversation.usage_ratio() >= 1.0 || conversation.needs_compaction())
+            {
+                compacted_this_turn = true;
                 self.compact(ctx, conversation, counters).await;
             }
 
@@ -984,12 +1072,20 @@ impl AgentLoop {
                             })
                             .await;
                         }
-                        let _ = conversation
+                        if let Err(error) = conversation
                             .checkpoint_partial_assistant(
                                 &accumulated_text,
                                 Some(tool_calls.iter().map(tool_call_dict).collect()),
                             )
-                            .await;
+                            .await
+                        {
+                            return Err(self.fail(
+                                counters,
+                                &format!("Partial checkpoint failed: {error}"),
+                                "persistence_error",
+                                Instant::now(),
+                            ));
+                        }
                     }
                     StreamEvent::TextEnd { .. } => {}
                     StreamEvent::ToolCall {
@@ -1002,12 +1098,20 @@ impl AgentLoop {
                             tool_name,
                             tool_input,
                         });
-                        let _ = conversation
+                        if let Err(error) = conversation
                             .checkpoint_partial_assistant(
                                 &accumulated_text,
                                 Some(tool_calls.iter().map(tool_call_dict).collect()),
                             )
-                            .await;
+                            .await
+                        {
+                            return Err(self.fail(
+                                counters,
+                                &format!("Partial checkpoint failed: {error}"),
+                                "persistence_error",
+                                Instant::now(),
+                            ));
+                        }
                     }
                     StreamEvent::ToolResult { .. } | StreamEvent::ReasoningStart => {}
                     StreamEvent::Finish {
@@ -1058,7 +1162,18 @@ impl AgentLoop {
                 *counters
                     .entry("recoverable_stream_errors".into())
                     .or_insert(0) += 1;
-                let _ = error;
+                // Python raises ConnectionError when a recoverable stream
+                // error left no assistant text and no tool calls, so the
+                // outer transient-error retry can back off. Never fall
+                // through to the judge here.
+                if accumulated_text.is_empty() && tool_calls.is_empty() {
+                    return Err(self.fail(
+                        counters,
+                        &format!("Stream failed with recoverable error: {error}"),
+                        "stream_error",
+                        Instant::now(),
+                    ));
+                }
             }
             turn_input += input_tokens;
             turn_output += output_tokens;
@@ -1185,9 +1300,11 @@ impl AgentLoop {
             .map(|tool| (tool.name.as_str(), tool))
             .collect();
         let mut executed_names: Vec<String> = Vec::new();
-        let mut deferred = false;
+        let mut limit_hit = false;
+        let mut lifetime_limit_hit = false;
+        let mut break_index = tool_calls.len();
 
-        for call in tool_calls {
+        for (index, call) in tool_calls.iter().enumerate() {
             if self.cancelled() {
                 outcome.cancelled = true;
                 return outcome;
@@ -1219,16 +1336,15 @@ impl AgentLoop {
 
             *tool_call_count += 1;
             if hard_limit > 0 && *tool_call_count > hard_limit {
-                deferred = true;
-                self.append_deferred(conversation, call, "per-turn tool-call budget exhausted")
-                    .await;
-                continue;
+                limit_hit = true;
+                break_index = index;
+                break;
             }
             if lifetime_budget > 0 && !in_grace && *tool_calls_used >= lifetime_budget {
-                deferred = true;
-                self.append_deferred(conversation, call, "lifetime tool-call budget exhausted")
-                    .await;
-                continue;
+                limit_hit = true;
+                lifetime_limit_hit = true;
+                break_index = index;
+                break;
             }
             *tool_calls_used += 1;
             *counters.entry("tool_calls".into()).or_insert(0) += 1;
@@ -1369,8 +1485,76 @@ impl AgentLoop {
                 self.reminder_hub.post(Reminder::new(body, "tool_budget"));
             }
         }
-        if deferred {
+        if limit_hit {
+            let skipped = &tool_calls[break_index..];
+            *counters.entry("tool_budget_deferred".into()).or_insert(0) += skipped.len() as i64;
             *counters.entry("tool_budget_stop".into()).or_insert(0) += 1;
+            let defer_msg = if lifetime_limit_hit {
+                "[Not executed — you reached your cumulative tool-call budget for this task. This is not an error and the call did not fail. You are out of work budget: next turn winds down — report_to_parent now (tracker_upsert / task_update also allowed) instead of re-issuing this call.]"
+            } else {
+                "[Not executed — the tool-call budget hard stop was reached before this call. This is not an error and the call did not fail; re-issue it on the next turn if still needed.]"
+            };
+            for call in skipped {
+                conversation
+                    .add_tool_result_with(&call.tool_use_id, defer_msg, false, None, false, None)
+                    .await;
+                outcome.tool_results.push(
+                    serde_json::json!({
+                        "tool_name": call.tool_name,
+                        "tool_input": Value::Object(call.tool_input.clone()),
+                        "content": defer_msg,
+                        "is_error": false,
+                    })
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+                );
+            }
+
+            // One consolidated advisory for the whole overflow, posted to the
+            // reminder hub and drained at the next iteration boundary.
+            let mut bodies = vec![if lifetime_limit_hit {
+                format!(
+                    "{} tool call(s) were deferred: you reached your cumulative tool-call budget of {} for this whole task (not a per-turn cap). Nothing failed — the deferred calls are listed above with a neutral result.\n\nYou are out of work budget. Next turn is a wind-down: dispatch is restricted to report_to_parent / tracker_upsert / task_update. Consolidate what you have and call report_to_parent now — do not start new work.",
+                    skipped.len(),
+                    lifetime_budget
+                )
+            } else {
+                format!(
+                    "{} tool call(s) were deferred: you hit the tool-call budget hard stop of {} calls for this turn-loop. Nothing failed — the deferred calls are listed above with a neutral result.\n\nHitting the hard stop is a strong signal to step back, not to plough on. Next turn: consolidate (batch related work, drop redundant calls), and if the current approach isn't converging, switch to a different approach or consult the user rather than re-issuing the same calls.",
+                    skipped.len(),
+                    hard_limit
+                )
+            }];
+            let extra = self
+                .reminder_hub
+                .collect(ReminderPoint::ToolBudgetCheckpoint, ctx, None, None, None)
+                .await;
+            bodies.extend(extra.into_iter().map(|reminder| reminder.body));
+            let mut reminder = Reminder::new(bodies.join("\n\n"), "tool_budget");
+            reminder
+                .meta
+                .insert("deferred".into(), Value::from(skipped.len() as i64));
+            reminder.meta.insert(
+                "cause".into(),
+                Value::String(
+                    if lifetime_limit_hit {
+                        "lifetime_budget"
+                    } else {
+                        "per_turn_hard_stop"
+                    }
+                    .into(),
+                ),
+            );
+            reminder.meta.insert(
+                "limit".into(),
+                Value::from(if lifetime_limit_hit {
+                    lifetime_budget
+                } else {
+                    hard_limit
+                }),
+            );
+            self.reminder_hub.post(reminder);
         }
         outcome
     }
@@ -1484,31 +1668,22 @@ impl AgentLoop {
             .await;
     }
 
-    async fn append_deferred(
-        &self,
-        conversation: &mut NodeConversation,
-        call: &ToolCallEvent,
-        reason: &str,
-    ) {
-        let content = format!("Tool call deferred: {reason}.");
-        self.emit(LoopEvent::ToolCallCompleted {
-            tool_use_id: call.tool_use_id.clone(),
-            tool_name: call.tool_name.clone(),
-            content: content.clone(),
-            is_error: true,
-        })
-        .await;
-        conversation
-            .add_tool_result_with(&call.tool_use_id, content, true, None, false, None)
-            .await;
-    }
-
     async fn compact(
         &self,
         ctx: &AgentContext,
         conversation: &mut NodeConversation,
         counters: &mut BTreeMap<String, i64>,
     ) {
+        // The LLM summary is the ONLY (non-destructive) compaction. Without
+        // a summarizer (provider down / circuit breaker), leave the
+        // conversation intact and let the next request surface the
+        // over-budget state — never crude-summarize and delete history.
+        let Some(compactor) = &self.compactor else {
+            *counters
+                .entry("compaction_skipped_no_llm".into())
+                .or_insert(0) += 1;
+            return;
+        };
         let before = conversation.estimate_tokens();
         if let Some(block) = self
             .reminder_hub
@@ -1522,19 +1697,19 @@ impl AgentLoop {
             conversation.conversation_chars_and_images().0 as usize,
             self.config.max_context_tokens,
         );
-        let summary = match &self.compactor {
-            Some(compactor) => {
-                compactor
-                    .summarize(
-                        &conversation.messages(),
-                        target,
-                        self.config.max_context_tokens,
-                    )
-                    .await
-            }
-            None => None,
-        }
-        .unwrap_or_else(|| deterministic_summary(&conversation.messages()));
+        let Some(summary) = compactor
+            .summarize(
+                &conversation.messages(),
+                target,
+                self.config.max_context_tokens,
+            )
+            .await
+        else {
+            *counters
+                .entry("compaction_skipped_no_llm".into())
+                .or_insert(0) += 1;
+            return;
+        };
         conversation
             .compact(&summary, 2, false, MAX_VERBATIM_CLIENT_MESSAGES)
             .await;
@@ -1545,6 +1720,11 @@ impl AgentLoop {
             after_tokens: after,
         })
         .await;
+        if conversation.needs_compaction() {
+            *counters
+                .entry("compaction_insufficient".into())
+                .or_insert(0) += 1;
+        }
         if let Some(block) = self
             .reminder_hub
             .fire(ReminderPoint::PostCompact, ctx, None, None)
@@ -1744,6 +1924,15 @@ fn python_repr_display(value: &Value) -> String {
         Value::String(text) => format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'")),
         other => python_display(other),
     }
+}
+
+/// Python list-of-strings `str()` shape (e.g. `['a', 'b']`).
+fn python_string_list(items: &[String]) -> String {
+    let rendered: Vec<String> = items
+        .iter()
+        .map(|item| format!("'{}'", item.replace('\\', "\\\\").replace('\'', "\\'")))
+        .collect();
+    format!("[{}]", rendered.join(", "))
 }
 
 fn stamp_local() -> String {

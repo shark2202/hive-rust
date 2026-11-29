@@ -210,53 +210,6 @@ pub fn strip_images_from_messages(messages: &[Message]) -> Vec<Message> {
         .collect()
 }
 
-/// Deterministic emergency summary (no LLM).
-///
-/// Used by the loop when no [`crate::loop_runner::Compactor`] is configured.
-/// Preserves the task framing, the tool history (so the model does not repeat
-/// calls) and the most recent user/assistant text.
-pub fn deterministic_summary(messages: &[Message]) -> String {
-    let history = crate::conversation::extract_tool_call_history(messages, 30);
-    let mut parts = vec![
-        "[Conversation compacted — deterministic summary]".to_string(),
-        format!("Earlier messages: {}", messages.len()),
-    ];
-
-    // Keep the first user message (the task frame) and the last few messages.
-    if let Some(first_user) = messages
-        .iter()
-        .find(|message| message.role == MessageRole::User)
-    {
-        let preview: String = first_user.content.chars().take(1_000).collect();
-        parts.push(format!("Initial request:\n{preview}"));
-    }
-
-    let start = messages.len().saturating_sub(8);
-    let mut recent = Vec::new();
-    for message in &messages[start..] {
-        let preview: String = message.content.chars().take(400).collect();
-        recent.push(format!("[{}] {preview}", message.role.as_str()));
-    }
-    if !recent.is_empty() {
-        parts.push(format!("Most recent messages:\n{}", recent.join("\n")));
-    }
-    if !history.is_empty() {
-        parts.push(history);
-    }
-    parts.join("\n\n")
-}
-
-/// Compact with the deterministic summary at the default keep-recent.
-pub async fn compact_deterministic(
-    conversation: &mut crate::conversation::NodeConversation,
-    keep_recent: usize,
-) {
-    let summary = deterministic_summary(&conversation.messages());
-    conversation
-        .compact(&summary, keep_recent, false, None)
-        .await;
-}
-
 /// Render the compaction summary prompt (parity helper).
 ///
 /// Parity: `compaction.py::build_llm_compaction_prompt` (message formatting
@@ -464,19 +417,6 @@ mod tests {
         let stripped = strip_images_from_messages(&[message]);
         assert_eq!(stripped[0].content, "text\n[image] [image]");
         assert!(stripped[0].image_content.is_none());
-    }
-
-    #[tokio::test]
-    async fn deterministic_summary_keeps_task_and_tool_history() {
-        let mut conv = crate::conversation::NodeConversation::with_system_prompt("");
-        conv.add_user_message("original task 汉").await;
-        for i in 0..10 {
-            conv.add_assistant_message(&format!("step {i}"), None).await;
-        }
-        let summary = deterministic_summary(&conv.messages());
-        assert!(summary.contains("original task 汉"));
-        assert!(summary.contains("Earlier messages: 11"));
-        assert!(summary.contains("Most recent messages"));
     }
 
     #[test]

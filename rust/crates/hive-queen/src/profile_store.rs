@@ -2,8 +2,9 @@
 //!
 //! Trace: RT-10. Parity: `framework/agents/queen/queen_profiles.py`
 //! (`DEFAULT_QUEENS`, `_load_default_queens`, `list_queens`,
-//! `load_queen_profile`, `_materialize_default_queen`, `create_queen_profile`,
-//! `removed_queen_ids`, `set_queen_removed`, `_current_title`).
+//! `load_queen_profile`, `update_queen_profile`,
+//! `_materialize_default_queen`, `create_queen_profile`, `removed_queen_ids`,
+//! `set_queen_removed`, `_current_title`).
 //! Reference: `go_hive/go-hive/internal/queen` (`profile_store.go`).
 //!
 //! R-016: every queen id reaching the filesystem is validated with
@@ -14,6 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use crate::QueenResult;
 use crate::error::QueenError;
@@ -276,6 +278,71 @@ pub fn load_queen_profile(
     let mut profile = QueenProfile::from_yaml_file(&path, ProfileKind::Persona)?;
     profile.title = current_title(queen_id, &profile.title, defaults);
     Ok(profile)
+}
+
+/// Merge partial updates into a queen profile and persist it atomically.
+///
+/// Parity: `queen_profiles.py::update_queen_profile`: a shallow merge at the
+/// top level, except that when both the existing and the new value for a key
+/// are objects their fields are merged one level (`data[key].update(value)`;
+/// nested objects inside that value are replaced, not recursively merged).
+/// A missing profile is materialized from the default first. Returns the full
+/// merged document (upstream returns the dict it wrote).
+///
+/// R-016: the profile is written through the atomic-file helper, so a
+/// concurrent reader never sees a torn `profile.yaml`.
+pub fn update_queen_profile(
+    home: &hive_home::Home,
+    defaults: &DefaultQueens,
+    queen_id: &str,
+    updates: &Map<String, Value>,
+) -> QueenResult<Value> {
+    if !is_valid_queen_id(queen_id) {
+        return Err(QueenError::invalid_profile(format!(
+            "invalid queen_id {queen_id:?}"
+        )));
+    }
+    let mut path = profile_path(home, queen_id);
+    if !path.exists() {
+        match materialize_default_queen(home, defaults, queen_id)? {
+            Some(materialized) => path = materialized,
+            None => {
+                return Err(QueenError::not_found(format!(
+                    "Queen profile not found: {queen_id}"
+                )));
+            }
+        }
+    }
+
+    let text = fs::read_to_string(&path)?;
+    let yaml: serde_yaml::Value = serde_yaml::from_str(&text)?;
+    let value = serde_json::to_value(&yaml)?;
+    let mut data = match value {
+        Value::Object(map) => map,
+        _ => {
+            return Err(QueenError::message(
+                "queen profile is not a mapping; cannot update",
+            ));
+        }
+    };
+
+    for (key, update) in updates {
+        if let Value::Object(update_map) = update
+            && let Some(Value::Object(existing_map)) = data.get_mut(key)
+        {
+            // Python's `data[key].update(value)`: one level, keys overwritten.
+            for (inner_key, inner_value) in update_map {
+                existing_map.insert(inner_key.clone(), inner_value.clone());
+            }
+            continue;
+        }
+        data.insert(key.clone(), update.clone());
+    }
+
+    let merged = Value::Object(data);
+    let text = serde_yaml::to_string(&merged)?;
+    hive_foundation::atomicfs::write_file(&path, text.as_bytes(), None)?;
+    Ok(merged)
 }
 
 /// The queen catalog: defaults union on-disk profiles, less removed ids.
@@ -592,5 +659,115 @@ mod tests {
         let defaults = defaults_with_one();
         let entries = list_queens(&home, &defaults).unwrap();
         assert_eq!(entries[0].portrait.as_ref().unwrap()["cut"], json!("cut"));
+    }
+
+    #[test]
+    fn update_merges_shallow_and_deep_merges_objects() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = home(&dir);
+        let defaults = defaults_with_one();
+        // Materialize the default first, like the runtime does at boot.
+        load_queen_profile(&home, &defaults, "queen_growth").unwrap();
+
+        let updates = json!({
+            "title": "Head of Platform",
+            "world_lore": {"lexicon": "new lexicon"},
+            "portrait": {"cut": "long"}
+        });
+        let merged = update_queen_profile(
+            &home,
+            &defaults,
+            "queen_growth",
+            updates.as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(merged["title"], "Head of Platform");
+        // Object values merge one level: siblings survive.
+        assert_eq!(merged["world_lore"]["habitat"], "h");
+        assert_eq!(merged["world_lore"]["lexicon"], "new lexicon");
+        assert_eq!(merged["portrait"]["face"], "face");
+        assert_eq!(merged["portrait"]["cut"], "long");
+
+        // Persisted through YAML and readable by the normal loader.
+        let profile = load_queen_profile(&home, &defaults, "queen_growth").unwrap();
+        assert_eq!(profile.title, "Head of Platform");
+        assert_eq!(
+            profile.world_lore.as_ref().unwrap().habitat.as_deref(),
+            Some("h")
+        );
+        assert_eq!(
+            profile.portrait.as_ref().unwrap().cut.as_deref(),
+            Some("long")
+        );
+    }
+
+    #[test]
+    fn update_replaces_when_types_differ_and_adds_new_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = home(&dir);
+        let defaults = defaults_with_one();
+        load_queen_profile(&home, &defaults, "queen_growth").unwrap();
+
+        // Existing skills is a string; an object update replaces it rather
+        // than merging (Python's isinstance(new, dict) and isinstance(old, dict)).
+        let updates = json!({
+            "skills": {"nested": "value"},
+            "world_lore": "flat replacement",
+            "brand_new": 7
+        });
+        let merged = update_queen_profile(
+            &home,
+            &defaults,
+            "queen_growth",
+            updates.as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(merged["skills"]["nested"], "value");
+        assert_eq!(merged["world_lore"], "flat replacement");
+        assert_eq!(merged["brand_new"], 7);
+
+        // Raw YAML on disk carries the same values.
+        let raw: serde_yaml::Value =
+            serde_yaml::from_str(&fs::read_to_string(profile_path(&home, "queen_growth")).unwrap())
+                .unwrap();
+        let json = serde_json::to_value(raw).unwrap();
+        assert_eq!(json["brand_new"], 7);
+    }
+
+    #[test]
+    fn update_materializes_default_when_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = home(&dir);
+        let defaults = defaults_with_one();
+        let updates = json!({"title": "Fresh title"});
+        let merged = update_queen_profile(
+            &home,
+            &defaults,
+            "queen_growth",
+            updates.as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(merged["name"], "Alice");
+        assert_eq!(merged["title"], "Fresh title");
+        assert!(profile_path(&home, "queen_growth").exists());
+    }
+
+    #[test]
+    fn update_rejects_unknown_traversal_and_non_mapping() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = home(&dir);
+        let defaults = defaults_with_one();
+        let empty = Map::new();
+        let error =
+            update_queen_profile(&home, &DefaultQueens::empty(), "queen_nope", &empty).unwrap_err();
+        assert!(matches!(error, QueenError::NotFound(_)));
+        let error = update_queen_profile(&home, &defaults, "../etc", &empty).unwrap_err();
+        assert!(error.to_string().contains("invalid queen_id"));
+
+        let path = profile_path(&home, "queen_growth");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "- not\n- a mapping\n").unwrap();
+        let error = update_queen_profile(&home, &defaults, "queen_growth", &empty).unwrap_err();
+        assert!(error.to_string().contains("not a mapping"));
     }
 }

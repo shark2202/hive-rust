@@ -1097,12 +1097,12 @@ impl NodeConversation {
         &mut self,
         accumulated_text: &str,
         tool_calls: Option<Vec<Map<String, Value>>>,
-    ) {
+    ) -> StoreResult<()> {
         let Some(store) = self.store.clone() else {
-            return;
+            return Ok(());
         };
         if !self.meta_persisted {
-            self.persist_meta().await;
+            self.persist_meta().await?;
         }
         let mut payload = Map::new();
         payload.insert("seq".into(), Value::from(self.next_seq));
@@ -1132,9 +1132,9 @@ impl NodeConversation {
                 Value::Array(tool_calls.into_iter().map(Value::Object).collect()),
             );
         }
-        let _ = store
+        store
             .write_partial(self.next_seq, Value::Object(payload))
-            .await;
+            .await
     }
 
     /// Replace old messages with `summary`, keeping the most recent ones.
@@ -1333,7 +1333,7 @@ impl NodeConversation {
             return;
         };
         if !self.meta_persisted {
-            self.persist_meta().await;
+            let _ = self.persist_meta().await;
         }
         let _ = store
             .write_part(message.seq, message.to_storage_dict())
@@ -1342,9 +1342,9 @@ impl NodeConversation {
         let _ = store.clear_partial(message.seq).await;
     }
 
-    async fn persist_meta(&mut self) {
+    async fn persist_meta(&mut self) -> StoreResult<()> {
         let Some(store) = self.store.clone() else {
-            return;
+            return Ok(());
         };
         let mut meta = Map::new();
         meta.insert(
@@ -1384,8 +1384,9 @@ impl NodeConversation {
                 .map(|keys| Value::Array(keys.iter().cloned().map(Value::String).collect()))
                 .unwrap_or(Value::Null),
         );
-        let _ = store.write_meta(meta).await;
+        store.write_meta(meta).await?;
         self.meta_persisted = true;
+        Ok(())
     }
 
     async fn write_next_seq(&self) {
@@ -2098,7 +2099,9 @@ mod tests {
         );
         conv.add_user_message("hello").await;
         conv.add_assistant_message("hi", None).await;
-        conv.checkpoint_partial_assistant("partial!", None).await;
+        conv.checkpoint_partial_assistant("partial!", None)
+            .await
+            .unwrap();
         assert_eq!(store.partial_count(), 1);
 
         let restored = NodeConversation::restore(store.clone(), None, Some("run-a"))

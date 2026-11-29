@@ -18,7 +18,8 @@
 //!   allow-list; it never calls Python `eval` or a general interpreter
 //!   (ADR-006, R-019).
 //! * Expression length, nesting depth and evaluation steps are bounded so an
-//!   untrusted edge condition cannot exhaust the process (R-013/R-030).
+//!   untrusted edge condition cannot exhaust the process (R-013/R-030); the
+//!   deliberate numeric/resource limits are accepted in ADR-015.
 //! * Logging performed by upstream validators is not part of the observable
 //!   boundary (ADR-003) and is omitted.
 

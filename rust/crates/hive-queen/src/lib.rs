@@ -37,6 +37,7 @@ pub mod identity_prompt;
 pub mod lifecycle;
 pub mod memory;
 pub mod phase;
+mod phase_prompts_data;
 pub mod phase_state;
 pub mod profile;
 pub mod profile_store;
@@ -81,7 +82,7 @@ pub use profile::{
 pub use profile_store::{
     CATALOG_FILE, DefaultQueens, QueenCatalog, QueenCatalogEntry, create_queen_profile,
     current_title, list_queens, load_queen_profile, materialize_default_queen, profile_path,
-    queens_dir, removed_queen_ids, set_queen_removed,
+    queens_dir, removed_queen_ids, set_queen_removed, update_queen_profile,
 };
 
 pub use reflection::{QueenReflection, long_reflect_system_prompt, short_reflect_system_prompt};

@@ -5,7 +5,7 @@
 //! [`super::parser`]; there is no host-language `eval`, no import mechanism and
 //! no attribute access outside the allow-list (ADR-006, R-019).
 //!
-//! `Parity-exempt` hardening beyond upstream (recorded in the crate docs):
+//! `Parity-exempt` hardening beyond upstream, accepted in **ADR-015**:
 //! expression length, nesting depth and evaluation steps are bounded, integer
 //! results outside `i64` are reported as `ValueError` instead of arbitrary
 //! precision integers, and sequence repetition/shift counts are capped.
@@ -1029,12 +1029,14 @@ fn builtin_sum(arguments: &[Value]) -> Result<Value, EvalError> {
     }
     let items = iterable_values(&arguments[0])?;
     let mut total = arguments.get(1).cloned().unwrap_or(Value::Int(0));
+    // CPython rejects a string *start* up front; string items fail naturally in
+    // `add_values` with the same `unsupported operand` message.
+    if matches!(total, Value::Str(_)) {
+        return Err(EvalError::TypeError(
+            "sum() can't sum strings [use ''.join(seq) instead]".to_owned(),
+        ));
+    }
     for item in &items {
-        if matches!(item, Value::Str(_)) {
-            return Err(EvalError::TypeError(
-                "sum() can't sum strings [use ''.join(seq) instead]".to_owned(),
-            ));
-        }
         total = add_values(&total, item)?;
     }
     Ok(total)

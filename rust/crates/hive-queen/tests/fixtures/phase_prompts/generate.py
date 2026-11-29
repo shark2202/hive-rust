@@ -1,0 +1,163 @@
+"""Generate byte-exact phase-prompt fixtures and the Rust data module.
+
+Run from anywhere:
+    uv run python rust/crates/hive-queen/tests/fixtures/phase_prompts/generate.py
+
+The upstream module only imports `framework.config.CRM_IN_THIS_BUILD` and
+`framework.orchestrator.NodeSpec`; both are stubbed so the reference snapshot
+does not need its full dependency tree. Two outputs are produced:
+
+* `independent_hv*_crm*.txt` / `colony_hv*_crm*.txt` — the four
+  `(has_vision, crm)` compositions performed by `queen_orchestrator.create_queen`,
+  compared byte-for-byte by `tests/phase_prompts_golden.rs`.
+* `src/phase_prompts_data.rs` — the individual prompt fragments as Rust
+  string constants, so the crate's composition logic can reproduce the
+  upstream bytes without hand-copying whitespace.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+import types
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CRATE = HERE.parents[2]
+NODES = HERE.parents[5] / "reference/framework/agents/queen/nodes/__init__.py"
+
+
+class NodeSpec:
+    def __init__(self, **kwargs):
+        self.__dict__.update(kwargs)
+
+
+def load_nodes(crm: bool):
+    framework = types.ModuleType("framework")
+    framework.__path__ = []
+    config = types.ModuleType("framework.config")
+    config.CRM_IN_THIS_BUILD = crm
+    orchestrator = types.ModuleType("framework.orchestrator")
+    orchestrator.NodeSpec = NodeSpec
+    agents = types.ModuleType("framework.agents")
+    agents.__path__ = []
+    queen = types.ModuleType("framework.agents.queen")
+    queen.__path__ = []
+    nodes = types.ModuleType("framework.agents.queen.nodes")
+    nodes.__path__ = []
+    sys.modules.update(
+        {
+            "framework": framework,
+            "framework.config": config,
+            "framework.orchestrator": orchestrator,
+            "framework.agents": agents,
+            "framework.agents.queen": queen,
+            "framework.agents.queen.nodes": nodes,
+        }
+    )
+    spec = importlib.util.spec_from_file_location("framework.agents.queen.nodes", NODES)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["framework.agents.queen.nodes"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def rust_literal(text: str) -> str:
+    out = ['"']
+    for ch in text:
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def compose(module, has_vision: bool):
+    independent = module.finalize_queen_prompt(
+        module._queen_character_core
+        + module._queen_role_independent
+        + module._queen_tools_independent
+        + module._queen_behavior_always
+        + module._queen_behavior_independent,
+        has_vision,
+    )
+    colony = module.finalize_queen_prompt(
+        module._queen_character_core
+        + module._queen_role_colony
+        + module._queen_tools_colony
+        + module._queen_behavior_colony
+        + module._queen_behavior_always,
+        has_vision,
+    )
+    return independent, colony
+
+
+def main() -> None:
+    plain = load_nodes(False)
+    crm = load_nodes(True)
+
+    base_behavior = plain._queen_behavior_always
+    for tail in (
+        plain._queen_memory_instructions,
+        plain._queen_communication,
+        plain._queen_behavior_always_rest,
+    ):
+        assert base_behavior.endswith(tail), "behavior-always tail mismatch"
+        base_behavior = base_behavior[: -len(tail)]
+
+    fragments = [
+        ("QUEEN_CHARACTER_CORE", plain._queen_character_core),
+        ("QUEEN_ROLE_INDEPENDENT", plain._queen_role_independent),
+        ("QUEEN_ROLE_COLONY", plain._queen_role_colony),
+        ("QUEEN_ROLE_COLONY_CRM", crm._queen_role_colony_crm),
+        ("QUEEN_TOOLS_INDEPENDENT", plain._queen_tools_independent),
+        ("QUEEN_TOOLS_COLONY", plain._queen_tools_colony),
+        ("QUEEN_BEHAVIOR_INDEPENDENT", plain._queen_behavior_independent),
+        ("QUEEN_DELEGATION_INTRO", plain._queen_delegation_intro),
+        ("QUEEN_DELEGATION_CRM", crm._queen_delegation_crm),
+        ("QUEEN_DELEGATION_STEPS", plain._queen_delegation_steps),
+        ("QUEEN_PROMOTE_STEP_CRM", crm._queen_promote_step_crm),
+        ("QUEEN_COLONY_RULES", plain._queen_colony_rules),
+        ("QUEEN_BEHAVIOR_ALWAYS_BASE", base_behavior),
+        ("QUEEN_PLAN_CRM", crm._queen_plan_crm),
+        ("QUEEN_BEHAVIOR_ALWAYS_REST", plain._queen_behavior_always_rest),
+        ("QUEEN_COMMUNICATION", plain._queen_communication),
+        ("QUEEN_MEMORY_INSTRUCTIONS", plain._queen_memory_instructions),
+    ]
+
+    lines = [
+        "//! Prompt fragments, generated byte-for-byte from the upstream module.",
+        "//!",
+        "//! Trace: RT-10. Generated by `tests/fixtures/phase_prompts/generate.py`",
+        "//! from `reference/framework/agents/queen/nodes/__init__.py` at the pinned",
+        "//! upstream commit. Do not edit by hand: re-run the generator.",
+        "",
+    ]
+    for name, text in fragments:
+        lines.append(f"pub(crate) const {name}: &str = {rust_literal(text)};")
+        lines.append("")
+    (CRATE / "src/phase_prompts_data.rs").write_text("\n".join(lines), encoding="utf-8")
+
+    for crm_flag, module in ((False, plain), (True, crm)):
+        for has_vision in (False, True):
+            independent, colony = compose(module, has_vision)
+            suffix = f"hv{int(has_vision)}_crm{int(crm_flag)}.txt"
+            (HERE / f"independent_{suffix}").write_bytes(independent.encode("utf-8"))
+            (HERE / f"colony_{suffix}").write_bytes(colony.encode("utf-8"))
+            print(
+                f"{suffix}: independent={len(independent.encode('utf-8'))}B "
+                f"colony={len(colony.encode('utf-8'))}B"
+            )
+
+
+if __name__ == "__main__":
+    main()

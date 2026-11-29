@@ -89,6 +89,9 @@ fn sorted_strings(value: &Value) -> Vec<String> {
 #[test]
 fn literals() {
     assert_py_eq("42", &evaluate("42", &no_context()), &int(42));
+    assert_py_eq("1_000", &evaluate("1_000", &no_context()), &int(1000));
+    assert_py_eq("5.", &evaluate("5.", &no_context()), &Value::Float(5.0));
+    assert_py_eq(".5", &evaluate(".5", &no_context()), &Value::Float(0.5));
     assert_py_eq("-1", &evaluate("-1", &no_context()), &int(-1));
     assert_py_eq(
         "3.14",

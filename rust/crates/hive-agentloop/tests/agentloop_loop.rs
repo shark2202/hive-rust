@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use hive_agentloop::{
     AgentContext, AgentLoop, AgentResult, AgentSpec, ConversationStore, LoopConfig, LoopEmitter,
-    LoopEvent, MemoryConversationStore, Reminder, ReminderContext, ReminderHub, ReminderPoint,
-    ReminderSource, ReportSink, ToolExecutor, plain_spec,
+    LoopEvent, MemoryConversationStore, NodeConversation, Reminder, ReminderContext, ReminderHub,
+    ReminderPoint, ReminderSource, ReportSink, StoreError, StoreResult, ToolExecutor, plain_spec,
 };
 use hive_llm::{CompletionRequest, LlmError, LlmProvider, LlmResponse, StreamEvent, ToolResult};
 use serde_json::{Map, Value, json};
@@ -256,6 +256,71 @@ fn worker_ctx(provider: Arc<dyn LlmProvider>, input: &[(&str, Value)]) -> AgentC
     ctx.llm = Some(provider);
     ctx.set_input_data(input.iter().map(|(key, value)| (*key, value.clone())));
     ctx
+}
+
+/// Store wrapper that can inject failures for specific operations.
+struct FlakyStore {
+    inner: MemoryConversationStore,
+    fail_cursor: bool,
+    fail_partial: bool,
+    fail_delete: bool,
+}
+
+impl FlakyStore {
+    fn new(fail_cursor: bool, fail_partial: bool, fail_delete: bool) -> Arc<Self> {
+        Arc::new(Self {
+            inner: MemoryConversationStore::new(),
+            fail_cursor,
+            fail_partial,
+            fail_delete,
+        })
+    }
+}
+
+#[async_trait]
+impl ConversationStore for FlakyStore {
+    async fn write_part(&self, seq: i64, data: Value) -> StoreResult<()> {
+        self.inner.write_part(seq, data).await
+    }
+    async fn read_parts(&self) -> StoreResult<Vec<Value>> {
+        self.inner.read_parts().await
+    }
+    async fn write_meta(&self, data: Map<String, Value>) -> StoreResult<()> {
+        self.inner.write_meta(data).await
+    }
+    async fn read_meta(&self) -> StoreResult<Option<Map<String, Value>>> {
+        self.inner.read_meta().await
+    }
+    async fn write_cursor(&self, data: Map<String, Value>) -> StoreResult<()> {
+        if self.fail_cursor {
+            return Err(StoreError::Message("cursor write failed".into()));
+        }
+        self.inner.write_cursor(data).await
+    }
+    async fn read_cursor(&self) -> StoreResult<Option<Map<String, Value>>> {
+        self.inner.read_cursor().await
+    }
+    async fn delete_parts_before(&self, seq: i64, run_id: Option<&str>) -> StoreResult<()> {
+        if self.fail_delete {
+            return Err(StoreError::Message("stale delete failed".into()));
+        }
+        self.inner.delete_parts_before(seq, run_id).await
+    }
+    async fn write_partial(&self, seq: i64, data: Value) -> StoreResult<()> {
+        if self.fail_partial {
+            return Err(StoreError::Message("partial write failed".into()));
+        }
+        self.inner.write_partial(seq, data).await
+    }
+    async fn read_partial(&self, seq: i64) -> StoreResult<Option<Value>> {
+        self.inner.read_partial(seq).await
+    }
+    async fn read_all_partials(&self) -> StoreResult<Vec<Value>> {
+        self.inner.read_all_partials().await
+    }
+    async fn clear_partial(&self, seq: i64) -> StoreResult<()> {
+        self.inner.clear_partial(seq).await
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -501,9 +566,10 @@ async fn tool_executor_errors_become_recoverable_tool_results() {
     assert!(tool["content"].as_str().unwrap().contains("disk offline"));
 }
 
-// Parity: conversation.py::needs_compaction + compaction pipeline
+// Parity: compaction.py:481-500 — without an LLM summary the conversation is
+// left intact (never replaced by a destructive deterministic summary).
 #[tokio::test]
-async fn compaction_fires_at_threshold_and_emits_event() {
+async fn compaction_without_compactor_leaves_conversation_intact() {
     let provider = ScriptedProvider::new(vec![text_turn("compacted ok")]);
     let emitter = RecordingEmitter::new();
     let config = LoopConfig {
@@ -519,7 +585,7 @@ async fn compaction_fires_at_threshold_and_emits_event() {
     let result = loop_.execute(&ctx).await;
     assert!(result.success, "error={:?}", result.error);
     assert!(
-        emitter
+        !emitter
             .events()
             .iter()
             .any(|event| matches!(event, LoopEvent::ContextCompacted { .. }))
@@ -527,12 +593,14 @@ async fn compaction_fires_at_threshold_and_emits_event() {
     let messages = result.conversation.unwrap();
     let messages = messages.as_array().unwrap();
     assert_eq!(messages.len(), 2);
+    // The full (oversized) user message is preserved, not summarized away.
     assert!(
         messages[0]["content"]
             .as_str()
             .unwrap()
-            .contains("[Conversation compacted — deterministic summary]")
+            .ends_with(&"x".repeat(600))
     );
+    assert_eq!(messages[1]["content"], json!("compacted ok"));
 }
 
 // Parity: reminders.py::ReminderHub bind/fire/dedup
@@ -724,7 +792,10 @@ async fn per_turn_tool_budget_defers_remaining_calls() {
         tool_call_hard_multiple: 1,
         ..LoopConfig::default()
     };
-    let loop_ = AgentLoop::new(config).with_tool_executor(executor.clone());
+    let hub = Arc::new(ReminderHub::new());
+    let loop_ = AgentLoop::new(config)
+        .with_tool_executor(executor.clone())
+        .with_reminder_hub(hub.clone());
     let result = loop_
         .execute(&worker_ctx(provider, &[("task", json!("x"))]))
         .await;
@@ -740,11 +811,33 @@ async fn per_turn_tool_budget_defers_remaining_calls() {
         .filter(|message| message["role"] == json!("tool"))
         .collect();
     assert_eq!(tools.len(), 2);
-    assert!(
-        tools[1]["content"]
+    // Deferral is a neutral advisory (is_error=false), matching upstream.
+    // `to_storage_dict` omits the default-false flag, so assert it is not true.
+    assert_ne!(tools[1]["is_error"], json!(true));
+    assert_eq!(
+        tools[1]["content"],
+        json!(
+            "[Not executed — the tool-call budget hard stop was reached before this call. This is not an error and the call did not fail; re-issue it on the next turn if still needed.]"
+        )
+    );
+    // One consolidated advisory for the whole overflow: it is either still
+    // queued on the hub for the next iteration boundary or already drained
+    // into the conversation as a system reminder. Either shape is upstream
+    // parity; what matters is one merged body, not N per-call errors.
+    let advisory =
+        "1 tool call(s) were deferred: you hit the tool-call budget hard stop of 1 calls";
+    let pending = hub.take_pending();
+    let pending_hit = pending
+        .iter()
+        .any(|reminder| reminder.body.contains(advisory));
+    let conversation_hit = messages.as_array().unwrap().iter().any(|message| {
+        message["content"]
             .as_str()
-            .unwrap()
-            .contains("Tool call deferred: per-turn tool-call budget exhausted")
+            .is_some_and(|content| content.contains(advisory))
+    });
+    assert!(
+        pending_hit || conversation_hit,
+        "consolidated advisory missing; pending={pending:?}"
     );
 }
 
@@ -861,7 +954,174 @@ async fn max_iterations_returns_a_typed_failure() {
     assert!(result.error.unwrap().contains("Max iterations (2)"));
 }
 
-// Sanity: AgentResult summary still works from a loop result.
+// Parity: agent_loop.py:4665-4672 — a recoverable stream error with no
+// content is a ConnectionError, never a successful completion.
+#[tokio::test]
+async fn recoverable_stream_error_without_content_fails() {
+    let provider = ScriptedProvider::new(vec![vec![StreamEvent::Error {
+        error: "rate limited".into(),
+        recoverable: true,
+        error_type: Some("rate_limit".into()),
+        upstream_status: Some(429),
+    }]]);
+    let result = AgentLoop::new(LoopConfig::default())
+        .execute(&worker_ctx(provider.clone(), &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "stream_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Stream failed with recoverable error: rate limited")
+    );
+    assert_eq!(provider.request_count(), 1);
+}
+
+// Parity: agent_loop.py:2497-2532 — ghost empty stream with missing outputs
+// nudges, then fails; it never completes successfully.
+#[tokio::test]
+async fn empty_finish_with_missing_outputs_fails_after_threshold() {
+    let provider = ScriptedProvider::new(vec![vec![finish(10, 0)], vec![finish(10, 0)]]);
+    let mut spec = plain_spec("worker");
+    spec.output_keys = vec!["answer".into()];
+    let mut ctx = AgentContext::new("worker", spec);
+    ctx.llm = Some(provider.clone());
+    ctx.set_input_data([("task", json!("x"))]);
+    let config = LoopConfig {
+        stall_detection_threshold: 2,
+        ..LoopConfig::default()
+    };
+    let result = AgentLoop::new(config).execute(&ctx).await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "ghost_stream");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Ghost empty stream: 2 consecutive empty responses with missing outputs ['answer']")
+    );
+    assert_eq!(provider.request_count(), 2);
+    let messages = result.conversation.unwrap();
+    assert!(messages.as_array().unwrap().iter().any(|message| {
+        message["content"]
+            .as_str()
+            .is_some_and(|content| content.contains("[System: Your response was empty."))
+    }));
+}
+
+// Parity: agent_loop.py:2542-2568 — forever-alive node (no output_keys)
+// nudges, then surfaces a typed failure instead of success.
+#[tokio::test]
+async fn empty_finish_without_output_keys_fails_after_threshold() {
+    let provider = ScriptedProvider::new(vec![vec![finish(5, 0)], vec![finish(5, 0)]]);
+    let config = LoopConfig {
+        stall_detection_threshold: 2,
+        ..LoopConfig::default()
+    };
+    let result = AgentLoop::new(config)
+        .execute(&worker_ctx(provider.clone(), &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "empty_responses");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Empty responses: 2 consecutive empty responses")
+    );
+    assert_eq!(provider.request_count(), 2);
+}
+
+// Parity: agent_loop.py:2473-2496 — an empty response is accepted only when
+// the node has output_keys and every required output is already set.
+#[tokio::test]
+async fn empty_finish_with_satisfied_outputs_completes() {
+    let store: Arc<dyn ConversationStore> = Arc::new(MemoryConversationStore::new());
+    let config = LoopConfig::default();
+    let mut conversation = NodeConversation::new(
+        "",
+        &config,
+        Some(vec!["answer".into()]),
+        Some(store.clone()),
+        None,
+    );
+    conversation.add_user_message("perform the task").await;
+    let mut cursor = store.read_cursor().await.unwrap().unwrap_or_default();
+    cursor.insert("outputs".into(), json!({"answer": "42"}));
+    store.write_cursor(cursor).await.unwrap();
+
+    let provider = ScriptedProvider::new(vec![vec![finish(5, 0)]]);
+    let mut spec = plain_spec("worker");
+    spec.output_keys = vec!["answer".into()];
+    let mut ctx = AgentContext::new("worker", spec);
+    ctx.llm = Some(provider);
+    let result = AgentLoop::new(config).with_store(store).execute(&ctx).await;
+    assert!(result.success, "error={:?}", result.error);
+    assert_eq!(result.exit_reason, "completed");
+    assert_eq!(result.output.get("answer"), Some(&json!("42")));
+}
+
+struct AlwaysRetryJudge;
+
+#[async_trait]
+impl hive_agentloop::JudgeProtocol for AlwaysRetryJudge {
+    async fn evaluate(&self, _context: Map<String, Value>) -> hive_agentloop::JudgeVerdict {
+        hive_agentloop::JudgeVerdict::retry(Some(String::new()))
+    }
+}
+
+// Parity: cursor_persistence.py:183 — cursor write failures propagate.
+#[tokio::test]
+async fn cursor_write_failure_propagates() {
+    let store = FlakyStore::new(true, false, false);
+    let provider = ScriptedProvider::new(vec![text_turn("hello")]);
+    let loop_ = AgentLoop::new(LoopConfig::default())
+        .with_store(store)
+        .with_judge(Arc::new(AlwaysRetryJudge));
+    let result = loop_
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "persistence_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Cursor persistence failed: cursor write failed")
+    );
+}
+
+// Parity: conversation.py::checkpoint_partial_assistant — persistence errors
+// are no longer swallowed by the loop.
+#[tokio::test]
+async fn partial_checkpoint_failure_propagates() {
+    let store = FlakyStore::new(false, true, false);
+    let provider = ScriptedProvider::new(vec![text_turn("hello")]);
+    let loop_ = AgentLoop::new(LoopConfig::default()).with_store(store);
+    let result = loop_
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "persistence_error");
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Partial checkpoint failed: partial write failed")
+    );
+}
+
+// Parity: agent_loop.py::execute restore path — clearing stale parts must not
+// hide a store failure.
+#[tokio::test]
+async fn stale_parts_clear_failure_propagates() {
+    let store = FlakyStore::new(false, false, true);
+    let provider = ScriptedProvider::new(vec![text_turn("never")]);
+    let result = AgentLoop::new(LoopConfig::default())
+        .with_store(store)
+        .execute(&worker_ctx(provider, &[("task", json!("x"))]))
+        .await;
+    assert!(!result.success);
+    assert_eq!(result.exit_reason, "restore_failure");
+    assert!(
+        result
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("stale delete failed")
+    );
+}
 #[tokio::test]
 async fn loop_result_summary_is_rendered() {
     let provider = ScriptedProvider::new(vec![text_turn("done")]);
@@ -872,9 +1132,9 @@ async fn loop_result_summary_is_rendered() {
     let _: AgentSpec = plain_spec("worker");
 }
 
-// Parity: internals/compaction.py LLM-summary seam (caller-injected)
+// Parity: compaction.py:460-500 — the injected LLM summary is applied.
 #[tokio::test]
-async fn injected_compactor_summary_replaces_deterministic_fallback() {
+async fn injected_compactor_summary_is_applied_at_threshold() {
     struct FixedCompactor;
     #[async_trait]
     impl hive_agentloop::Compactor for FixedCompactor {
@@ -903,6 +1163,53 @@ async fn injected_compactor_summary_replaces_deterministic_fallback() {
     assert_eq!(
         messages.as_array().unwrap()[0]["content"],
         json!("CUSTOM SUMMARY")
+    );
+}
+
+// Parity: compaction.py:481-500 — failed/unavailable summary is non-destructive.
+#[tokio::test]
+async fn compactor_returning_none_leaves_conversation_intact() {
+    struct UnavailableCompactor;
+    #[async_trait]
+    impl hive_agentloop::Compactor for UnavailableCompactor {
+        async fn summarize(
+            &self,
+            _messages: &[hive_agentloop::Message],
+            _target_chars: usize,
+            _max_context_tokens: i64,
+        ) -> Option<String> {
+            None
+        }
+    }
+    let provider = ScriptedProvider::new(vec![text_turn("ok")]);
+    let emitter = RecordingEmitter::new();
+    let config = LoopConfig {
+        max_context_tokens: 60,
+        compaction_buffer_tokens: 0,
+        compaction_buffer_ratio: 0.0,
+        ..LoopConfig::default()
+    };
+    let loop_ = AgentLoop::new(config)
+        .with_compactor(Arc::new(UnavailableCompactor))
+        .with_emitter(emitter.clone());
+    let result = loop_
+        .execute(&worker_ctx(provider, &[("task", json!("x".repeat(600)))]))
+        .await;
+    assert!(result.success, "error={:?}", result.error);
+    assert!(
+        !emitter
+            .events()
+            .iter()
+            .any(|event| matches!(event, LoopEvent::ContextCompacted { .. }))
+    );
+    let messages = result.conversation.unwrap();
+    let messages = messages.as_array().unwrap();
+    assert_eq!(messages.len(), 2);
+    assert!(
+        messages[0]["content"]
+            .as_str()
+            .unwrap()
+            .ends_with(&"x".repeat(600))
     );
 }
 

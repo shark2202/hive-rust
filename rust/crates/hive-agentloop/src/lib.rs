@@ -85,7 +85,8 @@ pub use stall::{fingerprint_tool_calls, is_stalled, is_tool_doom_loop, ngram_sim
 #[cfg(feature = "hive-session-store")]
 pub use store::HiveSessionStore;
 pub use store::{
-    ConversationStore, MemoryConversationStore, cursor_next_seq, update_cursor_next_seq,
+    ConversationStore, MemoryConversationStore, StoreError, StoreResult, cursor_next_seq,
+    update_cursor_next_seq,
 };
 pub use tool_input::coerce_tool_input;
 pub use tool_result::{
