@@ -18,7 +18,8 @@ Hive 后端（`aden-hive` 核心）的独立 Rust 重写。目标是与 Python �
 | [`TRACEABILITY.csv`](TRACEABILITY.csv) | Python 单元 → Rust 目标 → 契约 → 测试 → 证据 的机器可读映射 |
 | [`GLOSSARY.md`](GLOSSARY.md) | 领域术语与 Rust 命名约定 |
 | [`RULES.md`](RULES.md) | 移植规则（每条行为修正都追加到这里） |
-| [`STATUS.md`](STATUS.md) | 当前实测状态（每个检查点刷新） |
+| [`STATUS.md`](STATUS.md) | 当前实测状态（每个检查点刷新；区分 worker 证据与独立验收） |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | 过程/结果/时间治理；独立验收与回归规则 |
 | [`docs/analysis/whole-app-plan.md`](docs/analysis/whole-app-plan.md) | rust-anything 全量分析报告（47 个单元） |
 
 ## 目录

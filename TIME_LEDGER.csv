@@ -1,0 +1,3 @@
+checkpoint,date,wave,planned_scope,delivered,verifier_pass,fail,notes
+CP0,2026-11-29,W0,"workspace/foundation/CLI skeleton","rust-anything installed+configured; foundation crates; public repo",not_run,0,"CI workflow pending token scope; foundation 47 tests"
+CP1,2026-11-30,W1,"data/domain crates","schemas/storage/tracker/tasks/skills/credentials/triggers/ratelimit/session/memory/eventbus/llm/tools green (worker evidence)",pending,0,"independent verifiers launched"

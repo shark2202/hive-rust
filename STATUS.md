@@ -37,7 +37,10 @@
 | G4 CLI/整机 | 未开始 | — |
 | G5 工具生态 | 未开始（Phase 2） | — |
 
-### W1 数据层实测（2026-11-29，持续更新）
+### W1 数据层实测（worker 证据候选，待独立验收）
+
+> 依据 ADR-013：以下数字是实现方/协调方运行结果，**不是最终验收**。
+> 独立 verifier 报告在 `docs/verification/<crate>.md`；只有 `Verdict: PASS` 才可标 done。
 
 | crate | tests | 状态 |
 | --- | ---: | --- |

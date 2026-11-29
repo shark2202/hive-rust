@@ -1,0 +1,5 @@
+time,event,actor,detail
+2026-11-29T22:58:00,start,coordinator,"install rust-anything"
+2026-11-29T23:04:00,done,coordinator,"rust-anything 5.0.2 setup + doctor green"
+2026-11-29T23:06:00,start,coordinator,"analyze core --whole-app (47 units)"
+2026-11-30T00:05:00,checkpoint,coordinator,"W1 data crates green; verifiers launched"

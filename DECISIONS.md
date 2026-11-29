@@ -267,3 +267,29 @@ Consequences:
 - 需要维护假服务与录制夹具，属于 G2/G3 交付物。
 
 Trace: G2、G3、QA-03。
+
+## ADR-013: 证据优先与独立验收
+
+Status: accepted (2026-11-30)
+
+Context: 多 agent 并行时，worker 的“测试通过/已完成”只是声明；自评会系统性高估覆盖面，
+且同类错误会在不同 crate 重复出现。
+
+Decision:
+
+- 每个任务开工前在 `MAP.md` 写**可通过/不通过的判据**（命令、覆盖点、边界、反例）。
+- worker 只提交实现与“证据候选”，**不给自己打 PASS**；不得把自测结果写成最终验收。
+- 由**独立 verifier**（不同 agent/不同会话，默认结论 `FAIL`）执行判据：
+  运行命令、打开产物、重算结果、对照 Python/Go 抽检；写入 `docs/verification/<task>.md`。
+- 主会话只接受带命令输出与判据逐条的 verifier PASS；`FAIL` 项回到 worker。
+- 手工发现的每个缺陷立即变成一条可重复检查（测试、脚本断言或契约检查），并登记到
+  `docs/verification/regressions.md`；同一缺陷第二次出现视为流程失败。
+- verifier 不得修改实现；只写验收报告。实现方不得修改验收报告。
+
+Consequences:
+
+- 交付速度可能下降，但“完成”不再依赖自述；`STATUS.md` 明确区分
+  “worker 证据候选”与“独立验收 PASS”。
+- 需要维护 verifier 报告与回归检查清单；CI 应尽量把判据机械化。
+
+Trace: D5、G0–G4。

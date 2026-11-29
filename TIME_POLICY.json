@@ -1,0 +1,27 @@
+{
+  "schema": "hive-rust-time-policy/1",
+  "updated": "2026-11-30",
+  "rules": {
+    "checkpoint_cadence": "每个波次结束",
+    "deadline_monotonic": "新截止时间只能提前，不能延后",
+    "worker_converge_minutes": 45,
+    "verifier_report_minutes": 20,
+    "crate_suite_timeout_seconds": 180,
+    "wip_limit_per_crate": 1,
+    "parallel_target_isolation": "CARGO_TARGET_DIR=target-agent-<name>"
+  },
+  "waves": [
+    {"id": "W0", "scope": "foundation", "status": "in_progress"},
+    {"id": "W1", "scope": "data/domain", "status": "in_progress"},
+    {"id": "W2", "scope": "runtime", "status": "in_progress"},
+    {"id": "W3", "scope": "http server", "status": "queued"},
+    {"id": "W4", "scope": "cli + whole app", "status": "queued"},
+    {"id": "W5", "scope": "verification + lift", "status": "queued"},
+    {"id": "W6", "scope": "release", "status": "queued"}
+  ],
+  "stop_rules": [
+    "verifier FAIL after two fixes -> pause and report",
+    "contract conflict -> ask user",
+    "irreversible external action beyond authorization -> ask user"
+  ]
+}
