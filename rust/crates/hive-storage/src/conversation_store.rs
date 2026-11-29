@@ -367,17 +367,22 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn write_into_read_only_directory_reports_error() {
+        use std::os::unix::fs::PermissionsExt;
+
         let dir = tempfile::tempdir().unwrap();
         let store = FileConversationStore::new(dir.path().join("conv"));
         store.write_part(0, &map(json!({"seq": 0}))).unwrap();
         let parts = store.parts_dir().to_path_buf();
         let original = std::fs::metadata(&parts).unwrap().permissions();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&parts, std::fs::Permissions::from_mode(0o555)).unwrap();
+        std::fs::set_permissions(&parts, std::fs::Permissions::from_mode(0o555)).unwrap();
+        // Root (and some CI sandboxes) ignore directory permissions; skip.
+        if std::fs::write(parts.join(".probe"), b"x").is_ok() {
+            let _ = std::fs::remove_file(parts.join(".probe"));
+            std::fs::set_permissions(&parts, original).unwrap();
+            return;
         }
         let result = store.write_part(1, &map(json!({"seq": 1})));
         std::fs::set_permissions(&parts, original).unwrap();

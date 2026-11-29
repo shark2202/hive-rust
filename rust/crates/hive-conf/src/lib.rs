@@ -203,6 +203,98 @@ pub fn api_keys(home: &Home) -> Option<Vec<String>> {
     if keys.is_empty() { None } else { Some(keys) }
 }
 
+/// Default preferred model when `llm` names no provider/model.
+pub const DEFAULT_PREFERRED_MODEL: &str = "anthropic/claude-sonnet-5-5";
+
+fn provider_model(section: &Map<String, Value>) -> Option<String> {
+    section_model(section).filter(|value| !value.ends_with('/'))
+}
+
+/// The user's preferred model (`provider/model`), or the default.
+///
+/// Parity: `framework/config.py::get_preferred_model`.
+pub fn preferred_model(home: &Home) -> String {
+    llm_section(home)
+        .and_then(|section| provider_model(&section))
+        .unwrap_or_else(|| DEFAULT_PREFERRED_MODEL.to_string())
+}
+
+/// The worker model, or `None` when unset.
+///
+/// Parity: `framework/config.py::get_preferred_worker_model`.
+pub fn preferred_worker_model(home: &Home) -> Option<String> {
+    worker_llm_section(home).and_then(|section| provider_model(&section))
+}
+
+/// The vision-fallback model, or `None` when unset.
+///
+/// Parity: `framework/config.py::get_vision_fallback_model`.
+pub fn vision_fallback_model(home: &Home) -> Option<String> {
+    section(home, "vision_fallback").and_then(|section| provider_model(&section))
+}
+
+fn api_base_for(section: &Map<String, Value>) -> Option<String> {
+    if section.get("use_codex_subscription") == Some(&Value::Bool(true)) {
+        return Some("https://chatgpt.com/backend-api/codex".into());
+    }
+    if section.get("use_kimi_code_subscription") == Some(&Value::Bool(true)) {
+        return Some("https://api.kimi.com/coding".into());
+    }
+    if section.get("use_antigravity_subscription") == Some(&Value::Bool(true)) {
+        return None;
+    }
+    if let Some(base) = section.get("api_base").and_then(Value::as_str)
+        && !base.is_empty()
+    {
+        return Some(base.to_string());
+    }
+    if section
+        .get("provider")
+        .and_then(Value::as_str)
+        .is_some_and(|provider| provider.eq_ignore_ascii_case("openrouter"))
+    {
+        return Some(OPENROUTER_API_BASE.into());
+    }
+    None
+}
+
+/// The main `api_base` (subscription routes included).
+///
+/// Parity: `framework/config.py::get_api_base`.
+pub fn api_base(home: &Home) -> Option<String> {
+    llm_section(home).and_then(|section| api_base_for(&section))
+}
+
+/// The worker `api_base`, falling back to the main one.
+///
+/// Parity: `framework/config.py::get_worker_api_base`.
+pub fn worker_api_base(home: &Home) -> Option<String> {
+    match worker_llm_section(home) {
+        Some(section) => api_base_for(&section),
+        None => api_base(home),
+    }
+}
+
+/// The vision-fallback `api_base`.
+///
+/// Parity: `framework/config.py::get_vision_fallback_api_base`.
+pub fn vision_fallback_api_base(home: &Home) -> Option<String> {
+    let section = section(home, "vision_fallback")?;
+    if let Some(base) = section.get("api_base").and_then(Value::as_str)
+        && !base.is_empty()
+    {
+        return Some(base.to_string());
+    }
+    if section
+        .get("provider")
+        .and_then(Value::as_str)
+        .is_some_and(|provider| provider.eq_ignore_ascii_case("openrouter"))
+    {
+        return Some(OPENROUTER_API_BASE.into());
+    }
+    None
+}
+
 /// `loop.max_tool_result_chars`, or `fallback` when unset/unacceptable.
 ///
 /// Parity: `framework/config.py::get_max_tool_result_chars`.
@@ -366,6 +458,40 @@ mod tests {
         assert!(queen_llm_section(&home, Some("q2")).is_none());
         assert!(queen_llm_section(&home, Some("q3")).is_none());
         assert!(queen_llm_section(&home, None).is_none());
+    }
+
+    #[test]
+    fn model_and_api_base_readers() {
+        let (_dir, home) = home_with(
+            &json!({"llm": {"provider": "openrouter", "model": "openrouter/anthropic/claude-3"}})
+                .to_string(),
+        );
+        assert_eq!(preferred_model(&home), "openrouter/anthropic/claude-3");
+        assert_eq!(api_base(&home).as_deref(), Some(OPENROUTER_API_BASE));
+
+        let (_dir, home) = home_with("{}");
+        assert_eq!(preferred_model(&home), DEFAULT_PREFERRED_MODEL);
+        assert_eq!(api_base(&home), None);
+        assert_eq!(preferred_worker_model(&home), None);
+        assert_eq!(vision_fallback_model(&home), None);
+
+        let (_dir, home) = home_with(
+            &json!({
+                "llm": {"use_codex_subscription": true},
+                "worker_llm": {"provider": "openai", "model": "gpt-x", "api_base": "http://w"},
+                "vision_fallback": {"provider": "openrouter", "model": "a/b"}
+            })
+            .to_string(),
+        );
+        assert_eq!(
+            api_base(&home).as_deref(),
+            Some("https://chatgpt.com/backend-api/codex")
+        );
+        assert_eq!(worker_api_base(&home).as_deref(), Some("http://w"));
+        assert_eq!(
+            vision_fallback_api_base(&home).as_deref(),
+            Some(OPENROUTER_API_BASE)
+        );
     }
 
     #[test]

@@ -21,6 +21,13 @@
 //! * Every write is atomic (temp file + rename) and owner-only (`0600`),
 //!   matching `framework/utils/io.py::atomic_write`.
 //!
+//! Computed-field names (`duration_ms`, `is_resumable`, `success_rate`,
+//! `chosen_option`, …) supplied on input are **not** preserved in `extra`:
+//! Pydantic keeps them in `__pydantic_extra__` and then emits duplicate JSON
+//! keys (the stale extra value followed by the computed one). This port keeps
+//! the computed value as the single source of truth, which is semantically
+//! identical to `model_dump()` and to `json.loads()` last-key-wins (ADR-003).
+//!
 //! # Global DB
 //!
 //! The cloud client is split into a transport-independent request layer

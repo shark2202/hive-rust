@@ -37,6 +37,26 @@
 | G4 CLI/整机 | 未开始 | — |
 | G5 工具生态 | 未开始（Phase 2） | — |
 
+### W1 数据层实测（2026-11-29，持续更新）
+
+| crate | tests | 状态 |
+| --- | ---: | --- |
+| hive-schemas | 56 | PASS |
+| hive-storage | 139 | PASS |
+| hive-skills | 232 | PASS |
+| hive-credentials | 87 | PASS |
+| hive-tasks | 79 | PASS |
+| hive-triggers | 59 | PASS |
+| hive-ratelimit | 65 | PASS |
+| hive-session | 15 | PASS（冷会话/状态，fork/report 待做） |
+| hive-eventbus | 64 | PASS |
+| hive-tracker | 编译中 | tracker agent 进行中 |
+| hive-memory | 进行中 | memory agent |
+| hive-llm / hive-llm-transport | 进行中 | llm agents |
+
+合计（已绿）：`1163` tests；Rust 198 文件 / 77,519 行。命令：
+`cargo test -p <crate>`；汇总见 `scripts/parity-report.sh`。
+
 ### G0 实测明细（2026-11-29）
 
 | 检查 | 结果 |

@@ -19,7 +19,6 @@ use std::time::{Duration, Instant};
 use chrono::DateTime;
 use globset::GlobBuilder;
 use serde::Serialize;
-use thiserror::Error;
 
 use crate::models::ParsedSkill;
 use crate::pyutil::{parse_python_iso, python_isoformat, utc_now};
@@ -35,11 +34,6 @@ pub struct TrustedRepoEntry {
     pub added_at: DateTime<chrono::FixedOffset>,
     pub project_path: String,
 }
-
-/// Error returned by [`TrustedRepoStore::from_file`].
-#[derive(Debug, Error)]
-#[error("{0}")]
-pub struct TrustStoreError(pub String);
 
 #[derive(Default)]
 struct StoreState {

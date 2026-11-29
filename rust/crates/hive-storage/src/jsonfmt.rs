@@ -35,6 +35,54 @@ pub fn python_json_dumps(value: &Value) -> String {
     out
 }
 
+/// Render a JSON value exactly as Python's `json.dumps(value, indent=2)` does
+/// (including `ensure_ascii=True`).
+pub fn python_json_dumps_indent(value: &Value, indent: usize) -> String {
+    let mut out = String::new();
+    write_value_pretty(&mut out, value, 0, indent);
+    out
+}
+
+fn write_value_pretty(out: &mut String, value: &Value, level: usize, indent: usize) {
+    match value {
+        Value::Array(items) if !items.is_empty() => {
+            out.push_str("[\n");
+            for (index, item) in items.iter().enumerate() {
+                push_indent(out, level + indent);
+                write_value_pretty(out, item, level + indent, indent);
+                if index + 1 < items.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            push_indent(out, level);
+            out.push(']');
+        }
+        Value::Object(map) if !map.is_empty() => {
+            out.push_str("{\n");
+            for (index, (key, item)) in map.iter().enumerate() {
+                push_indent(out, level + indent);
+                out.push_str(&escape_python_string(key));
+                out.push_str(": ");
+                write_value_pretty(out, item, level + indent, indent);
+                if index + 1 < map.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            push_indent(out, level);
+            out.push('}');
+        }
+        other => write_value(out, other),
+    }
+}
+
+fn push_indent(out: &mut String, level: usize) {
+    for _ in 0..level {
+        out.push(' ');
+    }
+}
+
 fn write_value(out: &mut String, value: &Value) {
     match value {
         Value::Null => out.push_str("null"),
@@ -199,6 +247,15 @@ mod tests {
         assert_eq!(
             python_json_dumps(&value),
             "{\"a\": \"\\u4f60\\u597d\", \"b\": [1, 2], \"c\": {}}"
+        );
+    }
+
+    #[test]
+    fn python_indented_dump_matches_upstream_shape() {
+        let value = json!({"a": "你好", "b": [1, 2], "c": {}, "d": []});
+        assert_eq!(
+            python_json_dumps_indent(&value, 2),
+            "{\n  \"a\": \"\\u4f60\\u597d\",\n  \"b\": [\n    1,\n    2\n  ],\n  \"c\": {},\n  \"d\": []\n}"
         );
     }
 

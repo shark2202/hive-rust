@@ -507,7 +507,7 @@ mod tests {
         );
         assert!(!is_stale(&session));
 
-        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::thread::sleep(std::time::Duration::from_millis(50));
         write_part(
             &session,
             1,

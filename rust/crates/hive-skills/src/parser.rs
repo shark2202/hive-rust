@@ -22,6 +22,7 @@ pub const MAX_NAME_LENGTH: usize = 64;
 
 fn fixup_regex() -> &'static Regex {
     static REGEX: OnceLock<Regex> = OnceLock::new();
+    // INFALLIBLE: this constant regex is valid; the match is checked in tests.
     REGEX.get_or_init(|| Regex::new(r"^(\s*\w[\w-]*:\s*)(.+)$").expect("static skill regex"))
 }
 

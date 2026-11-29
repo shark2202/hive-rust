@@ -318,7 +318,7 @@ fn usage_error(message: &str) -> String {
 }
 
 fn dump(value: &Value) -> String {
-    let mut text = serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string());
+    let mut text = crate::jsonfmt::python_json_dumps_indent(value, 2);
     text.push('\n');
     text
 }

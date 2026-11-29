@@ -21,6 +21,7 @@ pub const MAX_DESC_LEN: usize = 1024;
 
 fn name_regex() -> &'static Regex {
     static REGEX: OnceLock<Regex> = OnceLock::new();
+    // INFALLIBLE: this constant regex is valid; the match is checked in tests.
     REGEX.get_or_init(|| Regex::new(r"^[a-z0-9.-]+$").expect("static skill-name regex"))
 }
 
