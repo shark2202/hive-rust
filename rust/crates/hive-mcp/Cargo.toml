@@ -1,0 +1,30 @@
+[package]
+name = "hive-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio = { workspace = true, features = ["process", "io-util", "sync", "time", "net", "macros", "rt", "rt-multi-thread"] }
+async-trait.workspace = true
+reqwest.workspace = true
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-tools = { path = "../hive-tools" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+# Test fixture: a deterministic stdio MCP server the integration tests spawn.
+[[bin]]
+name = "fake_mcp_server"
+path = "src/bin/fake_mcp_server.rs"
+
+[lints]
+workspace = true

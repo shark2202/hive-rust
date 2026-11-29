@@ -1,0 +1,31 @@
+[package]
+name = "hive-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+axum.workspace = true
+futures.workspace = true
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-eventbus = { path = "../hive-eventbus" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# `tower` is not a workspace dependency; tests use its `ServiceExt::oneshot`
+# to drive the router in-process (R-023: exact version, already in Cargo.lock
+# as axum's own tower dependency, so no new transitive graph).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

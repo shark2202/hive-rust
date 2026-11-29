@@ -1,0 +1,30 @@
+[package]
+name = "hive-colony"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+indexmap.workspace = true
+rusqlite.workspace = true
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-eventbus = { path = "../hive-eventbus" }
+hive-tasks = { path = "../hive-tasks" }
+hive-tracker = { path = "../hive-tracker" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
