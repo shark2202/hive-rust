@@ -677,11 +677,11 @@ mod tests {
 
     #[test]
     fn unimplemented_commands_do_not_report_success() {
-        for (argv, code) in [(vec!["hive", "chat", "session_1", "hello"], 2)] {
-            let matches = hive_command().try_get_matches_from(argv).unwrap();
-            let err = run_hive(&matches).unwrap_err();
-            assert_eq!(err.exit_code(), code);
-        }
+        let matches = hive_command()
+            .try_get_matches_from(["hive", "chat", "session_1", "hello"])
+            .unwrap();
+        let err = run_hive(&matches).unwrap_err();
+        assert_eq!(err.exit_code(), 2);
     }
 
     #[test]

@@ -39,7 +39,7 @@ pub struct VersionResponse {
 /// `GET /api/version`.
 pub async fn version() -> Json<VersionResponse> {
     Json(VersionResponse {
-        version: hive_foundation::version::VERSION,
+        version: hive_foundation::version::PORT_VERSION,
         upstream: hive_foundation::version::UPSTREAM,
         upstream_commit: hive_foundation::version::UPSTREAM_COMMIT,
     })

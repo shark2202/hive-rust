@@ -57,7 +57,7 @@
 | hive-memory | 进行中 | memory agent |
 | hive-llm / hive-llm-transport | 进行中 | llm agents |
 
-合计（已绿）：`1163` tests；Rust 198 文件 / 77,519 行。命令：
+合计（全工作区）：`2664` tests / 100 test targets；门禁见 `docs/evidence/2026-11-30-full-gates.md`。命令：
 `cargo test -p <crate>`；汇总见 `scripts/parity-report.sh`。
 
 ### G0 实测明细（2026-11-29）
