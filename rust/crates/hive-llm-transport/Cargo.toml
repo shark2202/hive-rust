@@ -1,0 +1,28 @@
+[package]
+name = "hive-llm-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+futures.workspace = true
+async-trait.workspace = true
+regex.workspace = true
+hive-types = { path = "../hive-types" }
+hive-conf = { path = "../hive-conf" }
+hive-llm = { path = "../hive-llm" }
+
+[dev-dependencies]
+axum.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

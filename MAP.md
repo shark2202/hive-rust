@@ -55,10 +55,10 @@
 | DATA-02 | Pydantic 模型 → serde 结构（schema 全量） | `framework/schemas/`（931 行，31 继承） | 字段/默认值/别名测试 | DATA-01 | in_progress (2026-11-29) | `hive-schemas` 56 tests |
 | DATA-03 | 会话/检查点存储与迁移 | `framework/storage/`（1685 行） | 上游 DB 夹具 | DATA-01 | in_progress (2026-11-29) | `hive-storage` 137 tests |
 | DATA-04 | 全局数据库（global_db） | `framework/global_db/`（546 行） | schema/查询测试 | DATA-03 | in_progress (2026-11-29) | `hive-storage::global_db`（含在 137 tests） |
-| DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | todo |
+| DATA-05 | Tracker（SQLite schema v3、触发器、白名单、worker 绑定） | `framework/trackerdb/`、`framework/tracker/`（1182 行） | go tracker 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-tracker` 138 tests（schema/registry/change log/SQL 拒绝/worker binding/decision/runtime logs） |
 | DATA-06 | 任务计划/状态机/提醒/hook 门禁 | `framework/tasks/`（1509 行）、`framework/tasks/tools/`（936 行） | go tasks 128 测试对等 | DATA-05 | in_progress (2026-11-29) | `hive-tasks` 79 tests；reminders/async 接线待 RT |
 | DATA-07 | 技能：frontmatter、发现、信任、覆盖、安装、热重载 | `framework/skills/`（3914 行） | go skills 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-skills` 230 tests |
-| DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | todo |
+| DATA-08 | 记忆：作用域、检索、持久化 | `framework/memory*`、`framework/global_db/` | go memory 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-memory` 71 tests（scopes/notes/recall/timeline/reflection core） |
 | DATA-09 | 凭据模型/目录/密钥存储/模板/校验 | `framework/credentials/*.py` | go credentials 测试对等 | DATA-01 | in_progress (2026-11-29) | `hive-credentials` 87 tests（含 Fernet） |
 | DATA-10 | 凭据存储后端（本地/aden/4 种）与 Fernet 兼容 | `framework/credentials/{store,storage,local,aden}.py` | 加解密黄金向量 | DATA-09 | in_progress (2026-11-29) | Fernet 与 store 已覆盖；local/aden 后端待补 |
 | DATA-11 | OAuth2 提供者与刷新 | `framework/credentials/oauth2/` | 本地假服务测试 | DATA-10 | todo |
@@ -74,14 +74,14 @@
 
 | ID | 任务 | Python 参考 | 契约/证据 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| RT-01 | 事件总线（事件类型、日志、策略、历史分页、快照） | `framework/host/event_bus.py`（2269 行） | go eventbus 对等 | DATA | todo |
-| RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | todo |
-| RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | todo |
-| RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | todo |
-| RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | todo |
-| RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | todo |
-| RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | todo |
-| RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | todo |
+| RT-01 | 事件总线（事件类型、日志、策略、历史分页、快照） | `framework/host/event_bus.py`（2269 行） | go eventbus 对等 | DATA | in_progress (2026-11-30) | `hive-eventbus` 53 tests |
+| RT-02 | LLM 目录/能力/密钥池/端点/流事件 | `framework/llm/`（4864 行） | go llm 215 测试对等 | DATA-10 | in_progress (2026-11-30) | `hive-llm` 115 tests |
+| RT-03 | LLM 传输与供应商适配（Anthropic/OpenAI/Gemini/OpenRouter） | `framework/llm/litellm.py`（3678 行） | 假服务契约测试 | RT-02 | in_progress (2026-11-30) | `hive-llm-transport` 83 tests（本地假服务） |
+| RT-04 | 重试/退避/成本/JSON 修复/工具调用转换 | `framework/llm/litellm.py` | go llm 对等 | RT-03 | in_progress (2026-11-30) | 含在 `hive-llm-transport` 83 tests |
+| RT-05 | AgentLoop 核心（消息、轮次、工具循环、流式） | `framework/agent_loop/agent_loop.py`（7501 行） | go agentloop 248 测试对等 | RT-01、RT-03 | in_progress (2026-11-30) | agentloop agent running |
+| RT-06 | AgentLoop internals（压缩、提醒、turn 上下文） | `framework/agent_loop/internals/`（3944 行） | 黄金用例 | RT-05 | in_progress (2026-11-30) | 同一 agent |
+| RT-07 | 工具注册/分层/builtin（read/write/terminal） | `framework/tools/`、`loader/tool_registry.py` | go tools 对等 | DATA | in_progress (2026-11-30) | `hive-tools` 141 tests（注册/门控/builtin/沙箱/terminal） |
+| RT-08 | MCP 连接池/注册表/健康检查 | `framework/loader/mcp_registry*` | go mcpregistry 对等 | RT-07 | in_progress (2026-11-30) | mcp agent running |
 | RT-09 | Tracker 工具与 queen lifecycle 工具 | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 单元/集成测试 | DATA-05、RT-07 | todo |
 | RT-10 | Queen 运行时（人格、阶段、记忆、会话） | `framework/agents/queen/`（4505 行） | go queen 对等 | RT-05 | todo |
 | RT-11 | Colony 运行时（spawn/schedule/collect、worker、db 记账） | `framework/host/`（9759 行） | go colony 84 测试对等 | RT-05、DATA-05 | todo |

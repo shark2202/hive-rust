@@ -22,7 +22,7 @@ framework/agent_loop/internals/tool_input_coercer.py,291,RT-06,rust/crates/hive-
 framework/agent_loop/internals/tool_result_handler.py,597,RT-06,rust/crates/hive-agentloop/src/internals/,contracts/openapi.json,todo,todo,-
 framework/agent_loop/internals/types.py,471,RT-06,rust/crates/hive-agentloop/src/internals/,contracts/openapi.json,todo,todo,-
 framework/agent_loop/internals/vision_fallback.py,466,RT-06,rust/crates/hive-agentloop/src/internals/,contracts/openapi.json,todo,todo,-
-framework/agent_loop/memory_reminders.py,146,RT-05,rust/crates/hive-agentloop/src/,contracts/openapi.json,todo,todo,-
+framework/agent_loop/memory_reminders.py,146,RT-05,rust/crates/hive-agentloop/src/,contracts/openapi.json,todo,in_progress,hive-memory 71 tests
 framework/agent_loop/past_conversations_reminder.py,61,RT-05,rust/crates/hive-agentloop/src/,contracts/openapi.json,todo,todo,-
 framework/agent_loop/prompting.py,227,RT-05,rust/crates/hive-agentloop/src/,contracts/openapi.json,todo,todo,-
 framework/agent_loop/reminders.py,568,RT-05,rust/crates/hive-agentloop/src/,contracts/openapi.json,todo,todo,-
@@ -39,9 +39,9 @@ framework/agents/discovery.py,297,DATA-01,rust/crates/hive-types/src/agents/,con
 framework/agents/queen/__init__.py,15,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
 framework/agents/queen/agent.py,38,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
 framework/agents/queen/config.py,51,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
-framework/agents/queen/memory_log.py,207,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
+framework/agents/queen/memory_log.py,207,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,in_progress,hive-memory 71 tests
 framework/agents/queen/nodes/__init__.py,793,DATA-15,rust/crates/hive-types/src/queen/nodes/,contracts/queen-profile.schema.json,todo,todo,-
-framework/agents/queen/queen_memory_v2.py,235,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
+framework/agents/queen/queen_memory_v2.py,235,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,in_progress,hive-memory 71 tests
 framework/agents/queen/queen_profiles.py,923,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
 framework/agents/queen/queen_tools_config.py,314,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
 framework/agents/queen/queen_tools_defaults.py,703,RT-10,rust/crates/hive-agentloop/src/queen/,contracts/queen-profile.schema.json,todo,todo,-
@@ -117,23 +117,23 @@ framework/host/runtime_health.py,105,RT-11,rust/crates/hive-colony/src/host/,con
 framework/host/runtime_resources.py,365,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
 framework/host/shared_state.py,61,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
 framework/host/stream_runtime.py,537,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
-framework/host/tracker_db.py,903,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
+framework/host/tracker_db.py,903,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,in_progress,hive-tracker 138 tests
 framework/host/triggers.py,269,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,in_progress,hive-triggers 17 tests
 framework/host/webhook_server.py,172,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
 framework/host/worker.py,956,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
 framework/host/worker_profiles.py,206,RT-11,rust/crates/hive-colony/src/host/,contracts/openapi.json,todo,todo,-
-framework/llm/__init__.py,49,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/anthropic.py,102,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/antigravity.py,740,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/capabilities.py,85,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/endpoints.py,177,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/key_check.py,367,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/key_pool.py,101,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/litellm.py,3678,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/mock.py,199,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/model_catalog.py,291,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/provider.py,225,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
-framework/llm/stream_events.py,132,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,todo,-
+framework/llm/__init__.py,49,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/anthropic.py,102,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/antigravity.py,740,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/capabilities.py,85,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/endpoints.py,177,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/key_check.py,367,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/key_pool.py,101,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/litellm.py,3678,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/mock.py,199,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/model_catalog.py,291,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/provider.py,225,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
+framework/llm/stream_events.py,132,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
 framework/loader/__init__.py,4,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
 framework/loader/agent_loader.py,2082,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
 framework/loader/cli.py,1050,CLI-01,rust/crates/hive-cli/src/loader.rs,contracts/cli-surface.json,todo,todo,-
@@ -141,10 +141,10 @@ framework/loader/mcp_cli.py,151,RT-23,rust/crates/hive-agentloop/src/loader/,con
 framework/loader/mcp_client.py,1140,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
 framework/loader/mcp_connection_manager.py,401,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
 framework/loader/mcp_errors.py,97,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/mcp_registry.py,1063,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/mcp_registry_cli.py,982,CLI-04,rust/crates/hive-cli/src/mcp_registry.rs,contracts/cli-surface.json,todo,todo,-
+framework/loader/mcp_registry.py,1063,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-mcp agent in progress
+framework/loader/mcp_registry_cli.py,982,CLI-04,rust/crates/hive-cli/src/mcp_registry.rs,contracts/cli-surface.json,todo,in_progress,hive-mcp agent in progress
 framework/loader/preload_validation.py,188,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/tool_registry.py,1720,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
+framework/loader/tool_registry.py,1720,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests
 framework/maintenance/__init__.py,7,RT-15,rust/crates/hive-colony/src/maintenance/,contracts/config-keys.json,todo,todo,-
 framework/maintenance/archive.py,89,RT-15,rust/crates/hive-colony/src/maintenance/,contracts/config-keys.json,todo,todo,-
 framework/maintenance/cli.py,166,CLI-06,rust/crates/hive-cli/src/janitor.rs,contracts/cli-surface.json,todo,todo,-
@@ -326,26 +326,26 @@ framework/testing/llm_judge.py,140,FND-04,rust/crates/hive-foundation/src/framew
 framework/testing/test_case.py,124,FND-04,rust/crates/hive-foundation/src/framework/,contracts/config-keys.json,todo,todo,-
 framework/testing/test_result.py,135,FND-04,rust/crates/hive-foundation/src/framework/,contracts/config-keys.json,todo,todo,-
 framework/testing/test_storage.py,259,FND-04,rust/crates/hive-foundation/src/framework/,contracts/config-keys.json,todo,todo,-
-framework/tools/__init__.py,0,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/browser_tools.py,122,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/harness_tools.py,374,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/playbook_tools.py,931,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/queen_lifecycle/__init__.py,10,RT-09,rust/crates/hive-agentloop/src/tools/queen_lifecycle/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/queen_lifecycle/context.py,52,RT-09,rust/crates/hive-agentloop/src/tools/queen_lifecycle/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/queen_lifecycle_tools.py,4000,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/queen_mail_tools.py,93,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/tests/__init__.py,0,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,reference,reference
-framework/tools/tool_tiers.py,424,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/tracker_tools.py,980,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tools/worker_monitoring_tools.py,227,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,todo,-
-framework/tracker/__init__.py,3,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/tracker/decision_tracker.py,405,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/tracker/llm_debug_logger.py,179,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/tracker/runtime_log_schemas.py,144,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/tracker/runtime_log_store.py,308,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/tracker/runtime_logger.py,329,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,todo,-
-framework/trackerdb/__init__.py,10,DATA-05,rust/crates/hive-tracker/src/db/,contracts/invariants.json,todo,todo,-
-framework/trackerdb/errors.py,141,DATA-05,rust/crates/hive-tracker/src/db/,contracts/invariants.json,todo,todo,-
+framework/tools/__init__.py,0,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/browser_tools.py,122,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/harness_tools.py,374,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/playbook_tools.py,931,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/queen_lifecycle/__init__.py,10,RT-09,rust/crates/hive-agentloop/src/tools/queen_lifecycle/,contracts/tool-definitions.json,todo,todo,RT-09 queued
+framework/tools/queen_lifecycle/context.py,52,RT-09,rust/crates/hive-agentloop/src/tools/queen_lifecycle/,contracts/tool-definitions.json,todo,todo,RT-09 queued
+framework/tools/queen_lifecycle_tools.py,4000,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/queen_mail_tools.py,93,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/tests/__init__.py,0,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/tool_tiers.py,424,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/tracker_tools.py,980,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tools/worker_monitoring_tools.py,227,RT-07,rust/crates/hive-agentloop/src/tools/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests (queen_lifecycle separate)
+framework/tracker/__init__.py,3,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/tracker/decision_tracker.py,405,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/tracker/llm_debug_logger.py,179,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/tracker/runtime_log_schemas.py,144,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/tracker/runtime_log_store.py,308,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/tracker/runtime_logger.py,329,DATA-05,rust/crates/hive-tracker/src/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/trackerdb/__init__.py,10,DATA-05,rust/crates/hive-tracker/src/db/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
+framework/trackerdb/errors.py,141,DATA-05,rust/crates/hive-tracker/src/db/,contracts/invariants.json,todo,in_progress,hive-tracker 138 tests
 framework/utils/__init__.py,7,FND-03,rust/crates/hive-foundation/src/utils/,contracts/env-vars.json,todo,todo,-
 framework/utils/io.py,36,FND-03,rust/crates/hive-foundation/src/utils/,contracts/env-vars.json,todo,in_progress,hive-foundation::atomicfs (write_file/write_json/append_jsonl/copy_file) + 5 tests
 framework/utils/python_env.py,31,FND-11,rust/crates/hive-foundation/src/pyenv.rs,contracts/env-vars.json,todo,in_progress,hive-foundation::pyenv (parse_int/parse_float/child env) + tests
