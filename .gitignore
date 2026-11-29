@@ -23,3 +23,6 @@
 .vscode/
 .claude/
 .rust-anything/
+/target-agent-*/
+/rust/target-verifier/
+__pycache__/

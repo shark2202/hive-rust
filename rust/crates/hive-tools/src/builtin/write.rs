@@ -263,6 +263,23 @@ mod tests {
     }
 
     #[test]
+    fn non_ascii_paths_and_content_round_trip() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let toolbox = toolbox(dir.path());
+        let result = write_file(
+            &toolbox,
+            json!({"path": "目录/文件.txt", "content": "值\n"})
+                .as_object()
+                .expect("object"),
+        );
+        assert_eq!(result.content, "Created 目录/文件.txt (4 bytes, 1 lines)");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("目录/文件.txt")).expect("read"),
+            "值\n"
+        );
+    }
+
+    #[test]
     fn directory_target_is_refused_with_plain_text() {
         let dir = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir(dir.path().join("folder")).expect("mkdir");

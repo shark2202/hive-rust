@@ -2091,10 +2091,18 @@ mod tests {
         let tokens = Arc::new(TokenManager::new(store.home()));
         tokens.set_secret(vec![0u8; 32]);
         let notifier = FakeNotifier::new(NotifierResult::sent(Some("row-1".to_string())));
+        // Pin the runtime identity: the default reads the process environment,
+        // so an ambient HIVE_RUNTIME_KIND/HIVE_RUNTIME_ID would make this
+        // assertion order/environment dependent (R-030).
+        let runtime = Arc::new(RuntimeIdentity::with_env(
+            store.home().root.join("runtime_id"),
+            Arc::new(|_| String::new()),
+        ));
         let manager = Manager::new(ManagerOptions {
             store: Arc::clone(&store),
             tokens: Arc::clone(&tokens),
             notifier: Some(notifier.clone() as Arc<dyn Notifier>),
+            runtime: Some(runtime),
             ..ManagerOptions::default()
         });
         let mut payload = Map::new();
@@ -2118,6 +2126,11 @@ mod tests {
         assert_eq!(sends[0].text, "All work finished.");
         let meta = sends[0].meta.as_ref().expect("hive meta");
         assert_eq!(meta.get("runtime_kind"), Some(&json!("local")));
+        assert!(
+            meta.get("runtime_id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| id.starts_with("local-"))
+        );
         assert_eq!(meta.get("title"), Some(&json!("Colony \"c1\" finished")));
         assert_eq!(meta.get("kind"), Some(&json!("done")));
         drop(dir);

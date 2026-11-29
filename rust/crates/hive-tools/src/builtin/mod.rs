@@ -323,4 +323,18 @@ mod tests {
             .expect_err("unknown");
         assert_eq!(error.to_string(), "Unknown tool: nope");
     }
+
+    // Parity: the limits documented by file_ops.py (10 MiB / 2000 lines /
+    // 50 KiB) and terminal_tools/exec.py (256 KiB / 60 s / 600 s).
+    #[test]
+    fn limits_match_the_upstream_contract() {
+        assert_eq!(DEFAULT_READ_LIMIT, 2000);
+        assert_eq!(MAX_READ_LINE_LENGTH, 2000);
+        assert_eq!(MAX_READ_OUTPUT_BYTES, 50 * 1024);
+        assert_eq!(MAX_READ_FILE_BYTES, 10 << 20);
+        assert_eq!(MAX_COMMAND_OUTPUT_BYTES, 256 * 1024);
+        assert_eq!(DEFAULT_COMMAND_TIMEOUT, Duration::from_secs(60));
+        assert_eq!(MAX_COMMAND_TIMEOUT, Duration::from_secs(600));
+        assert_eq!(MAX_DIRECTORY_LISTING_ENTRIES, 200);
+    }
 }

@@ -365,6 +365,24 @@ mod tests {
     }
 
     #[test]
+    fn default_limit_is_two_thousand_lines() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let content = (0..2100)
+            .map(|index| format!("x{index}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(dir.path().join("long.txt"), content).expect("write");
+        let result = run(dir.path(), json!({"path": "long.txt"}));
+        assert!(!result.is_error);
+        assert!(result.content.contains("Showing lines 1-2000 of 2100"));
+        assert!(
+            result
+                .content
+                .contains("Use offset=2001 to continue reading.")
+        );
+    }
+
+    #[test]
     fn missing_file_is_plain_text() {
         let dir = tempfile::tempdir().expect("tempdir");
         let result = run(dir.path(), json!({"path": "absent.txt"}));

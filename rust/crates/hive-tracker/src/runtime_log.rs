@@ -1549,6 +1549,27 @@ mod tests {
         assert!(summary_path.is_dir());
     }
 
+    // Parity-exempt: regression pin for a re-entrant Mutex acquisition in
+    // end_run (two guard temporaries in one expression). A regression fails
+    // after the timeout instead of hanging the whole suite.
+    #[test]
+    fn end_run_does_not_reentrantly_lock() {
+        use std::sync::{Arc, mpsc};
+        use std::time::Duration;
+
+        let (_temp, store) = store();
+        let logger = Arc::new(RuntimeLogger::new(store, "test-agent"));
+        logger.start_run("goal-1", "session_no_deadlock");
+        let (finished, wait) = mpsc::channel();
+        let clone = Arc::clone(&logger);
+        std::thread::spawn(move || {
+            clone.end_run("success", 1, Some(vec!["node-1".to_string()]), "clean");
+            let _ = finished.send(());
+        });
+        wait.recv_timeout(Duration::from_secs(5))
+            .unwrap_or_else(|_| panic!("end_run deadlocked on its own Mutex"));
+    }
+
     // Parity: framework/tracker/runtime_log_store.py::_infer_started_at
     #[test]
     fn infer_started_at_parses_legacy_ids() {

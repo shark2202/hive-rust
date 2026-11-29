@@ -183,6 +183,8 @@ mod tests {
     }
 
     // Parity: Python json.dumps(ensure_ascii=True) escaping.
+    // The expected escapes are concatenated from parts (`"\\"` + "u00e9") so
+    // an editor/tool cannot decode the `\u` sequence into the raw character.
     #[test]
     fn ensure_ascii_escapes_non_ascii_and_lone_surrogates_pairs() {
         assert_eq!(
