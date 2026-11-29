@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-use hive_ratelimit::call::{CallLimitError, CallLimitSpec, CallLimiter, CallLimiterOptions};
+use hive_ratelimit::call::CallLimitError;
 
 /// Pipeline rejection, mirroring `PipelineRejectedError`.
 #[derive(Debug, Error)]
@@ -85,6 +85,11 @@ pub trait PipelineStage: Send + Sync {
         100
     }
 
+    /// Observable stage name used in rejection/error reports.
+    fn name(&self) -> &'static str {
+        "PipelineStage"
+    }
+
     /// Called once when the runtime starts.
     async fn initialize(&self) -> Result<(), PipelineError> {
         Ok(())
@@ -112,8 +117,54 @@ pub enum PipelineError {
     RateLimit(#[from] CallLimitError),
 }
 
+/// A pipeline run failure: a deliberate rejection or a stage error.
+#[derive(Debug, Error)]
+pub enum PipelineRunError {
+    #[error(transparent)]
+    Rejected(#[from] PipelineRejectedError),
+    #[error("{stage}: {source}")]
+    Stage {
+        stage: &'static str,
+        #[source]
+        source: PipelineError,
+    },
+}
+
 pub type StageFactory =
     Arc<dyn Fn(&Map<String, Value>) -> Result<Arc<dyn PipelineStage>, PipelineError> + Send + Sync>;
+
+/// Wraps a stage whose own `order` is overridden by the config spec.
+struct OrderedStage {
+    inner: Arc<dyn PipelineStage>,
+    order: i64,
+}
+
+#[async_trait]
+impl PipelineStage for OrderedStage {
+    fn order(&self) -> i64 {
+        self.order
+    }
+
+    fn name(&self) -> &'static str {
+        self.inner.name()
+    }
+
+    async fn initialize(&self) -> Result<(), PipelineError> {
+        self.inner.initialize().await
+    }
+
+    async fn process(&self, ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
+        self.inner.process(ctx).await
+    }
+
+    async fn post_process(
+        &self,
+        ctx: &PipelineContext,
+        result: Value,
+    ) -> Result<Value, PipelineError> {
+        self.inner.post_process(ctx, result).await
+    }
+}
 
 /// Explicit stage registry (ADR-006: no dynamic imports).
 #[derive(Default, Clone)]
@@ -157,7 +208,14 @@ impl StageRegistry {
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
-        factory(&config)
+        let stage = factory(&config)?;
+        match spec.get("order").and_then(Value::as_i64) {
+            Some(order) if order != stage.order() => Ok(Arc::new(OrderedStage {
+                inner: stage,
+                order,
+            })),
+            _ => Ok(stage),
+        }
     }
 
     /// Build a runner from a declarative stage list.
@@ -223,20 +281,18 @@ impl PipelineRunner {
     }
 
     /// Run every stage; a rejection short-circuits with [`PipelineRejectedError`].
-    pub async fn run(
-        &self,
-        mut ctx: PipelineContext,
-    ) -> Result<PipelineContext, PipelineRejectedError> {
-        for (index, stage) in self.stages.iter().enumerate() {
+    pub async fn run(&self, mut ctx: PipelineContext) -> Result<PipelineContext, PipelineRunError> {
+        for stage in &self.stages {
             match stage.process(&ctx).await {
                 Ok(result) => match result.action() {
                     Action::Reject => {
                         return Err(PipelineRejectedError {
-                            stage_name: stage_name(index),
+                            stage_name: stage.name().to_string(),
                             reason: result
                                 .rejection_reason
                                 .unwrap_or_else(|| "(no reason given)".into()),
-                        });
+                        }
+                        .into());
                     }
                     Action::Transform => {
                         if let Some(input) = result.input_data {
@@ -246,9 +302,10 @@ impl PipelineRunner {
                     Action::Continue => {}
                 },
                 Err(error) => {
-                    return Err(PipelineRejectedError {
-                        stage_name: stage_name(index),
-                        reason: error.to_string(),
+                    let stage_name = stage.name();
+                    return Err(PipelineRunError::Stage {
+                        stage: stage_name,
+                        source: error,
                     });
                 }
             }
@@ -259,12 +316,12 @@ impl PipelineRunner {
     /// Run post-process hooks; a hook failure is logged and skipped.
     pub async fn run_post(&self, ctx: &PipelineContext, result: Value) -> Value {
         let mut current = result;
-        for (index, stage) in self.stages.iter().enumerate() {
+        for stage in &self.stages {
             match stage.post_process(ctx, current.clone()).await {
                 Ok(value) => current = value,
                 Err(error) => {
                     tracing::error!(
-                        stage = %stage_name(index),
+                        stage = stage.name(),
                         %error,
                         "pipeline post_process failed; keeping previous result"
                     );
@@ -275,45 +332,68 @@ impl PipelineRunner {
     }
 }
 
-fn stage_name(index: usize) -> String {
-    // Trait objects carry no type name; the index is stable and observable.
-    format!("stage[{index}]")
-}
-
 // ---------------------------------------------------------------------------
 // Built-in request-level stages
 // ---------------------------------------------------------------------------
 
-/// Reject requests missing required fields or exceeding a byte budget.
+/// Validate `input_data` against per-entry-point schemas
+/// (`{entry_point_id: {key: type_name}}`), matching upstream.
 pub struct InputValidationStage {
     pub order: i64,
-    pub required_fields: Vec<String>,
-    pub max_input_bytes: usize,
+    schemas: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
 }
 
 impl InputValidationStage {
     pub fn from_config(config: &Map<String, Value>) -> Result<Self, PipelineError> {
-        let required_fields = config
-            .get("required_fields")
-            .and_then(Value::as_array)
-            .map(|values| {
-                values
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default();
-        let max_input_bytes = config
-            .get("max_input_bytes")
-            .and_then(Value::as_u64)
-            .map(|value| value as usize)
-            .unwrap_or(1_000_000);
+        let mut schemas = std::collections::BTreeMap::new();
+        if let Some(object) = config.get("schemas").and_then(Value::as_object) {
+            for (entry, schema) in object {
+                let Some(fields) = schema.as_object() else {
+                    continue;
+                };
+                let mut parsed = std::collections::BTreeMap::new();
+                for (key, expected) in fields {
+                    if let Some(name) = expected.as_str() {
+                        parsed.insert(key.clone(), name.to_string());
+                    }
+                }
+                schemas.insert(entry.clone(), parsed);
+            }
+        }
         Ok(Self {
             order: config.get("order").and_then(Value::as_i64).unwrap_or(100),
-            required_fields,
-            max_input_bytes,
+            schemas,
         })
+    }
+}
+
+fn python_type_name(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "NoneType",
+        Value::Bool(_) => "bool",
+        Value::Number(number) => {
+            if number.as_i64().is_some() || number.as_u64().is_some() {
+                "int"
+            } else {
+                "float"
+            }
+        }
+        Value::String(_) => "str",
+        Value::Array(_) => "list",
+        Value::Object(_) => "dict",
+    }
+}
+
+fn matches_python_type(value: &Value, expected: &str) -> bool {
+    match expected {
+        "str" => value.is_string(),
+        // bool is an int subclass upstream; `isinstance(True, int)` is True.
+        "int" => value.is_i64() || value.is_u64() || value.is_boolean(),
+        "float" => value.as_f64().is_some() && !value.is_boolean(),
+        "bool" => value.is_boolean(),
+        "list" => value.is_array(),
+        "dict" => value.is_object(),
+        _ => true,
     }
 }
 
@@ -323,28 +403,35 @@ impl PipelineStage for InputValidationStage {
         self.order
     }
 
+    fn name(&self) -> &'static str {
+        "InputValidationStage"
+    }
+
     async fn process(&self, ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
-        for field in &self.required_fields {
-            if !ctx.input_data.contains_key(field) {
+        let Some(schema) = self.schemas.get(&ctx.entry_point_id) else {
+            return Ok(PipelineResult::pass());
+        };
+        if schema.is_empty() {
+            return Ok(PipelineResult::pass());
+        }
+        for (key, expected) in schema {
+            let Some(value) = ctx.input_data.get(key) else {
                 return Ok(PipelineResult::reject(format!(
-                    "missing required field: {field}"
+                    "Missing required input key: '{key}'"
+                )));
+            };
+            if !matches_python_type(value, expected) {
+                return Ok(PipelineResult::reject(format!(
+                    "Input key '{key}' has type {}, expected {expected}",
+                    python_type_name(value)
                 )));
             }
-        }
-        let size = serde_json::to_vec(&ctx.input_data)
-            .map(|bytes| bytes.len())
-            .unwrap_or(0);
-        if size > self.max_input_bytes {
-            return Ok(PipelineResult::reject(format!(
-                "input exceeds {0} bytes",
-                self.max_input_bytes
-            )));
         }
         Ok(PipelineResult::pass())
     }
 }
 
-/// Reject requests whose estimated cost exceeds the configured cap.
+/// Reject requests whose `metadata.estimated_cost` exceeds the budget.
 pub struct CostGuardStage {
     pub order: i64,
     pub max_cost_per_request: f64,
@@ -357,7 +444,7 @@ impl CostGuardStage {
             max_cost_per_request: config
                 .get("max_cost_per_request")
                 .and_then(Value::as_f64)
-                .unwrap_or(0.50),
+                .unwrap_or(1.0),
         })
     }
 }
@@ -368,15 +455,30 @@ impl PipelineStage for CostGuardStage {
         self.order
     }
 
+    fn name(&self) -> &'static str {
+        "CostGuardStage"
+    }
+
     async fn process(&self, ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
-        let estimated = ctx
-            .metadata
-            .get("estimated_cost")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
+        let Some(estimated) = ctx.metadata.get("estimated_cost") else {
+            return Ok(PipelineResult::pass());
+        };
+        if estimated.is_null() {
+            return Ok(PipelineResult::pass());
+        }
+        let estimated = match estimated {
+            Value::Bool(flag) => f64::from(u8::from(*flag)),
+            Value::Number(number) => number.as_f64().unwrap_or(0.0),
+            other => {
+                return Err(PipelineError::Message(format!(
+                    "'>' not supported between instances of '{}' and 'float'",
+                    python_type_name(other)
+                )));
+            }
+        };
         if estimated > self.max_cost_per_request {
             return Ok(PipelineResult::reject(format!(
-                "estimated cost {estimated:.4} exceeds cap {:.4}",
+                "Estimated cost ${estimated:.4} exceeds budget ${:.4}",
                 self.max_cost_per_request
             )));
         }
@@ -384,34 +486,24 @@ impl PipelineStage for CostGuardStage {
     }
 }
 
-/// Acquire a per-request slot from the call limiter.
+/// Reject requests over `max_requests_per_minute`, keyed by
+/// `<entry_point_id>:<session_id>` like upstream.
 pub struct RateLimitStage {
     pub order: i64,
-    pub key: String,
-    limiter: Option<CallLimiter>,
+    pub max_requests_per_minute: usize,
+    hits: std::sync::Mutex<std::collections::HashMap<String, Vec<std::time::Instant>>>,
 }
 
 impl RateLimitStage {
     pub fn from_config(config: &Map<String, Value>) -> Result<Self, PipelineError> {
-        let per_minute = config
-            .get("max_requests_per_minute")
-            .and_then(Value::as_u64)
-            .map(|value| value as u32);
-        let key = "llm".to_string();
-        let limiter = per_minute.filter(|limit| *limit > 0).and_then(|limit| {
-            CallLimiter::new(
-                vec![CallLimitSpec {
-                    key: key.clone(),
-                    per_minute: limit,
-                    min_interval: std::time::Duration::ZERO,
-                }],
-                CallLimiterOptions::default(),
-            )
-        });
         Ok(Self {
             order: config.get("order").and_then(Value::as_i64).unwrap_or(200),
-            key,
-            limiter,
+            max_requests_per_minute: config
+                .get("max_requests_per_minute")
+                .and_then(Value::as_u64)
+                .map(|value| value as usize)
+                .unwrap_or(60),
+            hits: std::sync::Mutex::new(std::collections::HashMap::new()),
         })
     }
 }
@@ -422,13 +514,49 @@ impl PipelineStage for RateLimitStage {
         self.order
     }
 
-    async fn process(&self, _ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
-        if let Some(limiter) = &self.limiter {
-            limiter
-                .acquire(&self.key)
-                .map_err(PipelineError::RateLimit)?;
+    fn name(&self) -> &'static str {
+        "RateLimitStage"
+    }
+
+    async fn process(&self, ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
+        let session_id = ctx
+            .session_state
+            .as_ref()
+            .and_then(|state| state.get("session_id"))
+            .map(python_str)
+            .unwrap_or_else(|| "default".to_string());
+        let key = format!("{}:{session_id}", ctx.entry_point_id);
+        let now = std::time::Instant::now();
+        let mut hits = self
+            .hits
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let bucket = hits.entry(key).or_default();
+        bucket.retain(|at| now.duration_since(*at) < std::time::Duration::from_secs(60));
+        if bucket.len() >= self.max_requests_per_minute {
+            return Ok(PipelineResult::reject(format!(
+                "Rate limit exceeded: {} req/min for session '{session_id}'",
+                self.max_requests_per_minute
+            )));
         }
+        bucket.push(now);
         Ok(PipelineResult::pass())
+    }
+}
+
+fn python_str(value: &Value) -> String {
+    match value {
+        Value::Null => "None".to_string(),
+        Value::Bool(flag) => {
+            if *flag {
+                "True".to_string()
+            } else {
+                "False".to_string()
+            }
+        }
+        Value::String(text) => text.clone(),
+        Value::Number(number) => number.to_string(),
+        other => other.to_string(),
     }
 }
 
@@ -446,6 +574,10 @@ mod tests {
     impl PipelineStage for FixedStage {
         fn order(&self) -> i64 {
             self.order
+        }
+
+        fn name(&self) -> &'static str {
+            "FixedStage"
         }
 
         async fn process(&self, _ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
@@ -501,66 +633,99 @@ mod tests {
         ];
         let runner = PipelineRunner::new(stages);
         let error = runner.run(ctx()).await.unwrap_err();
-        assert_eq!(error.stage_name, "stage[0]");
-        assert_eq!(error.reason, "nope");
-        assert_eq!(error.to_string(), "Pipeline rejected by stage[0]: nope");
-    }
-
-    #[tokio::test]
-    async fn input_validation_rejects_missing_and_too_large() {
-        let config = json!({"required_fields": ["message"], "max_input_bytes": 100})
-            .as_object()
-            .unwrap()
-            .clone();
-        let stage = InputValidationStage::from_config(&config).unwrap();
-        assert_eq!(
-            stage.process(&ctx()).await.unwrap().action(),
-            Action::Continue
-        );
-        let missing = PipelineContext {
-            entry_point_id: "start".into(),
-            ..PipelineContext::default()
+        let PipelineRunError::Rejected(rejection) = error else {
+            panic!("expected a rejection");
         };
+        assert_eq!(rejection.stage_name, "FixedStage");
+        assert_eq!(rejection.reason, "nope");
         assert_eq!(
-            stage.process(&missing).await.unwrap().action(),
-            Action::Reject
-        );
-        let mut large = ctx();
-        large
-            .input_data
-            .insert("blob".into(), json!("x".repeat(100)));
-        assert_eq!(
-            stage.process(&large).await.unwrap().action(),
-            Action::Reject
+            rejection.to_string(),
+            "Pipeline rejected by FixedStage: nope"
         );
     }
 
+    fn schema_config(schemas: serde_json::Value) -> Map<String, Value> {
+        json!({"schemas": schemas}).as_object().unwrap().clone()
+    }
+
     #[tokio::test]
-    async fn cost_guard_reads_metadata() {
-        let config = json!({"max_cost_per_request": 0.5})
-            .as_object()
-            .unwrap()
-            .clone();
-        let stage = CostGuardStage::from_config(&config).unwrap();
+    async fn input_validation_uses_per_entry_point_schemas() {
+        let config = schema_config(json!({
+            "start": {"message": "str", "count": "int"},
+            "other": {"flag": "bool"}
+        }));
+        let stage = InputValidationStage::from_config(&config).unwrap();
         let mut request = ctx();
-        request
-            .metadata
-            .insert("estimated_cost".into(), json!(0.25));
+        request.input_data.insert("count".into(), json!(2));
         assert_eq!(
             stage.process(&request).await.unwrap().action(),
             Action::Continue
         );
+
+        let missing = PipelineContext {
+            entry_point_id: "start".into(),
+            input_data: json!({"message": "hi"}).as_object().unwrap().clone(),
+            ..PipelineContext::default()
+        };
+        let result = stage.process(&missing).await.unwrap();
+        assert_eq!(result.action(), Action::Reject);
+        assert_eq!(
+            result.rejection_reason.as_deref(),
+            Some("Missing required input key: 'count'")
+        );
+
+        let mut wrong = ctx();
+        wrong.input_data.insert("count".into(), json!("two"));
+        let result = stage.process(&wrong).await.unwrap();
+        assert_eq!(result.action(), Action::Reject);
+        assert_eq!(
+            result.rejection_reason.as_deref(),
+            Some("Input key 'count' has type str, expected int")
+        );
+
+        // No schema for this entry point: pass.
+        let unknown = PipelineContext {
+            entry_point_id: "unknown".into(),
+            ..PipelineContext::default()
+        };
+        assert_eq!(
+            stage.process(&unknown).await.unwrap().action(),
+            Action::Continue
+        );
+    }
+
+    #[tokio::test]
+    async fn cost_guard_uses_upstream_budget_and_text() {
+        let stage = CostGuardStage::from_config(&Map::new()).unwrap();
+        let mut request = ctx();
         request
             .metadata
             .insert("estimated_cost".into(), json!(0.75));
         assert_eq!(
             stage.process(&request).await.unwrap().action(),
-            Action::Reject
+            Action::Continue,
+            "0.75 is under the default $1 budget"
         );
+        request.metadata.insert("estimated_cost".into(), json!(1.5));
+        let result = stage.process(&request).await.unwrap();
+        assert_eq!(result.action(), Action::Reject);
+        assert_eq!(
+            result.rejection_reason.as_deref(),
+            Some("Estimated cost $1.5000 exceeds budget $1.0000")
+        );
+
+        request
+            .metadata
+            .insert("estimated_cost".into(), json!("expensive"));
+        let error = match stage.process(&request).await {
+            Ok(_) => panic!("non-numeric cost must error"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("not supported"));
     }
 
     #[tokio::test]
-    async fn rate_limit_rejects_over_budget() {
+    async fn rate_limit_keys_by_entry_point_and_session() {
         let config = json!({"max_requests_per_minute": 1})
             .as_object()
             .unwrap()
@@ -570,7 +735,57 @@ mod tests {
             stage.process(&ctx()).await.unwrap().action(),
             Action::Continue
         );
-        assert!(stage.process(&ctx()).await.is_err());
+        let result = stage.process(&ctx()).await.unwrap();
+        assert_eq!(result.action(), Action::Reject);
+        assert_eq!(
+            result.rejection_reason.as_deref(),
+            Some("Rate limit exceeded: 1 req/min for session 'default'")
+        );
+
+        // A different entry point has its own bucket.
+        let mut other = ctx();
+        other.entry_point_id = "other".into();
+        assert_eq!(
+            stage.process(&other).await.unwrap().action(),
+            Action::Continue
+        );
+    }
+
+    #[tokio::test]
+    async fn rate_limit_zero_rejects_every_request() {
+        let config = json!({"max_requests_per_minute": 0})
+            .as_object()
+            .unwrap()
+            .clone();
+        let stage = RateLimitStage::from_config(&config).unwrap();
+        assert_eq!(
+            stage.process(&ctx()).await.unwrap().action(),
+            Action::Reject
+        );
+    }
+
+    struct FailingStage;
+
+    #[async_trait]
+    impl PipelineStage for FailingStage {
+        fn name(&self) -> &'static str {
+            "FailingStage"
+        }
+
+        async fn process(&self, _ctx: &PipelineContext) -> Result<PipelineResult, PipelineError> {
+            Err(PipelineError::Message("boom".into()))
+        }
+    }
+
+    #[tokio::test]
+    async fn stage_errors_are_not_disguised_as_rejections() {
+        let runner = PipelineRunner::new(vec![Arc::new(FailingStage)]);
+        let error = runner.run(ctx()).await.unwrap_err();
+        let PipelineRunError::Stage { stage, source } = error else {
+            panic!("expected a stage error");
+        };
+        assert_eq!(stage, "FailingStage");
+        assert_eq!(source.to_string(), "boom");
     }
 
     #[test]
@@ -592,11 +807,11 @@ mod tests {
         let registry = StageRegistry::with_builtins();
         let runner = registry
             .build_pipeline(&[
-                json!({"type": "cost_guard", "order": 300}),
-                json!({"type": "input_validation", "order": 100}),
+                json!({"type": "cost_guard", "order": 50}),
+                json!({"type": "input_validation", "order": 250}),
             ])
             .unwrap();
         let order: Vec<i64> = runner.stages().iter().map(|stage| stage.order()).collect();
-        assert_eq!(order, vec![100, 300]);
+        assert_eq!(order, vec![50, 250]);
     }
 }

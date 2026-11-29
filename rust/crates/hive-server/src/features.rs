@@ -58,6 +58,30 @@ pub fn resolve_flag_with_env(
     }
 }
 
+fn json_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64().is_some_and(|value| value != 0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+    }
+}
+
+/// `stall_check` upstream uses `bool(config.get(...))`, not a strict bool.
+fn resolve_truthy_with_env(
+    config: &Map<String, Value>,
+    key: &str,
+    env: Option<&str>,
+    default: bool,
+) -> bool {
+    if let Some(value) = env.and_then(parse_env_bool) {
+        return value;
+    }
+    config.get(key).map(json_truthy).unwrap_or(default)
+}
+
 fn resolve_flag(config: &Map<String, Value>, key: &str, env_name: &str, default: bool) -> bool {
     let env = std::env::var(env_name).ok();
     resolve_flag_with_env(config, key, env.as_deref(), default)
@@ -96,10 +120,10 @@ pub fn feature_flags(home: &Home) -> Map<String, Value> {
     );
     features.insert(
         "stall_check".to_string(),
-        Value::Bool(resolve_flag(
+        Value::Bool(resolve_truthy_with_env(
             &config,
             "stall_check",
-            "HIVE_STALL_CHECK",
+            std::env::var("HIVE_STALL_CHECK").ok().as_deref(),
             false,
         )),
     );
@@ -157,17 +181,39 @@ mod tests {
 
     #[test]
     fn non_boolean_file_values_fall_through_to_default() {
-        let config = config(&[
-            ("memory_timeline", Value::String("true".to_string())),
-            ("stall_check", Value::from(1)),
-        ]);
+        let config = config(&[("memory_timeline", Value::String("true".to_string()))]);
         assert!(!resolve_flag_with_env(
             &config,
             "memory_timeline",
             None,
             false
         ));
-        assert!(!resolve_flag_with_env(&config, "stall_check", None, false));
+    }
+
+    #[test]
+    fn stall_check_uses_python_truthiness() {
+        for (value, expected) in [
+            (Value::from(1), true),
+            (Value::from(0), false),
+            (Value::String("true".into()), true),
+            (Value::String(String::new()), false),
+            (Value::Null, false),
+            (Value::Array(vec![Value::Bool(true)]), true),
+        ] {
+            let config = config(&[("stall_check", value.clone())]);
+            assert_eq!(
+                resolve_truthy_with_env(&config, "stall_check", None, false),
+                expected,
+                "{value}"
+            );
+        }
+        let config = config(&[("stall_check", Value::Bool(true))]);
+        assert!(!resolve_truthy_with_env(
+            &config,
+            "stall_check",
+            Some("0"),
+            false
+        ));
     }
 
     #[test]
