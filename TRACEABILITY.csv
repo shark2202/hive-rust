@@ -134,16 +134,16 @@ framework/llm/mock.py,199,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.
 framework/llm/model_catalog.py,291,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
 framework/llm/provider.py,225,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
 framework/llm/stream_events.py,132,RT-02,rust/crates/hive-llm/src/,contracts/config-keys.json,todo,in_progress,hive-llm 115 + hive-llm-transport 83 tests
-framework/loader/__init__.py,4,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/agent_loader.py,2082,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/cli.py,1050,CLI-01,rust/crates/hive-cli/src/loader.rs,contracts/cli-surface.json,todo,todo,-
-framework/loader/mcp_cli.py,151,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/mcp_client.py,1140,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/mcp_connection_manager.py,401,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
-framework/loader/mcp_errors.py,97,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
+framework/loader/__init__.py,4,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/agent_loader.py,2082,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/cli.py,1050,CLI-01,rust/crates/hive-cli/src/loader.rs,contracts/cli-surface.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/mcp_cli.py,151,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/mcp_client.py,1140,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/mcp_connection_manager.py,401,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
+framework/loader/mcp_errors.py,97,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
 framework/loader/mcp_registry.py,1063,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-mcp agent in progress
 framework/loader/mcp_registry_cli.py,982,CLI-04,rust/crates/hive-cli/src/mcp_registry.rs,contracts/cli-surface.json,todo,in_progress,hive-mcp agent in progress
-framework/loader/preload_validation.py,188,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,todo,-
+framework/loader/preload_validation.py,188,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-loader 101 tests (loader parts); tool_registry separate
 framework/loader/tool_registry.py,1720,RT-23,rust/crates/hive-agentloop/src/loader/,contracts/tool-definitions.json,todo,in_progress,hive-tools 141 tests
 framework/maintenance/__init__.py,7,RT-15,rust/crates/hive-colony/src/maintenance/,contracts/config-keys.json,todo,in_progress,hive-maintenance 63 tests
 framework/maintenance/archive.py,89,RT-15,rust/crates/hive-colony/src/maintenance/,contracts/config-keys.json,todo,in_progress,hive-maintenance 63 tests
@@ -208,34 +208,34 @@ framework/server/queen_mail_mcp.py,66,SRV-01,rust/crates/hive-server/src/,contra
 framework/server/queen_models.py,85,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/queen_orchestrator.py,2037,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/routes_claude_code_queens.py,50,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_colonies.py,1597,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_colonies.py,1597,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/routes_colony_tools.py,365,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_colony_workers.py,1881,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_colony_workers.py,1881,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/routes_config.py,1500,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/routes_credentials.py,942,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_events.py,610,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_execution.py,2350,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_events.py,610,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-sessions 66 tests
+framework/server/routes_execution.py,2350,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-sessions 66 tests
 framework/server/routes_logs.py,32,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/routes_maintenance.py,102,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_mcp.py,309,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_memories.py,335,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_messages.py,89,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_mcp.py,309,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
+framework/server/routes_memories.py,335,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
+framework/server/routes_messages.py,89,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-sessions 66 tests
 framework/server/routes_models.py,427,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_prompts.py,170,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_prompts.py,170,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/routes_queen_tools.py,678,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_queens.py,1058,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_queens.py,1058,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/routes_sentinel.py,249,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/routes_sessions.py,3265,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-session 15 tests (cold/state subset)
-framework/server/routes_skills.py,1208,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_skills.py,1208,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/routes_soul.py,213,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_tasks.py,124,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/routes_workers.py,443,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/routes_tasks.py,124,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
+framework/server/routes_workers.py,443,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-server-queens 28 tests
 framework/server/session_fork.py,174,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/session_manager.py,2298,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-session 15 tests (cold/state)
 framework/server/session_titles.py,143,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/sse.py,73,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
 framework/server/stall_check.py,136,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
-framework/server/streamtoken_refresh.py,419,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,todo,-
+framework/server/streamtoken_refresh.py,419,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,in_progress,hive-streamtoken 66 tests
 framework/server/tests/__init__.py,0,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,reference,reference
 framework/server/tests/conftest.py,12,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,reference,reference
 framework/server/tests/test_api.py,1128,SRV-01,rust/crates/hive-server/src/,contracts/openapi.json;contracts/asyncapi.json,todo,reference,reference

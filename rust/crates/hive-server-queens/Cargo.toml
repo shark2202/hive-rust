@@ -1,0 +1,37 @@
+[package]
+name = "hive-server-queens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+# `multipart` is the only feature this crate needs beyond the workspace
+# baseline: the queen avatar endpoint is multipart/form-data upstream.
+axum = { workspace = true, features = ["multipart"] }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-queen = { path = "../hive-queen" }
+hive-colony = { path = "../hive-colony" }
+hive-session = { path = "../hive-session" }
+hive-tasks = { path = "../hive-tasks" }
+hive-skills = { path = "../hive-skills" }
+hive-mcp = { path = "../hive-mcp" }
+hive-memory = { path = "../hive-memory" }
+hive-server = { path = "../hive-server" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# Not a workspace dependency; fixed at the version axum already pulls in.
+# `ServiceExt::oneshot` drives the router in-process (no sockets, R-020).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

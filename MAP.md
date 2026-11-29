@@ -111,8 +111,8 @@
 | RT-19 | Claude Code Queens（外部 runner 协议） | `framework/server/claude_code_queens.py` | 协议测试 | RT-11 | todo |
 | RT-20 | 代码分析工具（AST analyze/grep/LSP） | `framework/tools/*ast*`、`loader` | 工具契约测试 | RT-07 | todo |
 | RT-21 | 资源/图表/长期记忆评测运行时 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-17 | todo |
-| RT-22 | SSE/流 token/视觉回退/native HTTP | `framework/server/sse.py`、`streamtoken*` | 帧对齐测试 | RT-01 | todo |
-| RT-23 | Loader（agent loader、技能加载、动态注册表替代） | `framework/loader/`（6854 行） | ADR-006；显式注册表测试 | RT-07 | todo |
+| RT-22 | SSE/流 token/视觉回退/native HTTP | `framework/server/sse.py`、`streamtoken*` | 帧对齐测试 | in_progress (2026-11-30) | `hive-streamtoken` 66 tests（刷新/去重/退避/vision fallback/native HTTP）；SSE 在 server core |
+| RT-23 | Loader（agent loader、技能加载、动态注册表替代） | `framework/loader/`（6854 行） | ADR-006；显式注册表测试 | in_progress (2026-11-30) | `hive-loader` 101 tests（agent/queen/worker 加载、provider/token、工具选择、显式注册表） |
 | RT-24 | 运行时装配与启动（boot、provider、工具、session manager） | `framework/server/app.py`、`host/` | `hive serve` 冒烟 | RT-05–23 | todo |
 
 ## W3 — HTTP 服务（G3）
@@ -121,14 +121,14 @@
 | --- | --- | --- | --- | --- | --- |
 | SRV-01 | Axum 基础：路由、JSON 信封、错误、CORS、日志、请求 ID | `framework/server/app.py` | 中间件测试 | FND、RT-01 | in_progress (2026-11-30) | `hive-server` 63 tests（router/middleware/SSE/static/health） |
 | SRV-02 | 启动/健康/特性/版本/静态 dashboard | `framework/server/app.py`、`boot_status.py` | `/api/health` 等契约 | SRV-01 | in_progress (2026-11-30) | 含在 63 tests；OpenAPI 5 ops 已接 |
-| SRV-03 | 会话读/写/创建/fork/标题/附件 | `routes_sessions.py`（3265 行） | OpenAPI 对等 | SRV-01、DATA-12 | todo |
-| SRV-04 | Queens/Colonies/Workers/Agents | `routes_queens.py`、`routes_colonies.py`、`routes_colony_workers.py`、`routes_workers.py` | OpenAPI 对等 | SRV-01、RT-11 | todo |
+| SRV-03 | 会话读/写/创建/fork/标题/附件 | `routes_sessions.py`（3265 行） | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-sessions` 66 tests（history/detail/create/fork/title/delete/snapshot/SSE/messages/attachments/report） |
+| SRV-04 | Queens/Colonies/Workers/Agents | `routes_queens.py`、`routes_colonies.py`、`routes_colony_workers.py`、`routes_workers.py` | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-queens` 28 tests（queens/colonies/agents/tasks/mcp/skills/memories/prompts/channels） |
 | SRV-05 | 配置/凭据/模型/供应商/限流 | `routes_config.py`、`routes_credentials.py`、`routes_models.py` | OpenAPI 对等 | SRV-01、DATA-05–11 | todo |
-| SRV-06 | 技能/记忆/提示词/MCP | `routes_skills.py`、`routes_memories.py`、`routes_prompts.py`、`routes_mcp.py` | OpenAPI 对等 | SRV-01、DATA-07–08 | todo |
+| SRV-06 | 技能/记忆/提示词/MCP | `routes_skills.py`、`routes_memories.py`、`routes_prompts.py`、`routes_mcp.py` | OpenAPI 对等 | in_progress (2026-11-30) | 含在 `hive-server-queens` 28 tests |
 | SRV-07 | 任务/事件/日志/维护/Sentinel | `routes_tasks.py`、`routes_events.py`、`routes_logs.py`、`routes_maintenance.py`、`routes_sentinel.py` | OpenAPI 对等 | SRV-01、RT-14–15 | todo |
-| SRV-08 | 聊天/执行/流（SSE）/消息 | `routes_execution.py`、`routes_messages.py`、`sse.py` | SSE 帧对齐 | SRV-01、RT-05、RT-22 | todo |
-| SRV-09 | 通道/QueenMail/Claude Code Queens | `channels.py`、`routes_claude_code_queens.py` | OpenAPI/AsyncAPI 对等 | SRV-01、RT-17–19 | todo |
-| SRV-10 | 报告包/附件/上传下载 | `_session_report.py`、`routes_sessions.py` | 字节级/哈希测试 | SRV-03 | todo |
+| SRV-08 | 聊天/执行/流（SSE）/消息 | `routes_execution.py`、`routes_messages.py`、`sse.py` | SSE 帧对齐 | in_progress (2026-11-30) | 含在 `hive-server-sessions` 66 tests（chat/events/SSE） |
+| SRV-09 | 通道/QueenMail/Claude Code Queens | `channels.py`、`routes_claude_code_queens.py` | OpenAPI/AsyncAPI 对等 | in_progress (2026-11-30) | 含在 `hive-server-queens` 28 tests（channels/queen-mail/claude-code 路由） |
+| SRV-10 | 报告包/附件/上传下载 | `_session_report.py`、`routes_sessions.py` | 字节级/哈希测试 | in_progress (2026-11-30) | 含在 `hive-server-sessions` 66 tests（附件/report-bundle） |
 | SRV-11 | 226/226 OpenAPI 覆盖率门禁 | `contracts/openapi.json` | `scripts/check-contracts.sh` | SRV-01–10 | todo |
 | SRV-12 | 静态 dashboard 托管（外部 dist） | `framework/server/app.py` | 文件服务测试 | SRV-01 | todo |
 | SRV-13 | 契约测试套件（每路由 golden） | `contracts/api-responses/`（go 端口） | `cargo test` + 报告 | SRV-01–10 | todo |

@@ -1,0 +1,26 @@
+[package]
+name = "hive-streamtoken"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+reqwest.workspace = true
+hive-home = { path = "../hive-home" }
+hive-conf = { path = "../hive-conf" }
+hive-llm = { path = "../hive-llm" }
+hive-credentials = { path = "../hive-credentials" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

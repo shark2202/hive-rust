@@ -1,0 +1,33 @@
+[package]
+name = "hive-server-sessions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+# `multipart` is needed by POST /api/sessions/{id}/upload-attachment. Enabling
+# an axum feature does not add a workspace dependency (R-023).
+axum = { workspace = true, features = ["multipart"] }
+futures.workspace = true
+async-trait.workspace = true
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-session = { path = "../hive-session" }
+hive-eventbus = { path = "../hive-eventbus" }
+hive-server = { path = "../hive-server" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# Same in-process router driver as hive-server: `tower` is already in the
+# lockfile as axum's own dependency (exact version, no new graph).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

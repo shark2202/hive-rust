@@ -1,0 +1,33 @@
+[package]
+name = "hive-loader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+regex.workspace = true
+walkdir.workspace = true
+hive-types = { path = "../hive-types" }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-skills = { path = "../hive-skills" }
+hive-tools = { path = "../hive-tools" }
+hive-queen = { path = "../hive-queen" }
+hive-agentloop = { path = "../hive-agentloop" }
+hive-mcp = { path = "../hive-mcp" }
+hive-credentials = { path = "../hive-credentials" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
