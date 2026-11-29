@@ -302,11 +302,45 @@ fn first_session_id(raw: Option<&str>) -> Option<String> {
     let raw = raw?;
     for pair in raw.split('&') {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        if key == "session_id" && !value.is_empty() {
-            return Some(value.to_string());
+        if key == "session_id" {
+            return Some(percent_decode(value));
         }
     }
     None
+}
+
+/// Python treats an empty/absent `session_id` as unscoped.
+fn scoped_session_id(raw: Option<&str>) -> Option<String> {
+    first_session_id(raw).filter(|value| !value.is_empty())
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                out.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[index + 1..index + 3]).ok();
+                if let Some(byte) = hex.and_then(|hex| u8::from_str_radix(hex, 16).ok()) {
+                    out.push(byte);
+                    index += 3;
+                } else {
+                    out.push(bytes[index]);
+                    index += 1;
+                }
+            }
+            byte => {
+                out.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// `GET /api/browser/status`.
@@ -314,7 +348,7 @@ pub async fn browser_status(
     State(state): State<GroupState>,
     RawQuery(raw): RawQuery,
 ) -> Json<Value> {
-    Json(status_payload(&state, first_session_id(raw.as_deref()).as_deref()).await)
+    Json(status_payload(&state, scoped_session_id(raw.as_deref()).as_deref()).await)
 }
 
 #[derive(Debug, PartialEq)]
@@ -355,7 +389,7 @@ pub async fn browser_status_stream(
 ) -> Response {
     let hub = SseHub::new();
     let subscription = hub.subscribe_with_heartbeat(16, Duration::from_secs(15));
-    let session_id = first_session_id(raw.as_deref());
+    let session_id = scoped_session_id(raw.as_deref());
 
     let first = status_payload(&state, session_id.as_deref()).await;
     hub.publish(&SseFrame::event("status", first.clone()));

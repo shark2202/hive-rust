@@ -81,10 +81,9 @@ pub fn build_app_with_state(state: AppState) -> Router {
     let config =
         hive_server_config::router().with_state(hive_server_config::GroupState::new(home.clone()));
     let global = hive_server_global::router().with_state(hive_server_global::GroupState::new());
-    let mut browser_state = hive_server_browser::GroupState::new(home);
-    // The composition owns the resolved dashboard path; pass the same one to
-    // the route group so `/` and the SPA fallback agree.
-    browser_state.frontend = state.frontend_dist.clone();
+    // Dashboard hosting stays with `hive-server`'s static fallback in this
+    // composition; the browser group only owns browser/discover routes.
+    let browser_state = hive_server_browser::GroupState::new(home);
     let browser = hive_server_browser::router().with_state(browser_state);
     apply_global_layers(
         base.merge(sessions)
@@ -362,6 +361,31 @@ mod composition_tests {
         assert_eq!(marker.port, 1234);
         clear_server_marker(&home);
         assert!(!path.exists());
+    }
+
+    #[tokio::test]
+    async fn global_browser_and_discover_are_merged() {
+        let (status, _, body) = get(build_app(home(), None), "/api/global/data/tables").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "body: {body}");
+        let (status, _, _) = get(build_app(home(), None), "/api/browser/status").await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _, _) = get(build_app(home(), None), "/api/discover").await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn non_get_unknown_path_is_404_without_dashboard() {
+        let response = build_app(home(), None)
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/no-such-page")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

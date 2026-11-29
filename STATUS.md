@@ -114,8 +114,9 @@ operations: 226/226 covered
 ```
 
 已合并进 `hive serve` 的路由组：server core（health/startup/features/version）、
-sessions、queens、config、channels/queen-mail。缺失集中在 browser/crm/global-data/
-models/queen tools/session extras。
+sessions、queens、config、global-data/CRM、browser/discover、channels/queen-mail。
+无 OpenAPI 缺口；需要外部服务的路由返回上游一致的 401/501/503。
+`scripts/verify-all.sh`：37/37 crate 机械 PASS。
 
 ## 5. 已知差异 / 风险
 
