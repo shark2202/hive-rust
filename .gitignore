@@ -1,5 +1,6 @@
 # Rust
 /rust/target/
+/rust/target-agent-*/
 **/*.rs.bk
 
 # Reference snapshot (rebuilt by scripts/fetch-reference.sh)

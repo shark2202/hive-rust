@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FND-01 | Cargo workspace、工具链、`forbid(unsafe_code)`、CI 骨架 | — | `cargo build/test/clippy` | — | done (2026-11-29) | `cargo test --workspace` 40 tests pass；`cargo clippy ... -D warnings` exit 0；CI 三平台 |
 | FND-02 | 版本与构建元数据（`version`、`hive --version`） | `core/hive/__init__.py`、`core/pyproject.toml` | `version` 输出对等 | FND-01 | done (2026-11-29) | `hive --version` → `hive 1.0.15-rs.1`；`hive-foundation::version` 2 tests |
-| FND-03 | 原子文件写、权限、临时文件、符号链接语义 | `framework/utils/io.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::atomicfs` 5 tests（含 0600 权限、overwrite） |
+| FND-03 | 原子文件写、权限、临时文件、符号链接语义 | `framework/utils/io.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::atomicfs` 5 tests；`text::humanize_slug` 3 tests |
 | FND-04 | `HIVE_HOME` 路径解析与目录树 | `framework/config.py`、`framework/utils/` | 路径矩阵测试 | FND-01 | done (2026-11-29) | `hive-home` 5 tests（layout、expanduser、0700） |
 | FND-05 | 配置加载/保存（JSON/JSON5/环境变量/默认值） | `framework/config.py` | `contracts/config-keys.json` | FND-04 | in_progress (2026-11-29) | `hive-conf` 5 tests（BOM、type rules、max_tool_result_chars）；worker catalog 待 RT-02 |
 | FND-06 | 环境变量契约（读取、覆盖、清理） | `framework/utils/python_env.py` 等 | `contracts/env-vars.json` | FND-05 | todo | — |
@@ -41,9 +41,9 @@
 | FND-09 | 日志与运行日志 | `framework/observability/`、`framework/runtimelogs/` | 格式测试 | FND-01 | in_progress (2026-11-29) | `hive-foundation::logging` 3 tests（20MiB×3、HIVE_NO_FILE_LOG）；运行日志 rings 待做 |
 | FND-10 | 参数/帮助文本工具（argparse 语义） | `framework/loader/cli.py` 等 | CLI help 黄金用例 | FND-01 | todo | — |
 | FND-11 | Python 环境探测（`pyenv`/解释器选择） | `framework/utils/python_env.py` | 上游行为测试 | FND-06 | in_progress (2026-11-29) | `hive-foundation::pyenv` 5 tests（int/float 语义、uv PYTHONHOME 子进程清理）；解释器选择待做 |
-| FND-12 | 网络守卫（SSRF/地址校验） | `framework/netguard/` | 单元/边界测试 | FND-01 | todo | — |
+| FND-12 | 网络守卫（SSRF/地址校验） | `go_hive/internal/netguard`（Go-only） | 单元/边界测试 | FND-01 | done (2026-11-29) | `hive-foundation::netguard` 8 tests（URL 解析、CIDR、host 列表、DNS 注入） |
 | FND-13 | 运行时健康状态机 | `framework/host/runtime_health.py` | 单元测试 | FND-01 | done (2026-11-29) | `hive-foundation::runtimehealth` 3 tests |
-| FND-14 | 附件工具（文件名净化/MIME/文本探测） | `tools/src/aden_tools/utils/attachments.py`（参考） | go 对等用例 | FND-01 | todo | — |
+| FND-14 | 附件工具（文件名净化/MIME/文本探测） | `tools/src/aden_tools/utils/attachments.py`（参考） | go 对等用例 | FND-01 | done (2026-11-29) | `hive-foundation::attachments` 10 tests（净化/去重/200 字符/符号链接） |
 | FND-15 | 质量/校验工具（`quality`、幂等检查） | `framework/quality/`（若存） | 单元测试 | FND-01 | todo | — |
 | FND-16 | 参考快照脚本与 MANIFEST 校验 | `reference/SOURCE.md` | `shasum -c` | — | done (2026-11-29) | `reference/MANIFEST.sha256`（583 项） |
 

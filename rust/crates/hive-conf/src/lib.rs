@@ -14,6 +14,13 @@ use std::fs;
 use hive_home::Home;
 use serde_json::{Map, Value};
 
+/// Terminal output-token default (`DEFAULT_MAX_TOKENS`).
+pub const DEFAULT_MAX_TOKENS: i64 = 8192;
+/// Terminal context-window default (`DEFAULT_MAX_CONTEXT_TOKENS`).
+pub const DEFAULT_MAX_CONTEXT_TOKENS: i64 = 32_000;
+/// OpenRouter API base.
+pub const OPENROUTER_API_BASE: &str = "https://openrouter.ai/api/v1";
+
 /// Read the global configuration object.
 pub fn load(home: &Home) -> Map<String, Value> {
     let Ok(bytes) = fs::read(home.configuration_file()) else {
@@ -84,6 +91,113 @@ fn numeric_env_int(text: &str) -> Option<i64> {
     }
     let value: i64 = digits.parse().ok()?;
     Some(if negative { -value } else { value })
+}
+
+/// The `llm` model section.
+pub fn llm_section(home: &Home) -> Option<Map<String, Value>> {
+    section(home, "llm")
+}
+
+/// The `worker_llm` model section.
+pub fn worker_llm_section(home: &Home) -> Option<Map<String, Value>> {
+    section(home, "worker_llm")
+}
+
+/// A queen's own model section under `queen_llm`, when it names a provider
+/// and a non-blank model.
+///
+/// Parity: `framework/config.py::get_queen_llm_section`.
+pub fn queen_llm_section(home: &Home, queen_id: Option<&str>) -> Option<Map<String, Value>> {
+    let queen_id = queen_id?;
+    let sections = section(home, "queen_llm")?;
+    let section = sections.get(queen_id)?.as_object()?.clone();
+    let provider = section.get("provider")?.as_str().unwrap_or_default();
+    let model = section.get("model")?.as_str().unwrap_or_default();
+    if provider.is_empty() || model.trim().is_empty() {
+        return None;
+    }
+    Some(section)
+}
+
+/// `provider/model` for a model section (OpenRouter's redundant prefix
+/// stripped), as LiteLLM takes it.
+///
+/// Parity: `framework/config.py::section_model`.
+pub fn section_model(section: &Map<String, Value>) -> Option<String> {
+    let provider = section.get("provider")?.as_str()?;
+    let mut model = section.get("model")?.as_str()?.trim().to_string();
+    if provider.eq_ignore_ascii_case("openrouter")
+        && model.to_lowercase().starts_with("openrouter/")
+    {
+        model = model["openrouter/".len()..].to_string();
+    }
+    Some(format!("{provider}/{model}"))
+}
+
+/// A model section's non-empty `extra_body` object.
+///
+/// Parity: `framework/config.py::section_extra_body`.
+pub fn section_extra_body(section: &Map<String, Value>) -> Option<Map<String, Value>> {
+    match section.get("extra_body") {
+        Some(Value::Object(map)) if !map.is_empty() => Some(map.clone()),
+        _ => None,
+    }
+}
+
+/// `llm.max_tokens`, else the terminal default.
+///
+/// The model-catalogue fallback lands with `hive-llm` (RT-02).
+///
+/// Parity: `framework/config.py::get_max_tokens`.
+pub fn max_tokens(home: &Home) -> i64 {
+    llm_section(home)
+        .and_then(|section| section.get("max_tokens").and_then(numeric_config_int))
+        .unwrap_or(DEFAULT_MAX_TOKENS)
+}
+
+/// `llm.max_context_tokens`, else `fallback`.
+///
+/// Parity: `framework/config.py::get_max_context_tokens`.
+pub fn max_context_tokens(home: &Home, fallback: i64) -> i64 {
+    llm_section(home)
+        .and_then(|section| {
+            section
+                .get("max_context_tokens")
+                .and_then(numeric_config_int)
+        })
+        .unwrap_or(fallback)
+}
+
+/// `worker_llm.max_tokens`, else the main `max_tokens`.
+///
+/// Parity: `framework/config.py::get_worker_max_tokens`.
+pub fn worker_max_tokens(home: &Home) -> i64 {
+    worker_llm_section(home)
+        .and_then(|section| section.get("max_tokens").and_then(numeric_config_int))
+        .unwrap_or_else(|| max_tokens(home))
+}
+
+/// `llm.aux_max_tokens`, else `min(DEFAULT_MAX_TOKENS, max_tokens)`.
+///
+/// Parity: `framework/config.py::get_aux_max_tokens`.
+pub fn aux_max_tokens(home: &Home) -> i64 {
+    llm_section(home)
+        .and_then(|section| section.get("aux_max_tokens").and_then(numeric_config_int))
+        .unwrap_or_else(|| DEFAULT_MAX_TOKENS.min(max_tokens(home)))
+}
+
+/// Non-empty `llm.api_keys` entries, or `None`.
+///
+/// Parity: `framework/config.py::get_api_keys`.
+pub fn api_keys(home: &Home) -> Option<Vec<String>> {
+    let keys = llm_section(home)?.get("api_keys")?.as_array()?.clone();
+    let keys: Vec<String> = keys
+        .iter()
+        .filter_map(|value| value.as_str())
+        .filter(|key| !key.is_empty())
+        .map(str::to_string)
+        .collect();
+    if keys.is_empty() { None } else { Some(keys) }
 }
 
 /// `loop.max_tool_result_chars`, or `fallback` when unset/unacceptable.
@@ -192,6 +306,63 @@ mod tests {
                 home_with(&json!({"loop": {"max_tool_result_chars": value}}).to_string());
             assert_eq!(max_tool_result_chars(&home, 99), expected, "value={value}");
         }
+    }
+
+    #[test]
+    fn token_and_context_readers_use_config_then_defaults() {
+        let (_dir, home) = home_with(
+            &json!({"llm": {"max_tokens": 4096, "max_context_tokens": 64000, "aux_max_tokens": 512}})
+                .to_string(),
+        );
+        assert_eq!(max_tokens(&home), 4096);
+        assert_eq!(max_context_tokens(&home, 32000), 64000);
+        assert_eq!(aux_max_tokens(&home), 512);
+
+        let (_dir, home) = home_with("{}");
+        assert_eq!(max_tokens(&home), DEFAULT_MAX_TOKENS);
+        assert_eq!(max_context_tokens(&home, 180_000), 180_000);
+        assert_eq!(aux_max_tokens(&home), DEFAULT_MAX_TOKENS);
+    }
+
+    #[test]
+    fn worker_max_tokens_falls_back_to_main() {
+        let (_dir, home) = home_with(&json!({"llm": {"max_tokens": 2048}}).to_string());
+        assert_eq!(worker_max_tokens(&home), 2048);
+        let (_dir, home) = home_with(
+            &json!({"llm": {"max_tokens": 2048}, "worker_llm": {"max_tokens": 4096}}).to_string(),
+        );
+        assert_eq!(worker_max_tokens(&home), 4096);
+    }
+
+    #[test]
+    fn api_keys_filters_empty_entries() {
+        let (_dir, home) = home_with(&json!({"llm": {"api_keys": ["a", "", "b"]}}).to_string());
+        assert_eq!(api_keys(&home), Some(vec!["a".into(), "b".into()]));
+        let (_dir, home) = home_with(&json!({"llm": {"api_keys": []}}).to_string());
+        assert_eq!(api_keys(&home), None);
+        let (_dir, home) = home_with("{}");
+        assert_eq!(api_keys(&home), None);
+    }
+
+    #[test]
+    fn queen_section_and_model_shape() {
+        let (_dir, home) = home_with(
+            &json!({"queen_llm": {
+                "q1": {"provider": "openrouter", "model": "openrouter/anthropic/claude-3", "extra_body": {"x": 1}},
+                "q2": {"provider": "", "model": "m"},
+                "q3": {"provider": "openai", "model": "  "}
+            }})
+            .to_string(),
+        );
+        let section = queen_llm_section(&home, Some("q1")).unwrap();
+        assert_eq!(
+            section_model(&section).as_deref(),
+            Some("openrouter/anthropic/claude-3")
+        );
+        assert_eq!(section_extra_body(&section).unwrap()["x"], 1);
+        assert!(queen_llm_section(&home, Some("q2")).is_none());
+        assert!(queen_llm_section(&home, Some("q3")).is_none());
+        assert!(queen_llm_section(&home, None).is_none());
     }
 
     #[test]

@@ -194,8 +194,19 @@ impl Home {
     pub fn trusted_repos_file(&self) -> PathBuf {
         self.root.join("trusted_repos.json")
     }
+    pub fn failed_requests_dir(&self) -> PathBuf {
+        self.root.join("failed_requests")
+    }
     pub fn queen_dir(&self, id: &str) -> PathBuf {
         self.queens_dir().join(id)
+    }
+    /// Parity: `framework/config.py::queen_profile_path`.
+    pub fn queen_profile_path(&self, queen_name: &str) -> PathBuf {
+        self.queen_dir(queen_name).join("profile.yaml")
+    }
+    /// Parity: `framework/config.py::queen_skills_dir`.
+    pub fn queen_skills_dir(&self, queen_name: &str) -> PathBuf {
+        self.queen_dir(queen_name).join("skills")
     }
     /// Parity: `framework/config.py::queen_sessions_dir`.
     pub fn queen_sessions_dir(&self, queen_name: &str) -> PathBuf {
@@ -205,9 +216,41 @@ impl Home {
     pub fn queen_session_dir(&self, queen_name: &str, session_id: &str) -> PathBuf {
         self.queen_sessions_dir(queen_name).join(session_id)
     }
+    /// Parity: `framework/config.py::colony_tracker_dir`.
+    pub fn colony_tracker_dir(&self, name: &str) -> PathBuf {
+        self.colony(name).dir.join("tracker")
+    }
+    /// Parity: `framework/config.py::colony_tracker_db_path`.
+    pub fn colony_tracker_db_path(&self, name: &str) -> PathBuf {
+        self.colony_tracker_dir(name).join("tracker.db")
+    }
+    /// Parity: `framework/config.py::colony_skills_dir`.
+    pub fn colony_skills_dir(&self, name: &str) -> PathBuf {
+        self.colony(name).dir.join("skills")
+    }
     /// Parity: `framework/config.py::colony_queens_dir`.
     pub fn colony_queens_dir(&self, name: &str) -> PathBuf {
         self.colony(name).dir.join("queens")
+    }
+    /// Parity: `framework/config.py::colony_queen_dir`.
+    pub fn colony_queen_dir(&self, colony_id: &str, queen_name: &str) -> PathBuf {
+        self.colony_queens_dir(colony_id).join(queen_name)
+    }
+    /// Parity: `framework/config.py::colony_workers_dir`.
+    pub fn colony_workers_dir(&self, name: &str) -> PathBuf {
+        self.colony(name).dir.join("workers")
+    }
+    /// Parity: `framework/config.py::colony_worker_session_dir`.
+    pub fn colony_worker_session_dir(&self, colony_id: &str, session_id: &str) -> PathBuf {
+        self.colony_workers_dir(colony_id).join(session_id)
+    }
+    /// Parity: `framework/config.py::memory_dir`.
+    pub fn memory_dir(&self, scope: &str, name: Option<&str>) -> PathBuf {
+        let base = self.memories_dir().join(scope);
+        match name {
+            Some(name) => base.join(name),
+            None => base,
+        }
     }
     /// Parity: `framework/config.py::colony_queen_session_dir`.
     pub fn colony_queen_session_dir(
@@ -295,6 +338,42 @@ mod tests {
         assert_eq!(
             home.colony_seed_conversation_dir("c1"),
             Path::new("/tmp/hive/colonies/c1/seed_conversation")
+        );
+        assert_eq!(
+            home.queen_profile_path("queen-a"),
+            Path::new("/tmp/hive/queens/queen-a/profile.yaml")
+        );
+        assert_eq!(
+            home.queen_skills_dir("queen-a"),
+            Path::new("/tmp/hive/queens/queen-a/skills")
+        );
+        assert_eq!(
+            home.colony_tracker_db_path("c1"),
+            Path::new("/tmp/hive/colonies/c1/tracker/tracker.db")
+        );
+        assert_eq!(
+            home.colony_skills_dir("c1"),
+            Path::new("/tmp/hive/colonies/c1/skills")
+        );
+        assert_eq!(
+            home.colony_queen_dir("c1", "q1"),
+            Path::new("/tmp/hive/colonies/c1/queens/q1")
+        );
+        assert_eq!(
+            home.colony_worker_session_dir("c1", "s1"),
+            Path::new("/tmp/hive/colonies/c1/workers/s1")
+        );
+        assert_eq!(
+            home.memory_dir("global", None),
+            Path::new("/tmp/hive/memories/global")
+        );
+        assert_eq!(
+            home.memory_dir("colonies", Some("c1")),
+            Path::new("/tmp/hive/memories/colonies/c1")
+        );
+        assert_eq!(
+            home.failed_requests_dir(),
+            Path::new("/tmp/hive/failed_requests")
         );
     }
 

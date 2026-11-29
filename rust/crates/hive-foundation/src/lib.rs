@@ -6,9 +6,12 @@
 #![forbid(unsafe_code)]
 
 pub mod atomicfs;
+pub mod attachments;
 pub mod clock;
 pub mod logging;
+pub mod netguard;
 pub mod platform;
 pub mod pyenv;
 pub mod runtimehealth;
+pub mod text;
 pub mod version;
