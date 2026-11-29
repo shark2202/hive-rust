@@ -1,0 +1,36 @@
+[package]
+name = "hive-server-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+# `multipart` is the avatar-upload extractor (`POST /api/config/profile/avatar`);
+# it enables no new transitive crate beyond the axum feature graph.
+axum = { workspace = true, features = ["multipart"] }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-credentials = { path = "../hive-credentials" }
+hive-llm = { path = "../hive-llm" }
+hive-ratelimit = { path = "../hive-ratelimit" }
+hive-maintenance = { path = "../hive-maintenance" }
+hive-sentinel = { path = "../hive-sentinel" }
+hive-server = { path = "../hive-server" }
+
+[dev-dependencies]
+tempfile.workspace = true
+# `tower` is not a workspace dependency; tests use `ServiceExt::oneshot` to
+# drive the router in-process (R-023: exact version already in Cargo.lock as
+# axum's own tower dependency).
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

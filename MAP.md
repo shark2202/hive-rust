@@ -106,7 +106,7 @@
 | RT-14 | Sentinel（监控、告警、修复动作） | `framework/sentinel/`（1618 行） | 单元测试 | RT-01 | in_progress (2026-11-30) | `hive-sentinel` 141 tests（1 个 flaky 待修） |
 | RT-15 | 维护/Janitor（tier-1/2/3、存档、保留策略） | `framework/maintenance/`（1525 行） | go janitor 42 测试对等 | DATA-03 | in_progress (2026-11-30) | `hive-maintenance` 63 tests |
 | RT-16 | Pipeline / stages（收敛运行器） | `framework/pipeline/`（610 行） | go playbook 对等 | RT-05 | in_progress (2026-11-30) | `hive-pipeline` 7 tests（runner/registry/input_validation/cost_guard/rate_limit）；infra stages（llm/mcp/credential/skill）待接线 |
-| RT-17 | 通道/QueenMail/发送器 | `framework/server/channels.py`、`queen_mail*` | 协议测试 | RT-01 | todo |
+| RT-17 | 通道/QueenMail/发送器 | `framework/server/channels.py`、`queen_mail*` | 协议测试 | in_progress (2026-11-30) | `hive-channels` 81 tests（channels/queen-mail/claude-code 协议） |
 | RT-18 | LLMJudge / Playbook 收敛 | `framework/server/judge.py`、`host/playbook/` | 单元测试 | RT-03 | todo |
 | RT-19 | Claude Code Queens（外部 runner 协议） | `framework/server/claude_code_queens.py` | 协议测试 | RT-11 | todo |
 | RT-20 | 代码分析工具（AST analyze/grep/LSP） | `framework/tools/*ast*`、`loader` | 工具契约测试 | RT-07 | todo |
@@ -123,9 +123,9 @@
 | SRV-02 | 启动/健康/特性/版本/静态 dashboard | `framework/server/app.py`、`boot_status.py` | `/api/health` 等契约 | SRV-01 | in_progress (2026-11-30) | 含在 63 tests；OpenAPI 5 ops 已接 |
 | SRV-03 | 会话读/写/创建/fork/标题/附件 | `routes_sessions.py`（3265 行） | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-sessions` 66 tests（history/detail/create/fork/title/delete/snapshot/SSE/messages/attachments/report） |
 | SRV-04 | Queens/Colonies/Workers/Agents | `routes_queens.py`、`routes_colonies.py`、`routes_colony_workers.py`、`routes_workers.py` | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-queens` 28 tests（queens/colonies/agents/tasks/mcp/skills/memories/prompts/channels） |
-| SRV-05 | 配置/凭据/模型/供应商/限流 | `routes_config.py`、`routes_credentials.py`、`routes_models.py` | OpenAPI 对等 | SRV-01、DATA-05–11 | todo |
+| SRV-05 | 配置/凭据/模型/供应商/限流 | `routes_config.py`、`routes_credentials.py`、`routes_models.py` | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-config` 30 tests（config/credentials/models/providers/features/rate-limits） |
 | SRV-06 | 技能/记忆/提示词/MCP | `routes_skills.py`、`routes_memories.py`、`routes_prompts.py`、`routes_mcp.py` | OpenAPI 对等 | in_progress (2026-11-30) | 含在 `hive-server-queens` 28 tests |
-| SRV-07 | 任务/事件/日志/维护/Sentinel | `routes_tasks.py`、`routes_events.py`、`routes_logs.py`、`routes_maintenance.py`、`routes_sentinel.py` | OpenAPI 对等 | SRV-01、RT-14–15 | todo |
+| SRV-07 | 任务/事件/日志/维护/Sentinel | `routes_tasks.py`、`routes_events.py`、`routes_logs.py`、`routes_maintenance.py`、`routes_sentinel.py` | OpenAPI 对等 | in_progress (2026-11-30) | `hive-server-config` 30 tests（logs/maintenance/sentinel 路由） |
 | SRV-08 | 聊天/执行/流（SSE）/消息 | `routes_execution.py`、`routes_messages.py`、`sse.py` | SSE 帧对齐 | in_progress (2026-11-30) | 含在 `hive-server-sessions` 66 tests（chat/events/SSE） |
 | SRV-09 | 通道/QueenMail/Claude Code Queens | `channels.py`、`routes_claude_code_queens.py` | OpenAPI/AsyncAPI 对等 | in_progress (2026-11-30) | 含在 `hive-server-queens` 28 tests（channels/queen-mail/claude-code 路由） |
 | SRV-10 | 报告包/附件/上传下载 | `_session_report.py`、`routes_sessions.py` | 字节级/哈希测试 | in_progress (2026-11-30) | 含在 `hive-server-sessions` 66 tests（附件/report-bundle） |

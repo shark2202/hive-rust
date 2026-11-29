@@ -314,3 +314,24 @@ Consequences:
 - 打包与 release note 必须使用同一版本常量。
 
 Trace: G4、CLI-10。
+
+## ADR-015: safe_eval 的刻意资源上限
+
+Status: accepted (2026-11-30)
+
+Context: Python `safe_eval` 允许任意精度整数（如 `1 << 5000`）与较大的重复计数；Rust 实现为避免
+内存/CPU 放大，对移位大小、重复计数（`1<<20`）和超出 `i64` 的结果返回 `ValueError`
+（verifier 探针已复现）。
+
+Decision:
+
+- 保留这些上限，作为**有意的安全差异**；错误类型/消息与上游 `ValueError` 可区分。
+- 所有上限在 `hive-orchestrator::eval` 模块文档列出，并有测试锁定。
+- 若调用方确实需要大数表达式，必须显式提高上限或改用受限 DSL，不得静默放行。
+
+Consequences:
+
+- `1 << 5000` 等极端表达式与上游结果不同；普通算式对等。
+- 交付报告与 `DELIVERY.md` 记录该差异。
+
+Trace: RT-13、G2。

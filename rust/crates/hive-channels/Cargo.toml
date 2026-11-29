@@ -1,0 +1,28 @@
+[package]
+name = "hive-channels"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+hive-types = { path = "../hive-types" }
+hive-home = { path = "../hive-home" }
+hive-foundation = { path = "../hive-foundation" }
+hive-conf = { path = "../hive-conf" }
+hive-eventbus = { path = "../hive-eventbus" }
+hive-queen = { path = "../hive-queen" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
