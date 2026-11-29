@@ -1,19 +1,19 @@
 # Mechanical verification (all crates)
 
-- Date: 2026-11-30 02:09:44
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:31
+- Commit: e0decd0
 
 ## hive-agentloop
 ```
 # Verification: hive-agentloop
 
-- Date: 2026-11-30 02:09:44
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:31
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (139 passed, 1s)
+PASS  V2a cargo test (142 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -28,13 +28,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-channels
 
-- Date: 2026-11-30 02:09:46
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:33
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (84 passed, 1s)
+PASS  V2a cargo test (84 passed, 0s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -49,13 +49,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-cli
 
-- Date: 2026-11-30 02:09:47
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:34
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (58 passed, 7s)
+PASS  V2a cargo test (58 passed, 8s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -70,13 +70,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-colony
 
-- Date: 2026-11-30 02:09:54
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:45
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (96 passed, 5s)
+PASS  V2a cargo test (96 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -91,13 +91,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-conf
 
-- Date: 2026-11-30 02:10:01
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:46
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (15 passed, 1s)
+PASS  V2a cargo test (15 passed, 0s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -112,8 +112,8 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-credentials
 
-- Date: 2026-11-30 02:10:02
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:47
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
@@ -133,8 +133,8 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-eventbus
 
-- Date: 2026-11-30 02:10:04
-- Commit: 241ab3c
+- Date: 2026-11-30 02:35:48
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
@@ -154,13 +154,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-foundation
 
-- Date: 2026-11-30 02:10:07
-- Commit: f56b2d2
+- Date: 2026-11-30 02:35:51
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (47 passed, 2s)
+PASS  V2a cargo test (47 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -175,13 +175,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-home
 
-- Date: 2026-11-30 02:10:11
-- Commit: f56b2d2
+- Date: 2026-11-30 02:35:52
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (5 passed, 0s)
+PASS  V2a cargo test (5 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -196,13 +196,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-llm-transport
 
-- Date: 2026-11-30 02:10:11
-- Commit: f56b2d2
+- Date: 2026-11-30 02:35:53
+- Commit: e0decd0
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (83 passed, 5s)
+PASS  V2a cargo test (83 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -217,13 +217,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-llm
 
-- Date: 2026-11-30 02:10:19
-- Commit: 716a848
+- Date: 2026-11-30 02:35:54
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (115 passed, 3s)
+PASS  V2a cargo test (115 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -238,13 +238,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-loader
 
-- Date: 2026-11-30 02:10:23
-- Commit: 716a848
+- Date: 2026-11-30 02:35:55
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (104 passed, 6s)
+PASS  V2a cargo test (104 passed, 4s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -259,13 +259,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-maintenance
 
-- Date: 2026-11-30 02:10:32
-- Commit: 716a848
+- Date: 2026-11-30 02:36:01
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (63 passed, 4s)
+PASS  V2a cargo test (63 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -280,13 +280,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-mcp
 
-- Date: 2026-11-30 02:10:37
-- Commit: 716a848
+- Date: 2026-11-30 02:36:03
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (80 passed, 15s)
+PASS  V2a cargo test (80 passed, 8s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -301,13 +301,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-memory
 
-- Date: 2026-11-30 02:10:55
-- Commit: 716a848
+- Date: 2026-11-30 02:36:11
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (71 passed, 4s)
+PASS  V2a cargo test (71 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -322,8 +322,8 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-orchestrator
 
-- Date: 2026-11-30 02:11:00
-- Commit: 716a848
+- Date: 2026-11-30 02:36:12
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
@@ -343,13 +343,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-pipeline
 
-- Date: 2026-11-30 02:11:01
-- Commit: 716a848
+- Date: 2026-11-30 02:36:14
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (10 passed, 1s)
+PASS  V2a cargo test (11 passed, 0s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -364,13 +364,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-queen
 
-- Date: 2026-11-30 02:11:02
-- Commit: 716a848
+- Date: 2026-11-30 02:36:14
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (113 passed, 1s)
+PASS  V2a cargo test (113 passed, 4s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -385,13 +385,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-ratelimit
 
-- Date: 2026-11-30 02:11:03
-- Commit: 716a848
+- Date: 2026-11-30 02:36:19
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (65 passed, 2s)
+PASS  V2a cargo test (65 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -406,13 +406,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-schemas
 
-- Date: 2026-11-30 02:11:06
-- Commit: 716a848
+- Date: 2026-11-30 02:36:20
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (57 passed, 2s)
+PASS  V2a cargo test (57 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -427,13 +427,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-sentinel
 
-- Date: 2026-11-30 02:11:09
-- Commit: 716a848
+- Date: 2026-11-30 02:36:21
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (141 passed, 4s)
+PASS  V2a cargo test (141 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -448,13 +448,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-server-app
 
-- Date: 2026-11-30 02:11:14
-- Commit: 716a848
+- Date: 2026-11-30 02:36:22
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (6 passed, 2s)
+PASS  V2a cargo test (6 passed, 4s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -469,13 +469,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-server-config
 
-- Date: 2026-11-30 02:11:17
-- Commit: 716a848
+- Date: 2026-11-30 02:36:27
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (31 passed, 1s)
+PASS  V2a cargo test (33 passed, 2s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -490,13 +490,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-server-queens
 
-- Date: 2026-11-30 02:11:20
-- Commit: 716a848
+- Date: 2026-11-30 02:36:29
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (31 passed, 4s)
+PASS  V2a cargo test (31 passed, 5s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -511,13 +511,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-server-sessions
 
-- Date: 2026-11-30 02:11:26
-- Commit: 716a848
+- Date: 2026-11-30 02:36:35
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (70 passed, 4s)
+PASS  V2a cargo test (70 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -532,8 +532,8 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-server
 
-- Date: 2026-11-30 02:11:32
-- Commit: 716a848
+- Date: 2026-11-30 02:36:37
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
@@ -553,13 +553,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-session
 
-- Date: 2026-11-30 02:11:34
-- Commit: 716a848
+- Date: 2026-11-30 02:36:38
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (19 passed, 2s)
+PASS  V2a cargo test (19 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -574,13 +574,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-skills
 
-- Date: 2026-11-30 02:11:36
-- Commit: 716a848
+- Date: 2026-11-30 02:36:39
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (233 passed, 5s)
+PASS  V2a cargo test (233 passed, 3s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -595,13 +595,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-storage
 
-- Date: 2026-11-30 02:11:43
-- Commit: 716a848
+- Date: 2026-11-30 02:36:43
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (140 passed, 3s)
+PASS  V2a cargo test (140 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -616,13 +616,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-streamtoken
 
-- Date: 2026-11-30 02:11:47
-- Commit: 716a848
+- Date: 2026-11-30 02:36:44
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (67 passed, 1s)
+PASS  V2a cargo test (67 passed, 0s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -637,13 +637,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-tasks
 
-- Date: 2026-11-30 02:11:48
-- Commit: 716a848
+- Date: 2026-11-30 02:36:45
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (80 passed, 3s)
+PASS  V2a cargo test (80 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -658,13 +658,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-tools
 
-- Date: 2026-11-30 02:11:52
-- Commit: 716a848
+- Date: 2026-11-30 02:36:47
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (144 passed, 7s)
+PASS  V2a cargo test (144 passed, 2s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -679,13 +679,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-tracker
 
-- Date: 2026-11-30 02:12:01
-- Commit: 716a848
+- Date: 2026-11-30 02:36:51
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (139 passed, 3s)
+PASS  V2a cargo test (139 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -700,13 +700,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-triggers
 
-- Date: 2026-11-30 02:12:05
-- Commit: 716a848
+- Date: 2026-11-30 02:36:52
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (59 passed, 4s)
+PASS  V2a cargo test (59 passed, 1s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!
@@ -721,13 +721,13 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 ```
 # Verification: hive-types
 
-- Date: 2026-11-30 02:12:10
-- Commit: 716a848
+- Date: 2026-11-30 02:36:55
+- Commit: 6458a26
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
 PASS  V1b cargo clippy -D warnings
-PASS  V2a cargo test (5 passed, 1s)
+PASS  V2a cargo test (5 passed, 0s)
 PASS  V2b at least one test
 PASS  V2c suite finished within 180s
 PASS  V3 no todo!/unimplemented!

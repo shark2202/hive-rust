@@ -3,7 +3,7 @@
 - Date: 2026-11-30
 - Verifier: 独立 verifier（ADR-013 / R-030–R-035；默认 FAIL）
 - Verdict: **PASS**
-- Commit: `0574c08`（本 crate 代码自 `036cbbf` 起未变；机械门禁 02:21:49 重跑）
+- Commit: `e0decd0`（本 crate 代码自 `036cbbf` 起未变；机械门禁 02:24:26 重跑）
 - Upstream: `reference/framework/server/routes_config.py`、`routes_credentials.py`、`routes_models.py`、`routes_logs.py`、`routes_maintenance.py`、`routes_sentinel.py`
 - Reference: `/Users/mac/hive/go_hive/go-hive/internal/server/`（`llm_config.go`、`routes_credentials*.go`、`config_slots.go`、`routes_runtime_logs.go`、`routes_maintenance.go`、`routes_sentinel.go`）
 - 契约: `contracts/openapi.json`（`/api/config*`、`/api/credentials*`、`/api/models*`、`/api/runtime-logs`、`/api/maintenance/*`、`/api/sentinel*`、`/api/colony/{id}/notifications*`）
@@ -13,8 +13,8 @@
 
 | 判据 | 结果 | 证据（命令/行号/输出摘要） |
 | --- | --- | --- |
-| V1 构建与 lint | PASS | `bash scripts/verify-crate.sh hive-server-config 300`（02:21:49，`0574c08`）→ `V1a fmt` PASS、`V1b clippy -D warnings` PASS |
-| V2 测试 | PASS | 同命令 → `33 passed, 1s`，退出 0（新增 `llm_config_empty_shape_and_non_object_errors`、`janitor_accepts_string_tiers_like_python`） |
+| V1 构建与 lint | PASS | `bash scripts/verify-crate.sh hive-server-config 300`（02:24:26，`e0decd0`）→ `V1a fmt` PASS、`V1b clippy -D warnings` PASS |
+| V2 测试 | PASS | 同命令 → `33 passed, 2s`，退出 0（新增 `llm_config_empty_shape_and_non_object_errors`、`janitor_accepts_string_tiers_like_python`） |
 | V3 无桩 | PASS | 脚本 `V3 no todo!/unimplemented!` PASS |
 | V4 无 unsafe | PASS | 脚本 `V4 no unsafe blocks` PASS；`lib.rs:7 #![forbid(unsafe_code)]` |
 | V5 追踪标注 | PASS | `src/lib.rs:1-17`：`Trace: SRV-05, SRV-07` + 全部上游/Go/契约路径 |

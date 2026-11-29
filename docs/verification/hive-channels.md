@@ -3,22 +3,21 @@
 - Date: 2026-11-30
 - Verifier: 独立 verifier（ADR-013 / R-030–R-035；默认 FAIL）
 - Verdict: **PASS**
-- Commit: `036cbbf`（干净快照验证；`0574c08` 未触及本 crate。修复提交 `fix(verify): align pipeline/config/channel edge semantics`）
+- Commit: `e0decd0`（主工作树直接验证；本 crate 自 `036cbbf` 修复后未再改动）
 - Upstream: `reference/framework/server/channels.py`、`queen_mail.py`、`queen_mail_mcp.py`、`claude_code_queens.py`；`framework/config.py`（`QueenMailConfig`）
 - Reference: `go_hive/go-hive/internal/channels`、`internal/queenmail`、`internal/claudecode`；冻结线协议 `go_hive/contracts/channel-plugin-protocol.json`
 - MAP: RT-17（`in_progress`）
 
-> **验证环境说明**：验证时主工作树存在**其他 agent 未提交的 `hive-agentloop` 改动**（`loop_runner.rs` E0308），
-> 导致 `cargo clippy -p hive-channels` 编译依赖失败。为隔离该并行干扰，V1/V2 在 `git archive HEAD`
-> 的干净快照 `/tmp/hive-head`（HEAD=`036cbbf`）上执行；该 crate 自身提交内容与主树一致。主树上
-> `cargo test -p hive-channels` 同样为 `84 passed`。
+> **验证环境说明**：中途主工作树曾有**其他 agent 未提交的 `hive-agentloop` 改动**（`loop_runner.rs` E0308），
+> 使 `cargo clippy -p hive-channels` 的依赖编译暂时失败；当时用 `git archive` 快照隔离验证。该改动已提交
+> （`e0decd0`），最终 V1/V2 在 HEAD 主工作树上直接重跑通过（见下）。
 
 ## 判据结果
 
 | 判据 | 结果 | 证据（命令/行号/输出摘要） |
 | --- | --- | --- |
-| V1 构建与 lint | PASS | 干净快照 `bash scripts/verify-crate.sh hive-channels 300` → `V1a fmt` PASS、`V1b clippy -D warnings` PASS；直接 clippy `Finished dev profile in 12.39s` |
-| V2 测试 | PASS | 同命令 → `84 passed, 14s`，退出 0（81 lib + 3 `tests/public_api.rs`） |
+| V1 构建与 lint | PASS | 主工作树 `bash scripts/verify-crate.sh hive-channels 300`（02:23:54，`e0decd0`）→ `V1a fmt` PASS、`V1b clippy -D warnings` PASS |
+| V2 测试 | PASS | 同命令 → `84 passed, 8s`，退出 0（81 lib + 3 `tests/public_api.rs`） |
 | V3 无桩 | PASS | 脚本 `V3 no todo!/unimplemented!` PASS |
 | V4 无 unsafe | PASS | 脚本 `V4 no unsafe blocks` PASS；`lib.rs #![forbid(unsafe_code)]` |
 | V5 追踪标注 | PASS | `src/lib.rs:1-11`：`Trace: RT-17/CLI-09/SRV-09` + Python/Go/契约路径 |
@@ -58,8 +57,9 @@ Python 对照（`queen_mail.py`、`config.py`）：默认 `daily_limit=100`、`m
 ```sh
 cd /Users/mac/hive/hive_rust
 # 主工作树若有并行 agentloop 改动，先隔离：
-git archive HEAD | tar -x -C /tmp/hive-head
-cd /tmp/hive-head && bash scripts/verify-crate.sh hive-channels 300   # 84 passed
+git archive HEAD | tar -x -C /tmp/hive-head2
+cd /tmp/hive-head2 && bash scripts/verify-crate.sh hive-channels 300   # 隔离时 84 passed
+cd /Users/mac/hive/hive_rust && bash scripts/verify-crate.sh hive-channels 300  # HEAD 主树 84 passed
 
 cd /Users/mac/hive/hive_rust/rust
 cargo test -p hive-channels rejects_protocol_violations
@@ -69,7 +69,7 @@ cargo test -p hive-channels daily_limit_counts_messages_not_replies_and_survives
 cargo test -p hive-channels arguments_match_the_upstream_order
 cargo test -p hive-channels letter_request_parsing_maps_json_refusals
 
-# 假值探针（/tmp/channels-probe，指向干净快照）
-cd /tmp/channels-probe && CARGO_TARGET_DIR=/tmp/hive-head/rust/target cargo run -q
+# 假值探针（/tmp/channels-probe，指向主工作树）
+cd /tmp/channels-probe && CARGO_TARGET_DIR=/Users/mac/hive/hive_rust/rust/target cargo run -q
 # 实测：message 0/false/[]/null → ""；to 0 → ""
 ```

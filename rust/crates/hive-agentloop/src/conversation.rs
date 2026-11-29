@@ -1301,7 +1301,7 @@ impl NodeConversation {
     ///
     /// Parity: `NodeConversation.evict_old_images` (upstream keeps the N most
     /// recent screenshots).
-    pub async fn evict_old_images(&mut self, keep_latest: usize) -> usize {
+    pub async fn evict_old_images(&mut self, keep_latest: usize) -> StoreResult<usize> {
         let mut seen = 0usize;
         let mut evicted = 0usize;
         let mut changed_seqs: Vec<i64> = Vec::new();
@@ -1322,12 +1322,12 @@ impl NodeConversation {
             if let Some(store) = self.store.clone() {
                 for seq in changed_seqs {
                     if let Some(message) = self.messages.iter().find(|message| message.seq == seq) {
-                        let _ = store.write_part(seq, message.to_storage_dict()).await;
+                        store.write_part(seq, message.to_storage_dict()).await?;
                     }
                 }
             }
         }
-        evicted
+        Ok(evicted)
     }
 
     async fn persist(&mut self, message: &Message) -> StoreResult<()> {
@@ -1488,11 +1488,11 @@ impl NodeConversation {
             conv.next_seq = last.seq + 1;
         }
 
-        let partials = store.read_all_partials().await.unwrap_or_default();
+        let partials = store.read_all_partials().await?;
         for part in partials {
             let part_seq = part.get("seq").and_then(Value::as_i64).unwrap_or(-1);
             if part_seq < conv.next_seq {
-                let _ = store.clear_partial(part_seq).await;
+                store.clear_partial(part_seq).await?;
                 continue;
             }
             if let Some(run) = run_id

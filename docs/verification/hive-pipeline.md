@@ -3,7 +3,7 @@
 - Date: 2026-11-30
 - Verifier: 独立 verifier（ADR-013 / R-030–R-035；默认 FAIL）
 - Verdict: **PASS**
-- Commit: `0574c08`（`fix(verify): reject malformed pipeline schemas; accept chat whitespace`；机械门禁 02:21:48 重跑）
+- Commit: `e0decd0`（本 crate 代码自 `0574c08` 起未变；机械门禁 02:24:25 重跑）
 - Upstream: `reference/framework/pipeline/`（`stage.py`、`runner.py`、`registry.py`、`stages/{cost_guard,input_validation,rate_limit}.py`）
 - Reference: `/Users/mac/hive/go_hive/go-hive/internal/pipeline/`（`stage.go`、`runner.go`、`registry.go`、`values.go`、`stage_*.go`）
 - MAP: RT-16（`in_progress`；infra stages 未接线，见 V8 记录）
@@ -14,8 +14,8 @@
 
 | 判据 | 结果 | 证据（命令/行号/输出摘要） |
 | --- | --- | --- |
-| V1 构建与 lint | PASS | `bash scripts/verify-crate.sh hive-pipeline 300`（02:21:48，`0574c08`）→ `V1a fmt` PASS、`V1b clippy -D warnings` PASS |
-| V2 测试 | PASS | 同命令 → `11 passed, 0s`，退出 0 |
+| V1 构建与 lint | PASS | `bash scripts/verify-crate.sh hive-pipeline 300`（02:24:25，`e0decd0`）→ `V1a fmt` PASS、`V1b clippy -D warnings` PASS |
+| V2 测试 | PASS | 同命令 → `11 passed, 1s`，退出 0 |
 | V3 无桩 | PASS | 脚本 `V3 no todo!/unimplemented!` PASS |
 | V4 无 unsafe | PASS | 脚本 `V4 no unsafe blocks` PASS；`lib.rs #![forbid(unsafe_code)]` |
 | V5 追踪标注 | PASS | `src/lib.rs:1-4`：`Trace: RT-16` + Python/Go 路径 |
