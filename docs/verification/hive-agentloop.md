@@ -1,105 +1,88 @@
 # Verification: hive-agentloop
 
-- Date: 2026-11-30
+- Date: 2026-11-30（复验）
 - Verifier: independent-verifier（ADR-013 / R-030–R-035；默认 FAIL）
-- Verdict: **FAIL**
-- Commit: `215b9ce`
+- Verdict: **FAIL**（首轮 D1–D5 已修复并通过独立复验；复验发现残留同类吞错 N2 与行为差异 N1）
+- Commit: `241ab3c`（agentloop 修复提交为 `f49cc36`；`f49cc36..241ab3c` 未再改动本 crate）
 - Upstream: `core/framework/agent_loop/`（`agent_loop.py`、`conversation.py`、`reminders.py`、
   `memory_reminders.py`、`prompting.py`、`internals/`）
-- Reference: `go_hive/go-hive/internal/agentloop`（结构与对等 oracle，Python 为语义源，ADR-008）
-- 契约面：消息投影、流式事件序列、工具循环、取消、compaction、recoverable stream error、
-  cursor 持久化、stall/doom-loop、初始消息文本
+- Reference: `go_hive/go-hive/internal/agentloop`（结构 oracle，Python 为语义源，ADR-008）
+
+## 复验摘要
+
+| 首轮缺陷 | 修复 | 复验方式 | 结果 |
+| --- | --- | --- | --- |
+| D1 recoverable stream error 被吞、返回成功 | `loop_runner.rs:1162-1175` 空内容时返回 `stream_error` | 外部探针（下方） | **已修**：`success=false, stream_error, "Stream failed with recoverable error: connection reset"` |
+| D2 空响应被判成功 | `loop_runner.rs:648-711` 空响应守卫：满足输出→完成，否则 nudge；达阈值→失败 | 外部探针 + crate 测试 | **已修**：`empty_responses`/`ghost_stream`；“输出已满足”仍能完成 |
+| D3 compaction 破坏性确定性摘要 | 删除 `deterministic_summary`；`compact()` 无 compactor/无摘要时提前返回（`loop_runner.rs` compact） | 外部探针 | **已修**：600 字消息完整保留、无 `deterministic summary`、2 条消息 |
+| D4 cursor/parts/partial 写失败被吞 | `loop_runner.rs:809-833` 传播 cursor；`:901` stale parts `?`；`:1072/:1098` partial 传播 | crate 测试 3 条 | **已修**（loop 层） |
+| D5 per-turn deferral 文案 | 改为中性结果 + 合并 advisory，对齐 `agent_loop.py:5979-5993` | `per_turn_tool_budget_defers_remaining_calls` | **已修** |
+| **N2 消息写穿仍吞错** | 未修 | 外部探针（`write_part` 失败） | **仍存在**：`success=true, completed, persisted_parts=0` |
+| **N1 无 output_keys 空响应** | 与上游不同 | 代码对照 | **差异**：Rust 失败；Python 停车等用户输入 |
 
 ## 判据结果
 
 | 判据 | 结果 | 证据（命令/行号/输出摘要） |
 | --- | --- | --- |
-| V0 workspace | PASS | `scripts/verify-crate.sh hive-agentloop 300` → `PASS V0 workspace metadata loads` |
-| V1 构建与 lint | PASS | 同命令：`PASS V1a cargo fmt --check`、`PASS V1b cargo clippy -D warnings`（rc=0） |
-| V2 测试 | PASS | `PASS V2a cargo test（132 passed, 1s）`；`cargo test -p hive-agentloop -- --list \| grep -c ': test$'` → `132` |
+| V0 workspace | PASS | `scripts/verify-crate.sh hive-agentloop 300` → `PASS V0` |
+| V1 构建与 lint | PASS | `PASS V1a fmt`、`PASS V1b clippy -D warnings`（rc=0） |
+| V2 测试 | PASS | `PASS V2a cargo test（139 passed, 2s）`；`--list \| grep -c ': test$'` → 139；无 `#[ignore]` |
 | V3 无桩 | PASS | 脚本 `PASS V3 no todo!/unimplemented!` |
-| V4 无 unsafe | PASS | `lib.rs:21 #![forbid(unsafe_code)]`；脚本 `PASS V4 no unsafe blocks` |
-| V5 追踪标注 | PASS | `src/lib.rs:1-8` 标注 `Trace: RT-05/RT-06` 与上游/参考路径 |
-| V6 行为抽检 | **FAIL** | ≥3 个边界行为一致（见「抽检的行为」第 1–5 行），但空响应与 compaction 两个边界与 Python 语义相反（缺陷 D1–D3） |
-| V7 错误路径 | **FAIL** | recoverable stream error 被吞并返回成功（`loop_runner.rs:1053-1061`）；cursor 写失败被 `let _ =` 吞掉（`loop_runner.rs:741`、`821`） |
-| V8 契约 | PASS（差异已记录） | `set_output` 文本、doom-loop 文本、初始消息 `str()`、续跑提示均逐字节一致；compaction 回退与 Python 相反（D3） |
-| V9 无自证 | **FAIL** | recoverable/空响应路径无测试；`compaction_fires_at_threshold_and_emits_event`、`injected_compactor_summary_replaces_deterministic_fallback` 固化了与上游相反的破坏性回退；外部探针实测为伪造成功（D1/D2） |
-| V10 清晰性 | PASS | 模块/函数对应 `GLOSSARY`（`AgentLoop`、`NodeConversation`、`ReminderHub`、`Compactor`）；无复制粘贴未完成分支（`grep todo!` 为空） |
+| V4 无 unsafe | PASS | `lib.rs #![forbid(unsafe_code)]`；`PASS V4` |
+| V5 追踪标注 | PASS | `src/lib.rs:1-8` `Trace: RT-05/RT-06` + 上游/参考 |
+| V6 行为抽检 | PASS（N1 记录） | 见「抽检的行为」；D1–D5 已与 Python 对齐，N1 为空流停车差异 |
+| V7 错误路径 | **FAIL** | 消息写穿 `persist()`/`write_next_seq()` 仍 `let _ =` 吞掉 `write_part`/`write_meta`/`write_cursor`/`clear_partial`（`conversation.rs:1331-1343,1392-1399,1492`）；探针实测磁盘 0 条仍报成功（N2） |
+| V8 契约 | PASS（N1 记录） | 空响应守卫文本、recoverable 文本、deferral advisory、compaction 非破坏性均对齐；N1 见下 |
+| V9 无自证 | PASS | 新增测试断言具体 `exit_reason`/`error`/落盘内容；外部探针独立复算，不读录制 |
+| V10 清晰性 | PASS | 命名对应 `GLOSSARY`；`StoreResult`/`StoreError` 新增导出，语义清晰 |
 
-## 抽检的行为
+## 抽检的行为（复验）
 
-| # | 上游（Python / Go） | Rust | 测试 | 结论 |
+| # | 上游（Python） | Rust | 证据 | 结论 |
 | --- | --- | --- | --- | --- |
-| 1 | `_build_initial_message`（`agent_loop.py:6293-6305`）用 Python `str(value)` 拼接 `key: value`，空则 `Hello`，并加 `[时间戳]` 前缀（`:1562-1574`） | `loop_runner.rs:1640+ build_initial_message` / `python_display`、`stamp_local` | `initial_message_uses_input_order_and_python_str`、`initial_message_empty_when_no_input` 断言完整字符串 `task: write docs\ncount: 3\npayload: {'a': [1, 'x'], 'b': None}\n\nGoal: ship it` | **一致** |
-| 2 | `set_output` 撤回文本（`agent_loop.py:4861-4864`） | `loop_runner.rs:45 SET_OUTPUT_WITHDRAWN`（`:1388` 使用） | `set_output_is_refused_with_upstream_message` 断言完整文本 | **一致** |
-| 3 | `is_tool_doom_loop` 描述 `Doom loop detected: N identical consecutive tool calls (names)`（`stall_detector.py:101`） | `stall.rs:112-118` | `repeated_identical_tool_turns_trip_the_doom_loop_breaker` 断言 `Doom loop detected: 3`、`exit_reason=doom_loop`、3 次 provider 调用 | **一致** |
-| 4 | 流式事件顺序：text delta → turn complete → tool started → tool completed → 下轮 text（`internals/event_publishing.py`） | `loop_runner.rs:930-1090` 的 emit 顺序 | `streaming_event_order_is_text_then_tool_then_result` 断言 `text<turn<started<completed<last_text` 且 snapshot 精确 | **一致** |
-| 5 | 续跑时在 assistant 尾巴追加 `[Continue working on your current task.]`（`agent_loop.py:4070`） | `loop_runner.rs:886-891`；`build_initial_message` | `conversation_resumes_from_store` 断言恢复历史后追加该提示并发起第 2 次请求 | **一致** |
-| 6 | recoverable stream error 且无文本/无工具 → `raise ConnectionError("Stream failed with recoverable error: …")`（`agent_loop.py:4665-4672`）；纯空响应走 ghost-stream nudge / 失败（`:2498-2512`） | `loop_runner.rs:1052-1061` 仅累加计数后 `let _ = error;`，继续走 judge | **无测试**；外部探针实测 | **不一致（D1/D2）** |
-| 7 | LLM 摘要压缩是唯一压缩；不可用时保留会话、不写 `[Conversation compacted…]`（`internals/compaction.py:481-500`） | `loop_runner.rs:1506-1538` 无 compactor 时 `deterministic_summary` + `conversation.compact(...)` 破坏性替换 | `compaction_fires_at_threshold_and_emits_event`、`injected_compactor_summary_replaces_deterministic_fallback` 断言该回退 | **不一致（D3）** |
+| 1 | recoverable error 且无内容 → `ConnectionError("Stream failed with recoverable error: …")`（`agent_loop.py:4665-4672`） | `loop_runner.rs:1162-1175` | 探针：`success=false, exit_reason=stream_error, "Stream failed with recoverable error: connection reset"`；`recoverable_stream_error_without_content_fails` | **一致** |
+| 2 | 空响应：outputs 满足才接受，否则 nudge，达阈值失败（`:2468-2570`） | `loop_runner.rs:648-711` | 探针：`empty_finish → empty_responses（3 次）`；`empty_finish_with_satisfied_outputs_completes`+独立探针→`completed, answer=42` | **一致**（有 output_keys 路径） |
+| 3 | LLM 摘要是唯一压缩；不可用则保持会话（`compaction.py:481-500`） | `compact()` 无 compactor/`None` 提前返回 | 探针：`msgs=2, first_ends_with_600x=true, contains_deterministic_summary=false`；`compaction_without_compactor_leaves_conversation_intact`、`compactor_returning_none_leaves_conversation_intact` | **一致** |
+| 4 | 初始消息 `str()`、`set_output` 撤回文本、doom-loop 文本、流式事件顺序、续跑提示 | 见首轮记录 | 相关测试逐字节断言 | **一致** |
+| 5 | 无 output_keys 空响应达阈值 → `_await_user_input(reason=EMPTY_RESPONSES)` 后重置计数（`agent_loop.py:2549-2564`） | `loop_runner.rs:692-698` 返回 `AgentResult::failure(..., "empty_responses")` | `empty_finish_without_output_keys_fails_after_threshold` 断言失败 | **不一致（N1）** |
 
 ## 缺陷与缺口
 
-### D1（阻塞）recoverable stream error 被吞，节点返回“成功”
+### N2（阻塞，同类吞错仍存在）消息写穿错误被吞，磁盘与内存不一致
 
-`loop_runner.rs:1052-1061`：遇到 `StreamEvent::Error { recoverable: true, .. }` 只把错误存进
-`stream_error`，循环结束后 `let _ = error;` 丢弃；当该轮无文本、无工具调用时，内层循环 break，
-`judge_turn` 在无 judge、无 output_keys 时返回 `Accept`，最终 `success=true, exit_reason="completed"`。
-Python（`agent_loop.py:4665-4672`）此时抛 `ConnectionError` 交给外层重试；即使只是空响应，
-Python 也走 ghost-stream 分支（`:2498-2512`）nudge 并在 `stall_detection_threshold` 次后失败，
-绝不返回成功。违反 R-021（不伪造成功）。
+`NodeConversation::persist()`（`conversation.rs:1331-1343`）对
+`persist_meta()`、`write_part()`、`write_next_seq()`、`clear_partial()` 全部 `let _ =`；
+`write_next_seq()`（`:1392-1399`）又 `let _ = store.write_cursor(...)`；
+`evict_old_images`（`:1323`）与另一处 `clear_partial`（`:1492`）同样忽略 `Err`。
+Python `_persist`（`conversation.py:1688-1700`）逐项 `await`，`write_meta`/`write_part`/
+`write_cursor` 失败会从 `add_user_message`/`add_assistant_message` 向上抛（仅 `clear_partial`
+的 `AttributeError` 被忽略）。因此 Rust 在 `write_part` 失败时仍继续并可能报成功，恢复时丢失消息。
 
-复现（外部探针，不修改实现）：
+独立复现（`write_part` 失败、其余成功）：
 
 ```sh
-mkdir -p /tmp/alprobe/src
-cat > /tmp/alprobe/Cargo.toml <<'EOF'
-[package]
-name = "alprobe"
-version = "0.1.0"
-edition = "2021"
-[dependencies]
-hive-agentloop = { path = "/Users/mac/hive/hive_rust/rust/crates/hive-agentloop" }
-hive-llm = { path = "/Users/mac/hive/hive_rust/rust/crates/hive-llm" }
-tokio = { version = "1", features = ["full"] }
-async-trait = "0.1"
-serde_json = "1"
-[workspace]
-EOF
-# main.rs：两个脚本化 provider —— ① 仅 recoverable Error；② 仅空 Finish
+# /tmp/alprobe 使用自定义 ConversationStore，write_part -> Err，其余委托 MemoryConversationStore
 cd /tmp/alprobe && cargo run -q
-# 实测输出：
-# recoverable_error: success=true exit_reason=completed error=None
-# empty_finish:      success=true exit_reason=completed error=None
+# 实测：success=true exit_reason=completed error=None persisted_parts=0
 ```
 
-### D2（阻塞）空响应被判完成（与 D1 同根）
+Python 等价场景会在首条 `add_user_message` 的 `_persist` 抛错而失败，不会静默成功。
+建议：`persist()`/`write_next_seq()`/`evict_old_images` 返回 `StoreResult<()>` 并在 loop 调用点传播
+（`add_user_message`/`add_assistant_message`/`add_tool_result_with`），补“write_part 失败 → persistence_error”测试。
 
-即使没有 stream error，`StreamEvent::Finish` 后 `accumulated_text=""`、无工具、无 output_keys 时，
-judge 隐式接受并返回 `completed`（同上探针 `empty_finish`）。Python 对“无 output_keys 的永久节点”
-明确不因 ghost 空流终止（`agent_loop.py:2495-2545`）。需补“空响应守卫 + 连续空响应失败”逻辑与测试。
+### N1（差异，建议对齐）无 output_keys 的持久空流：上游停车，Rust 失败
 
-### D3（阻塞）compaction 破坏性回退与上游相反
+Python `agent_loop.py:2549-2564`：永久节点连续空响应达阈值后调用
+`await self._await_user_input(ctx, reason=ParkReason.EMPTY_RESPONSES)` 并重置计数（等待用户输入），
+不使整次运行失败。Rust `loop_runner.rs:692-698` 返回 `exit_reason="empty_responses"`。
+两者都不再伪造成功，但退出行为不同（park vs fail）。若本 crate 暂不实现 EMPTY_RESPONSES park，
+应在报告/ADR 记录该差异；否则应在有 `supports_direct_user_io` 时改为 `awaiting_user` park。
 
-`loop_runner.rs:1522-1538`：无 `Compactor` 时一律用 `deterministic_summary` 覆盖早段消息。
-Python 已移除该“emergency deterministic summary”，理由是会删除/粗摘要用户数据，改为
-“LLM 摘要不可用则保持会话不变并告警”（`internals/compaction.py:481-500`）。
-现有测试 `compaction_fires_at_threshold_and_emits_event` 与
-`injected_compactor_summary_replaces_deterministic_fallback` 把该相反行为固化为期望，违反 R-025（不得弱化对等）。
+### 已修复项（留档）
 
-### D4（阻塞）cursor / parts 持久化失败被吞
-
-`loop_runner.rs:741 let _ = write_cursor(...)`、`:821 let _ = store.delete_parts_before(...)`、
-`:952/:1004 let _ = conversation.checkpoint_partial_assistant(...)` 忽略 `Err`。
-Python `_write_cursor`（`agent_loop.py:7043-7073`）直接 `await write_cursor`，而
-`cursor_persistence.py:183` 的 `conversation_store.write_cursor` 不捕获异常，失败会向上传播。
-崩溃恢复游标写失败被静默吞掉，会导致 resume 状态与真实进度不一致。
-
-### D5（非阻塞，文本差异）per-turn 工具预算 deferral 文案
-
-`loop_runner.rs:1437-1455` 每个被推迟调用写 `Tool call deferred: <reason>.`；
-Python 在批次所有 skipped 之后写一条合并说明（`agent_loop.py:5979-5993`），措辞与结构不同。
-该内容是模型可见的工具结果，建议对齐或至少记录为已知差异。
+D1 recoverable 吞错、D2 空响应伪造成功、D3 破坏性确定性摘要、D4 loop 层 cursor/parts/partial 吞错、
+D5 deferral 文案：均已在 `f49cc36` 修复，本报告上方「复验摘要」与「抽检的行为」给出独立探针/测试证据。
+建议为 D1–D5 与 N1/N2 补 `docs/verification/regressions.md` 条目（本次修复提交未登记 agentloop 的 REG）。
 
 ## 复跑命令
 
@@ -111,7 +94,9 @@ cd rust
 cargo fmt -p hive-agentloop -- --check
 cargo clippy -p hive-agentloop --all-targets -- -D warnings
 cargo test -p hive-agentloop
-cargo test -p hive-agentloop -- --list | grep -c ': test$'   # 132
+cargo test -p hive-agentloop -- --list | grep -c ': test$'   # 139
 
-# 缺陷 D1/D2 复现：见上文 /tmp/alprobe
+# 独立探针（不改实现）：
+#   recoverable/空响应/满足输出/compaction 四类场景 + N2 write_part 失败场景
+#   源码见本次验收记录；/tmp/alprobe 可直接 cargo run -q
 ```

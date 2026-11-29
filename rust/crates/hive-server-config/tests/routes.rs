@@ -300,6 +300,34 @@ async fn sentinel_global_block_round_trip() {
 }
 
 #[tokio::test]
+async fn llm_config_empty_shape_and_non_object_errors() {
+    let (_dir, state) = fixture(json!({}));
+    let (status, body) = call(&state, "GET", "/api/config/llm", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["provider"], "");
+    assert_eq!(body["model"], "");
+
+    let (_dir, state) = fixture(json!({"llm": []}));
+    let (status, _body) = call(&state, "GET", "/api/config/llm", None).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn janitor_accepts_string_tiers_like_python() {
+    let (_dir, state) = fixture(json!({}));
+    let (status, body) = call(
+        &state,
+        "POST",
+        "/api/maintenance/janitor/run",
+        Some(json!({"tiers": "12"})),
+    )
+    .await;
+    // Tiers parse; the run then needs a runtime session manager.
+    assert_ne!(status, StatusCode::BAD_REQUEST, "body: {body}");
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
 async fn llm_config_read_update_and_errors() {
     let (_dir, state) = fixture(json!({
         "llm": {"provider": "anthropic", "model": "claude-sonnet-4-20250514", "max_tokens": 8192}

@@ -286,9 +286,21 @@ pub async fn get_models(State(_state): State<GroupState>) -> Response {
 /// Parity: `handle_get_llm_config`.
 pub async fn get_llm(State(state): State<GroupState>) -> Response {
     let config = state.config();
+    // Python does `config.get("llm", {})` then `.get`, so a present non-object
+    // raises AttributeError and becomes the generic 500.
+    if config.get("llm").is_some_and(|value| !value.is_object()) {
+        return internal();
+    }
     let llm = llm_section(&config);
-    let provider = value_or_null(llm.get("provider"));
-    let model = value_or_null(llm.get("model"));
+    // `llm.get("provider", "")`: missing keys read as the empty string.
+    let provider = llm
+        .get("provider")
+        .cloned()
+        .unwrap_or_else(|| Value::String(String::new()));
+    let model = llm
+        .get("model")
+        .cloned()
+        .unwrap_or_else(|| Value::String(String::new()));
     if !provider.is_null() && !provider.is_string() {
         // `_resolve_api_key` calls `provider.lower()` upstream.
         return internal();

@@ -132,11 +132,23 @@ pub fn queens_route(
     MailRouteResponse::new(200, json!({"queens": queens}))
 }
 
+fn json_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64().is_some_and(|value| value != 0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+    }
+}
+
+/// `str(body.get(key) or "")`: every falsey JSON value becomes the empty string.
 fn body_text(object: &Map<String, Value>, key: &str) -> String {
     match object.get(key) {
-        None | Some(Value::Null) => String::new(),
+        None => String::new(),
+        Some(value) if !json_truthy(value) => String::new(),
         Some(Value::String(text)) => text.clone(),
-        Some(Value::Bool(false)) => String::new(),
         Some(other) => python_str(other),
     }
 }
@@ -343,6 +355,17 @@ mod tests {
         assert_eq!(from, "");
         assert_eq!(to, "");
         assert_eq!(message, "42");
+        // Every falsey value becomes "" (`str(x or "")`), not "0"/"[]".
+        for body in [
+            r#"{"message":0}"#,
+            r#"{"message":false}"#,
+            r#"{"message":[]}"#,
+            r#"{"message":{}}"#,
+            r#"{"message":null}"#,
+        ] {
+            let (_, _, message) = parse_letter_request(body).unwrap();
+            assert_eq!(message, "", "body {body}");
+        }
     }
 
     #[test]

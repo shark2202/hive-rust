@@ -384,17 +384,21 @@ fn python_type_name(value: &Value) -> &'static str {
     }
 }
 
-fn matches_python_type(value: &Value, expected: &str) -> bool {
-    match expected {
-        "str" => value.is_string(),
+fn matches_python_type(value: &Value, expected: &str) -> Result<bool, String> {
+    Ok(match expected.to_ascii_lowercase().as_str() {
+        "str" | "string" => value.is_string(),
         // bool is an int subclass upstream; `isinstance(True, int)` is True.
-        "int" => value.is_i64() || value.is_u64() || value.is_boolean(),
-        "float" => value.as_f64().is_some() && !value.is_boolean(),
-        "bool" => value.is_boolean(),
-        "list" => value.is_array(),
-        "dict" => value.is_object(),
-        _ => true,
-    }
+        "int" | "integer" => value.is_i64() || value.is_u64() || value.is_boolean(),
+        // `isinstance(1, float)` is False upstream; JSON 1.0 is an f64.
+        "float" => value
+            .as_number()
+            .is_some_and(|number| number.is_f64() && !value.is_boolean()),
+        "bool" | "boolean" => value.is_boolean(),
+        "list" | "array" => value.is_array(),
+        "dict" | "object" => value.is_object(),
+        "none" | "nonetype" | "null" => value.is_null(),
+        other => return Err(format!("unsupported input schema type: {other}")),
+    })
 }
 
 #[async_trait]
@@ -420,7 +424,8 @@ impl PipelineStage for InputValidationStage {
                     "Missing required input key: '{key}'"
                 )));
             };
-            if !matches_python_type(value, expected) {
+            let matches = matches_python_type(value, expected).map_err(PipelineError::Message)?;
+            if !matches {
                 return Ok(PipelineResult::reject(format!(
                     "Input key '{key}' has type {}, expected {expected}",
                     python_type_name(value)
@@ -692,6 +697,29 @@ mod tests {
             stage.process(&unknown).await.unwrap().action(),
             Action::Continue
         );
+    }
+
+    #[tokio::test]
+    async fn input_validation_rejects_int_for_float_and_unknown_type() {
+        let config = schema_config(json!({"start": {"weight": "float"}}));
+        let stage = InputValidationStage::from_config(&config).unwrap();
+        let mut request = ctx();
+        request.input_data.insert("weight".into(), json!(1));
+        assert_eq!(
+            stage.process(&request).await.unwrap().action(),
+            Action::Reject
+        );
+        request.input_data.insert("weight".into(), json!(1.0));
+        assert_eq!(
+            stage.process(&request).await.unwrap().action(),
+            Action::Continue
+        );
+
+        let config = schema_config(json!({"start": {"x": "widget"}}));
+        let stage = InputValidationStage::from_config(&config).unwrap();
+        let mut request = ctx();
+        request.input_data.insert("x".into(), json!(1));
+        assert!(stage.process(&request).await.is_err());
     }
 
     #[tokio::test]

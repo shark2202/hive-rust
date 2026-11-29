@@ -10,8 +10,8 @@ mod store;
 
 pub use engine::{
     CHANNEL, Clause, ConversationPeers, LETTERS_KEPT, MailClock, MailDelivery, QueenMail,
-    ReplyOutcome, SentLetter, SystemMailClock, TOKEN_HEADER, drop_reason_rank, letter_text,
-    new_hop_id, reply_letter_text, said,
+    ReplyOutcome, SentLetter, SystemMailClock, TOKEN_HEADER, letter_text, new_hop_id,
+    reply_letter_text, said,
 };
 pub use store::{
     AuditRecord, FileMailStore, InMemoryMailStore, KIND_MESSAGE, KIND_REPLY, LOG_FILE, MAIL_DIR,

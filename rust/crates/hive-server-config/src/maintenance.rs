@@ -24,8 +24,19 @@ use crate::state::GroupState;
 
 /// Parse `tiers` the way `{int(t) for t in raw_tiers}` does for a JSON list.
 fn parse_tiers(raw: &Value) -> Option<BTreeSet<i32>> {
-    let Value::Array(items) = raw else {
-        return None;
+    // Python iterates any iterable: a JSON array, or a string's characters
+    // (`"12"` -> {1, 2}). Other values raise TypeError and become invalid.
+    let items: Vec<&Value> = match raw {
+        Value::Array(items) => items.iter().collect(),
+        Value::String(text) => {
+            let mut tiers = BTreeSet::new();
+            for ch in text.chars() {
+                let digit = ch.to_digit(10)?;
+                tiers.insert(i32::try_from(digit).ok()?);
+            }
+            return validate_tiers(tiers);
+        }
+        _ => return None,
     };
     let mut tiers = BTreeSet::new();
     for item in items {
@@ -33,6 +44,10 @@ fn parse_tiers(raw: &Value) -> Option<BTreeSet<i32>> {
         let tier = i32::try_from(tier).ok()?;
         tiers.insert(tier);
     }
+    validate_tiers(tiers)
+}
+
+fn validate_tiers(tiers: BTreeSet<i32>) -> Option<BTreeSet<i32>> {
     if tiers.is_empty() || tiers.iter().any(|tier| !(1..=3).contains(tier)) {
         return None;
     }

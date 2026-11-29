@@ -65,10 +65,10 @@ pub mod protocol;
 pub mod queen_mail;
 
 pub use claude_code::{
-    ClaudeConversations, ClaudeTurn, Conversation, Input, MCP_TOOLS, REF_PREFIX,
-    StoredConversation, TranscriptEntry, TurnBatch, TurnResult, TurnRunner, batch_prompt,
-    claude_args, claude_env, conversation_ref, is_conversation_ref, parse_claude_result,
-    queen_id_of_ref, read_transcript, system_note,
+    ClaudeConversations, ClaudeTurn, Conversation, Input, MCP_TOOLS, PathProgramResolver,
+    ProgramResolver, REF_PREFIX, StoredConversation, TranscriptEntry, TurnBatch, TurnResult,
+    TurnRunner, batch_prompt, claude_args, claude_env, conversation_ref, is_conversation_ref,
+    parse_claude_result, queen_id_of_ref, read_transcript, system_note,
 };
 pub use config::{
     ClaudeCodeQueenConfig, Contact, QueenMailConfig, load_queen_mail_config, queen_mail_config,

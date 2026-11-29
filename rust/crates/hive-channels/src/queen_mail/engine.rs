@@ -791,17 +791,6 @@ It starts again when someone else writes to you.",
     }
 }
 
-/// The wording of a dropped reply's log line, for tests and diagnostics.
-pub fn drop_reason_rank(reason: &str) -> u8 {
-    match reason {
-        "max_depth" => 0,
-        "off" => 1,
-        "unreachable" => 2,
-        "unavailable" => 3,
-        _ => 4,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
