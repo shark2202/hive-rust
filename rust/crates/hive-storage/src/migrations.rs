@@ -132,9 +132,9 @@ pub fn run_migration_v2(home: &hive_home::Home, exports_dir: Option<&Path>) -> S
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from("exports"));
 
-    migrate_v2_colonies(home, &exports);
-    migrate_v2_queen_sessions(home);
-    migrate_v2_memories(home);
+    migrate_v2_colonies(home, &exports)?;
+    migrate_v2_queen_sessions(home)?;
+    migrate_v2_memories(home)?;
     let _ = std::fs::remove_dir_all(home.root.join("queen"));
 
     std::fs::create_dir_all(&home.root)?;
@@ -142,14 +142,12 @@ pub fn run_migration_v2(home: &hive_home::Home, exports_dir: Option<&Path>) -> S
     Ok(())
 }
 
-fn migrate_v2_colonies(home: &hive_home::Home, exports_dir: &Path) {
+fn migrate_v2_colonies(home: &hive_home::Home, exports_dir: &Path) -> StorageResult<()> {
     if !exports_dir.exists() {
-        return;
+        return Ok(());
     }
     let colonies = home.colonies_dir();
-    if std::fs::create_dir_all(&colonies).is_err() {
-        return;
-    }
+    std::fs::create_dir_all(&colonies)?;
     for name in read_dir_names(exports_dir) {
         if name.starts_with('.') {
             continue;
@@ -164,17 +162,16 @@ fn migrate_v2_colonies(home: &hive_home::Home, exports_dir: &Path) {
         }
         let _ = copy_tree(&source, &target);
     }
+    Ok(())
 }
 
-fn migrate_v2_queen_sessions(home: &hive_home::Home) {
+fn migrate_v2_queen_sessions(home: &hive_home::Home) -> StorageResult<()> {
     let old_sessions = home.root.join("queen").join("session");
     if !old_sessions.exists() {
-        return;
+        return Ok(());
     }
     let new_sessions = home.queens_dir().join("default").join("sessions");
-    if std::fs::create_dir_all(&new_sessions).is_err() {
-        return;
-    }
+    std::fs::create_dir_all(&new_sessions)?;
     for name in read_dir_names(&old_sessions) {
         let source = old_sessions.join(&name);
         if !source.is_dir() {
@@ -186,21 +183,20 @@ fn migrate_v2_queen_sessions(home: &hive_home::Home) {
         }
         let _ = std::fs::rename(&source, &target);
     }
+    Ok(())
 }
 
-fn migrate_v2_memories(home: &hive_home::Home) {
+fn migrate_v2_memories(home: &hive_home::Home) -> StorageResult<()> {
     let old_global = home.root.join("queen").join("global_memory");
     if !old_global.exists() {
-        return;
+        return Ok(());
     }
     let new_global = home.memories_dir().join("global");
     if new_global.exists() {
         merge_memory_files(&old_global, &new_global);
-        return;
+        return Ok(());
     }
-    if std::fs::create_dir_all(&new_global).is_err() {
-        return;
-    }
+    std::fs::create_dir_all(&new_global)?;
     for name in read_dir_names(&old_global) {
         let source = old_global.join(&name);
         if !source.is_file() {
@@ -208,6 +204,7 @@ fn migrate_v2_memories(home: &hive_home::Home) {
         }
         let _ = copy_file_with_mode(&source, &new_global.join(&name));
     }
+    Ok(())
 }
 
 fn merge_memory_files(source_dir: &Path, target_dir: &Path) {
@@ -257,10 +254,10 @@ pub fn run_migration_v3(home: &hive_home::Home) -> StorageResult<()> {
     if !needs_migration_v3(home) {
         return Ok(());
     }
-    migrate_v3_queen_profiles(home);
-    migrate_v3_queen_sessions(home);
-    migrate_v3_agent_colony_subtrees(home);
-    migrate_v3_tracker_dirs(home);
+    migrate_v3_queen_profiles(home)?;
+    migrate_v3_queen_sessions(home)?;
+    migrate_v3_agent_colony_subtrees(home)?;
+    migrate_v3_tracker_dirs(home)?;
     cleanup_empty_v2_dirs(home);
 
     std::fs::create_dir_all(&home.root)?;
@@ -272,10 +269,10 @@ fn v2_agents_dir(home: &hive_home::Home) -> PathBuf {
     home.root.join("agents")
 }
 
-fn migrate_v3_queen_profiles(home: &hive_home::Home) {
+fn migrate_v3_queen_profiles(home: &hive_home::Home) -> StorageResult<()> {
     let v2_queens = v2_agents_dir(home).join("queens");
     if !v2_queens.exists() {
-        return;
+        return Ok(());
     }
     for queen_name in read_dir_names(&v2_queens) {
         let queen_v2 = v2_queens.join(&queen_name);
@@ -283,9 +280,7 @@ fn migrate_v3_queen_profiles(home: &hive_home::Home) {
             continue;
         }
         let queen_v3 = home.queens_dir().join(&queen_name);
-        if std::fs::create_dir_all(&queen_v3).is_err() {
-            continue;
-        }
+        std::fs::create_dir_all(&queen_v3)?;
         for entry_name in read_dir_names(&queen_v2) {
             if entry_name == "sessions" {
                 continue;
@@ -298,12 +293,13 @@ fn migrate_v3_queen_profiles(home: &hive_home::Home) {
             let _ = move_path(&entry, &target);
         }
     }
+    Ok(())
 }
 
-fn migrate_v3_queen_sessions(home: &hive_home::Home) {
+fn migrate_v3_queen_sessions(home: &hive_home::Home) -> StorageResult<()> {
     let v2_queens = v2_agents_dir(home).join("queens");
     if !v2_queens.exists() {
-        return;
+        return Ok(());
     }
     let colonies = home.colonies_dir();
     let resolved_colonies = resolve_existing(&colonies);
@@ -332,10 +328,8 @@ fn migrate_v3_queen_sessions(home: &hive_home::Home) {
                     .join("sessions")
                     .join(&sid),
             };
-            if let Some(parent) = target.parent()
-                && std::fs::create_dir_all(parent).is_err()
-            {
-                continue;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
             }
             if file_exists(&target) {
                 continue;
@@ -343,6 +337,7 @@ fn migrate_v3_queen_sessions(home: &hive_home::Home) {
             let _ = move_path(&session_dir, &target);
         }
     }
+    Ok(())
 }
 
 fn colony_id_from_agent_path(meta_path: &Path, resolved_colonies: &Path) -> Option<String> {
@@ -363,10 +358,10 @@ fn colony_id_from_agent_path(meta_path: &Path, resolved_colonies: &Path) -> Opti
         .map(|name| name.to_string_lossy().into_owned())
 }
 
-fn migrate_v3_agent_colony_subtrees(home: &hive_home::Home) {
+fn migrate_v3_agent_colony_subtrees(home: &hive_home::Home) -> StorageResult<()> {
     let agents_dir = v2_agents_dir(home);
     if !agents_dir.exists() {
-        return;
+        return Ok(());
     }
     let colonies = home.colonies_dir();
     for agent_name in read_dir_names(&agents_dir) {
@@ -399,10 +394,8 @@ fn migrate_v3_agent_colony_subtrees(home: &hive_home::Home) {
                 continue;
             }
             let target = colony_root.join("workers").join(&sub_name);
-            if let Some(parent) = target.parent()
-                && std::fs::create_dir_all(parent).is_err()
-            {
-                continue;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
             }
             if file_exists(&target) {
                 continue;
@@ -410,12 +403,13 @@ fn migrate_v3_agent_colony_subtrees(home: &hive_home::Home) {
             let _ = move_path(&sub, &target);
         }
     }
+    Ok(())
 }
 
-fn migrate_v3_tracker_dirs(home: &hive_home::Home) {
+fn migrate_v3_tracker_dirs(home: &hive_home::Home) -> StorageResult<()> {
     let colonies = home.colonies_dir();
     if !colonies.exists() {
-        return;
+        return Ok(());
     }
     for colony_name in read_dir_names(&colonies) {
         let colony_dir = colonies.join(&colony_name);
@@ -429,6 +423,7 @@ fn migrate_v3_tracker_dirs(home: &hive_home::Home) {
         }
         let _ = move_path(&old_path, &new_path);
     }
+    Ok(())
 }
 
 fn cleanup_empty_v2_dirs(home: &hive_home::Home) {
@@ -651,6 +646,25 @@ mod tests {
     // Parity: framework/storage/migrate_v2.py, migrate_v3.py, migrate_colony_sessions.py
     use super::*;
     use hive_home::Home;
+
+    // Verifier REG-011: a failed directory creation must abort before the
+    // migration marker is written, so the next startup retries.
+    #[test]
+    fn failed_mkdir_does_not_write_the_v2_marker() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = Home::new(dir.path().join("home"));
+        std::fs::create_dir_all(&home.root).unwrap();
+        // Make `colonies` a file so `create_dir_all(colonies)` fails.
+        std::fs::write(home.colonies_dir(), b"not a dir").unwrap();
+        let exports = dir.path().join("exports");
+        std::fs::create_dir_all(exports.join("agent")).unwrap();
+
+        let err = run_migration_v2(&home, Some(&exports)).unwrap_err();
+        assert!(
+            !marker(&home.root, ".migrated-v2").exists(),
+            "marker must not be written after a failed migration: {err}"
+        );
+    }
 
     fn write(path: &Path, body: &str) {
         if let Some(parent) = path.parent() {

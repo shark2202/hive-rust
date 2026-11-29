@@ -182,6 +182,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
+name = "bit-set"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3"
+dependencies = [
+ "bit-vec",
+]
+
+[[package]]
+name = "bit-vec"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -424,6 +439,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
+name = "fancy-regex"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e24cb5a94bcae1e5408b0effca5cd7172ea3c5755049c5f3af4cd283a165298"
+dependencies = [
+ "bit-set",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -653,6 +679,7 @@ dependencies = [
  "hive-cli",
  "hive-foundation",
  "hive-home",
+ "serde_json",
 ]
 
 [[package]]
@@ -800,6 +827,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-maintenance"
+version = "1.0.15-rs.1"
+dependencies = [
+ "chrono",
+ "hive-conf",
+ "hive-foundation",
+ "hive-home",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "walkdir",
+]
+
+[[package]]
 name = "hive-mcp"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -836,6 +878,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "hive-orchestrator"
+version = "1.0.15-rs.1"
+dependencies = [
+ "fancy-regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "hive-queen"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "hive-agentloop",
+ "hive-conf",
+ "hive-foundation",
+ "hive-home",
+ "hive-llm",
+ "hive-memory",
+ "hive-session",
+ "hive-skills",
+ "hive-tasks",
+ "hive-tools",
+ "hive-tracker",
+ "hive-types",
+ "indexmap",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "hive-ratelimit"
 version = "1.0.15-rs.1"
 dependencies = [
@@ -862,6 +944,27 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "hive-sentinel"
+version = "1.0.15-rs.1"
+dependencies = [
+ "chrono",
+ "hive-conf",
+ "hive-eventbus",
+ "hive-foundation",
+ "hive-home",
+ "hive-tasks",
+ "hive-tracker",
+ "hive-types",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

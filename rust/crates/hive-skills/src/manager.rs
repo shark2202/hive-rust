@@ -156,7 +156,9 @@ impl SkillsManager {
             if let Some(home) = &config.hive_home {
                 gate = gate.with_hive_home(home.clone());
             }
-            discovered = gate.filter_and_gate(discovered, config.project_root.as_deref());
+            discovered = gate
+                .filter_and_gate(discovered, config.project_root.as_deref())
+                .map_err(|error| format!("skill trust store: {error}"))?;
         }
 
         let queen_store = config.queen_overrides_path.as_ref().map(|path| {

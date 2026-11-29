@@ -699,26 +699,24 @@ impl TaskStore {
         session_id: &str,
         task_id: i64,
         claimant: &str,
-    ) -> ClaimResult {
-        let Ok(lock) = self.list_lock(session_id) else {
-            return ClaimResult::NotFound;
-        };
+    ) -> Result<ClaimResult, TaskError> {
+        let lock = self.list_lock(session_id)?;
         let _guard = lock_guard(&lock);
         let Some(mut doc) = self.read_doc(session_id) else {
-            return ClaimResult::NotFound;
+            return Ok(ClaimResult::NotFound);
         };
         let Some(index) = doc.tasks.iter().position(|record| record.id == task_id) else {
-            return ClaimResult::NotFound;
+            return Ok(ClaimResult::NotFound);
         };
         if doc.tasks[index].status == TaskStatus::Completed {
-            return ClaimResult::AlreadyCompleted;
+            return Ok(ClaimResult::AlreadyCompleted);
         }
         if let Some(owner) = doc.tasks[index].owner.as_deref()
             && owner != claimant
         {
-            return ClaimResult::AlreadyOwned {
+            return Ok(ClaimResult::AlreadyOwned {
                 by: owner.to_string(),
-            };
+            });
         }
         let blocked_by = doc.tasks[index].blocked_by.clone();
         let mut unresolved = Vec::new();
@@ -730,7 +728,7 @@ impl TaskStore {
             }
         }
         if !unresolved.is_empty() {
-            return ClaimResult::Blocked { by: unresolved };
+            return Ok(ClaimResult::Blocked { by: unresolved });
         }
         let opts = UpdateTaskOptions {
             owner: OwnerPatch::Set(claimant.to_string()),
@@ -738,10 +736,8 @@ impl TaskStore {
         };
         update_task_in_doc(&mut doc, index, &opts);
         let record = doc.tasks[index].clone();
-        if self.write_doc(session_id, &doc).is_err() {
-            return ClaimResult::NotFound;
-        }
-        ClaimResult::Ok(Box::new(record))
+        self.write_doc(session_id, &doc)?;
+        Ok(ClaimResult::Ok(Box::new(record)))
     }
 }
 
@@ -1470,7 +1466,9 @@ mod tests {
         let record = store
             .create_task("test_session", NewTask::new("x"))
             .unwrap();
-        let result = store.claim_task_with_busy_check("test_session", record.id, "agent_a");
+        let result = store
+            .claim_task_with_busy_check("test_session", record.id, "agent_a")
+            .unwrap();
         assert_eq!(result.kind(), "ok");
         assert_eq!(result.record().unwrap().owner.as_deref(), Some("agent_a"));
     }
@@ -1483,7 +1481,9 @@ mod tests {
         let mut spec = NewTask::new("x");
         spec.owner = Some("agent_a".to_string());
         let record = store.create_task("test_session", spec).unwrap();
-        let result = store.claim_task_with_busy_check("test_session", record.id, "agent_b");
+        let result = store
+            .claim_task_with_busy_check("test_session", record.id, "agent_b")
+            .unwrap();
         assert_eq!(result.kind(), "already_owned");
         assert_eq!(result.owner(), Some("agent_a"));
     }
@@ -1492,7 +1492,9 @@ mod tests {
     #[test]
     fn claim_not_found() {
         let (store, _dir) = new_store();
-        let result = store.claim_task_with_busy_check("test_session", 999, "agent_a");
+        let result = store
+            .claim_task_with_busy_check("test_session", 999, "agent_a")
+            .unwrap();
         assert_eq!(result.kind(), "not_found");
     }
 
@@ -1517,7 +1519,9 @@ mod tests {
                 },
             )
             .unwrap();
-        let result = store.claim_task_with_busy_check("test_session", b.id, "agent_a");
+        let result = store
+            .claim_task_with_busy_check("test_session", b.id, "agent_a")
+            .unwrap();
         assert_eq!(result.kind(), "blocked");
         assert!(result.blocked_by().contains(&a.id));
     }
@@ -1541,8 +1545,27 @@ mod tests {
                 },
             )
             .unwrap();
-        let result = store.claim_task_with_busy_check("test_session", record.id, "agent_a");
+        let result = store
+            .claim_task_with_busy_check("test_session", record.id, "agent_a")
+            .unwrap();
         assert_eq!(result.kind(), "already_completed");
+    }
+
+    // Verifier REG-012: a failed write is an error, not `not_found`.
+    #[cfg(unix)]
+    #[test]
+    fn claim_write_failure_is_an_error() {
+        use std::os::unix::fs::PermissionsExt;
+        let (store, _dir) = new_store();
+        store.ensure_task_list("test_session", None).unwrap();
+        let record = store
+            .create_task("test_session", NewTask::new("x"))
+            .unwrap();
+        let dir = store.list_dir("test_session").unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let result = store.claim_task_with_busy_check("test_session", record.id, "agent_a");
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(result.is_err(), "write failure must surface: {result:?}");
     }
 
     // Parity-exempt: re-claiming an already-owned task by the same claimant is
@@ -1554,9 +1577,13 @@ mod tests {
         let record = store
             .create_task("test_session", NewTask::new("x"))
             .unwrap();
-        store.claim_task_with_busy_check("test_session", record.id, "agent_a");
+        store
+            .claim_task_with_busy_check("test_session", record.id, "agent_a")
+            .unwrap();
         let before = store.get_task("test_session", record.id).unwrap();
-        let result = store.claim_task_with_busy_check("test_session", record.id, "agent_a");
+        let result = store
+            .claim_task_with_busy_check("test_session", record.id, "agent_a")
+            .unwrap();
         assert_eq!(result.kind(), "ok");
         assert_eq!(result.record().unwrap().owner.as_deref(), Some("agent_a"));
         assert_eq!(result.record().unwrap().updated_at, before.updated_at);
@@ -1797,7 +1824,10 @@ mod tests {
         assert!(fields.is_empty());
         assert!(!store.delete_task("absent", 1).unwrap().0);
         assert_eq!(
-            store.claim_task_with_busy_check("absent", 1, "a").kind(),
+            store
+                .claim_task_with_busy_check("absent", 1, "a")
+                .unwrap()
+                .kind(),
             "not_found"
         );
         // Reads never create the document as a side effect.

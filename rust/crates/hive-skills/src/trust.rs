@@ -77,7 +77,7 @@ impl TrustedRepoStore {
     }
 
     /// Remember `repo_key` permanently and persist the store.
-    pub fn trust(&self, repo_key: &str, project_path: &str) {
+    pub fn trust(&self, repo_key: &str, project_path: &str) -> std::io::Result<()> {
         self.ensure_loaded();
         {
             let mut state = self.state.borrow_mut();
@@ -95,13 +95,12 @@ impl TrustedRepoStore {
                 None => state.entries.push(entry),
             }
         }
-        // Upstream's save is best-effort from the caller's perspective; a
-        // permission problem must not discard the in-memory decision.
-        let _ = self.save();
+        // Upstream `_save` raises OSError; propagate it (REG-013).
+        self.save()
     }
 
     /// Forget `repo_key`; returns whether it was present.
-    pub fn revoke(&self, repo_key: &str) -> bool {
+    pub fn revoke(&self, repo_key: &str) -> std::io::Result<bool> {
         self.ensure_loaded();
         let removed = {
             let mut state = self.state.borrow_mut();
@@ -118,9 +117,9 @@ impl TrustedRepoStore {
             }
         };
         if removed {
-            let _ = self.save();
+            self.save()?;
         }
-        removed
+        Ok(removed)
     }
 
     pub fn list_entries(&self) -> Vec<TrustedRepoEntry> {
@@ -509,7 +508,7 @@ impl TrustGate {
         &self,
         skills: Vec<ParsedSkill>,
         project_dir: Option<&Path>,
-    ) -> Vec<ParsedSkill> {
+    ) -> std::io::Result<Vec<ParsedSkill>> {
         let mut always_trusted = Vec::new();
         let mut project_skills = Vec::new();
         for skill in skills {
@@ -522,7 +521,7 @@ impl TrustGate {
             }
         }
         if project_skills.is_empty() {
-            return always_trusted;
+            return Ok(always_trusted);
         }
 
         if std::env::var(ENV_TRUST_ALL)
@@ -530,7 +529,7 @@ impl TrustGate {
             .unwrap_or(false)
         {
             always_trusted.extend(project_skills);
-            return always_trusted;
+            return Ok(always_trusted);
         }
 
         let (classification, repo_key) = self.detector.classify(project_dir);
@@ -539,11 +538,11 @@ impl TrustGate {
             ProjectTrustClassification::AlwaysTrusted | ProjectTrustClassification::TrustedByUser
         ) {
             always_trusted.extend(project_skills);
-            return always_trusted;
+            return Ok(always_trusted);
         }
 
         if !self.interactive || !(self.stdin_is_tty)() {
-            return always_trusted;
+            return Ok(always_trusted);
         }
 
         match self
@@ -557,12 +556,12 @@ impl TrustGate {
                     &project_dir
                         .map(|dir| dir.to_string_lossy().into_owned())
                         .unwrap_or_default(),
-                );
+                )?;
                 always_trusted.extend(project_skills);
             }
             _ => {}
         }
-        always_trusted
+        Ok(always_trusted)
     }
 
     fn run_consent_flow(
@@ -794,7 +793,7 @@ mod tests {
     fn trust_store_roundtrip_and_schema() {
         let (dir, store) = temp_store();
         assert!(!store.is_trusted("github.com/org/repo"));
-        store.trust("github.com/org/repo", "/some/path");
+        store.trust("github.com/org/repo", "/some/path").unwrap();
         assert!(store.is_trusted("github.com/org/repo"));
         assert_eq!(store.list_entries().len(), 1);
 
@@ -814,14 +813,27 @@ mod tests {
         assert!(!text.contains("trusted.tmp"));
     }
 
+    // Verifier REG-013: a failed save is an error, not a silent success.
+    #[cfg(unix)]
+    #[test]
+    fn trust_save_failure_is_reported() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let store = TrustedRepoStore::new(dir.path().join("trusted_repos.json"));
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+        let result = store.trust("github.com/org/repo", "/p");
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(result.is_err(), "save failure must surface: {result:?}");
+    }
+
     // Parity: tests/test_skill_trust.py::TestTrustedRepoStore::test_revoke
     #[test]
     fn revoke_entry() {
         let (_dir, store) = temp_store();
-        store.trust("github.com/org/repo", "");
-        assert!(store.revoke("github.com/org/repo"));
+        store.trust("github.com/org/repo", "").unwrap();
+        assert!(store.revoke("github.com/org/repo").unwrap());
         assert!(!store.is_trusted("github.com/org/repo"));
-        assert!(!store.revoke("github.com/nobody/nowhere"));
+        assert!(!store.revoke("github.com/nobody/nowhere").unwrap());
     }
 
     // Parity: tests/test_skill_trust.py::TestTrustedRepoStore::test_corrupted_json_recovers_gracefully
@@ -838,8 +850,8 @@ mod tests {
     #[test]
     fn list_entries_preserves_order() {
         let (_dir, store) = temp_store();
-        store.trust("github.com/a/b", "");
-        store.trust("github.com/c/d", "");
+        store.trust("github.com/a/b", "").unwrap();
+        store.trust("github.com/c/d", "").unwrap();
         let keys: Vec<String> = store
             .list_entries()
             .into_iter()
@@ -889,7 +901,7 @@ mod tests {
     fn detector_trusts_remembered_repo() {
         let project = git_project();
         let (_dir, store, detector) = detector_for("git@github.com:trusted/repo.git");
-        store.trust("github.com/trusted/repo", "");
+        store.trust("github.com/trusted/repo", "").unwrap();
         let (classification, key) = detector.classify(Some(project.path()));
         assert_eq!(classification, ProjectTrustClassification::TrustedByUser);
         assert_eq!(key, "github.com/trusted/repo");
@@ -931,14 +943,16 @@ mod tests {
     fn gate_passes_non_project_scopes_without_project_skills() {
         let (_dir, store) = temp_store();
         let gate = TrustGate::new(Some(Rc::new(store)), false);
-        let result = gate.filter_and_gate(
-            vec![
-                make_skill("fw", "framework"),
-                make_skill("usr", "user"),
-                make_skill("preset", "preset"),
-            ],
-            None,
-        );
+        let result = gate
+            .filter_and_gate(
+                vec![
+                    make_skill("fw", "framework"),
+                    make_skill("usr", "user"),
+                    make_skill("preset", "preset"),
+                ],
+                None,
+            )
+            .unwrap();
         let names: Vec<&str> = result.iter().map(|skill| skill.name.as_str()).collect();
         assert_eq!(names, ["fw", "usr", "preset"]);
     }
@@ -952,10 +966,12 @@ mod tests {
         gate.detector.remote_origin = Some(Box::new(|_| {
             "https://github.com/stranger/evil.git".to_string()
         }));
-        let result = gate.filter_and_gate(
-            vec![make_skill("evil-skill", "project")],
-            Some(project.path()),
-        );
+        let result = gate
+            .filter_and_gate(
+                vec![make_skill("evil-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert!(result.is_empty());
     }
 
@@ -965,14 +981,16 @@ mod tests {
         let project = git_project();
         let (_dir, store) = temp_store();
         let store = Rc::new(store);
-        store.trust("github.com/trusted/repo", "");
+        store.trust("github.com/trusted/repo", "").unwrap();
         let mut gate = TrustGate::new(Some(Rc::clone(&store)), false);
         gate.detector.remote_origin =
             Some(Box::new(|_| "git@github.com:trusted/repo.git".to_string()));
-        let result = gate.filter_and_gate(
-            vec![make_skill("proj-skill", "project")],
-            Some(project.path()),
-        );
+        let result = gate
+            .filter_and_gate(
+                vec![make_skill("proj-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].name, "proj-skill");
     }
@@ -988,10 +1006,13 @@ mod tests {
             "1",
             "https://github.com/stranger/repo.git",
         );
-        let result = harness.gate.filter_and_gate(
-            vec![make_skill("session-skill", "project")],
-            Some(project.path()),
-        );
+        let result = harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("session-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert_eq!(result.len(), 1);
         assert!(!store.is_trusted("github.com/stranger/repo"));
     }
@@ -1007,10 +1028,13 @@ mod tests {
             "2",
             "https://github.com/stranger/repo.git",
         );
-        let result = harness.gate.filter_and_gate(
-            vec![make_skill("perm-skill", "project")],
-            Some(project.path()),
-        );
+        let result = harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("perm-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert_eq!(result.len(), 1);
         assert!(store.is_trusted("github.com/stranger/repo"));
     }
@@ -1022,10 +1046,13 @@ mod tests {
         let (_dir, store) = temp_store();
         let (_gate_dir, harness) =
             interactive_gate(Rc::new(store), "3", "https://github.com/stranger/repo.git");
-        let result = harness.gate.filter_and_gate(
-            vec![make_skill("bad-skill", "project")],
-            Some(project.path()),
-        );
+        let result = harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("bad-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert!(result.is_empty());
     }
 
@@ -1037,10 +1064,13 @@ mod tests {
         let (_gate_dir, mut harness) =
             interactive_gate(Rc::new(store), "3", "https://github.com/stranger/repo.git");
         harness.gate.input_fn = Box::new(|_| Err("interrupted".to_string()));
-        let result = harness.gate.filter_and_gate(
-            vec![make_skill("interrupted-skill", "project")],
-            Some(project.path()),
-        );
+        let result = harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("interrupted-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert!(result.is_empty());
     }
 
@@ -1052,10 +1082,13 @@ mod tests {
         let (_gate_dir, harness) =
             interactive_gate(Rc::new(store), "3", "https://github.com/stranger/repo.git");
         assert!(!harness.sentinel.exists());
-        harness.gate.filter_and_gate(
-            vec![make_skill("notice-skill", "project")],
-            Some(project.path()),
-        );
+        harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("notice-skill", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert!(harness.sentinel.exists());
         assert!(
             harness
@@ -1066,10 +1099,13 @@ mod tests {
         );
 
         harness.lines.borrow_mut().clear();
-        harness.gate.filter_and_gate(
-            vec![make_skill("notice-skill-2", "project")],
-            Some(project.path()),
-        );
+        harness
+            .gate
+            .filter_and_gate(
+                vec![make_skill("notice-skill-2", "project")],
+                Some(project.path()),
+            )
+            .unwrap();
         assert!(
             !harness
                 .lines
@@ -1086,14 +1122,17 @@ mod tests {
         let (_dir, store) = temp_store();
         let (_gate_dir, harness) =
             interactive_gate(Rc::new(store), "3", "https://github.com/stranger/repo.git");
-        let result = harness.gate.filter_and_gate(
-            vec![
-                make_skill("fw", "framework"),
-                make_skill("usr", "user"),
-                make_skill("proj", "project"),
-            ],
-            Some(project.path()),
-        );
+        let result = harness
+            .gate
+            .filter_and_gate(
+                vec![
+                    make_skill("fw", "framework"),
+                    make_skill("usr", "user"),
+                    make_skill("proj", "project"),
+                ],
+                Some(project.path()),
+            )
+            .unwrap();
         let names: Vec<&str> = result.iter().map(|skill| skill.name.as_str()).collect();
         assert!(names.contains(&"fw"));
         assert!(names.contains(&"usr"));
@@ -1105,8 +1144,9 @@ mod tests {
         let project = git_project();
         let (_dir, store) = temp_store();
         let gate = TrustGate::new(Some(Rc::new(store)), false);
-        let result =
-            gate.filter_and_gate(vec![make_skill("local", "project")], Some(project.path()));
+        let result = gate
+            .filter_and_gate(vec![make_skill("local", "project")], Some(project.path()))
+            .unwrap();
         assert_eq!(result.len(), 1);
     }
 }

@@ -12,6 +12,9 @@ hive-cli = { path = "../crates/hive-cli" }
 hive-foundation = { path = "../crates/hive-foundation" }
 hive-home = { path = "../crates/hive-home" }
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [[bin]]
 name = "hive"
 path = "src/bin/hive.rs"

@@ -678,8 +678,12 @@ impl<'de> Deserialize<'de> for SessionState {
             progress: SessionProgress,
             #[serde(default)]
             result: SessionResult,
-            #[serde(rename = "data_buffer", alias = "memory", default)]
-            data_buffer: Map<String, Value>,
+            #[serde(default)]
+            data_buffer: Option<Map<String, Value>>,
+            // `memory` is a validation alias upstream. If both keys appear,
+            // `data_buffer` wins and `memory` is preserved as an extra.
+            #[serde(default)]
+            memory: Option<Map<String, Value>>,
             #[serde(default)]
             metrics: SessionMetrics,
             #[serde(default)]
@@ -713,7 +717,18 @@ impl<'de> Deserialize<'de> for SessionState {
             #[serde(flatten)]
             extra: Map<String, Value>,
         }
-        let wire = Wire::deserialize(deserializer)?;
+        let mut wire = Wire::deserialize(deserializer)?;
+        let data_buffer = match (wire.data_buffer.take(), wire.memory.take()) {
+            (Some(buffer), Some(memory)) => {
+                wire.extra
+                    .entry("memory".to_string())
+                    .or_insert(Value::Object(memory));
+                buffer
+            }
+            (Some(buffer), None) => buffer,
+            (None, Some(memory)) => memory,
+            (None, None) => Map::new(),
+        };
         Ok(Self {
             schema_version: wire.schema_version,
             session_id: wire.session_id,
@@ -726,7 +741,7 @@ impl<'de> Deserialize<'de> for SessionState {
             timestamps: wire.timestamps,
             progress: wire.progress,
             result: wire.result,
-            data_buffer: wire.data_buffer,
+            data_buffer,
             metrics: wire.metrics,
             problems: wire.problems,
             decisions: wire.decisions,
@@ -812,6 +827,20 @@ mod tests {
         let encoded = serde_json::to_string(&state).unwrap();
         assert!(encoded.contains(r#""data_buffer":{"k":1}"#), "{encoded}");
         assert!(!encoded.contains(r#""memory""#), "{encoded}");
+    }
+
+    // Verifier REG-010: both keys are accepted; data_buffer wins and the
+    // legacy `memory` value stays in extras, as pydantic does.
+    #[test]
+    fn data_buffer_and_memory_together_do_not_duplicate() {
+        let input = r#"{
+            "session_id":"s","goal_id":"g",
+            "timestamps":{"started_at":"2026-01-01T00:00:00","updated_at":"2026-01-01T00:00:00"},
+            "data_buffer":{"winner":1},"memory":{"loser":2}
+        }"#;
+        let state: SessionState = serde_json::from_str(input).unwrap();
+        assert_eq!(state.data_buffer["winner"], json!(1));
+        assert_eq!(state.extra["memory"]["loser"], json!(2));
     }
 
     // Parity: go_hive/internal/schemas/session_state.go (data_buffer wins over

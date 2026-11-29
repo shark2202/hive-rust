@@ -28,7 +28,10 @@ fn stdout(command: &mut Command) -> String {
 fn version_is_exact_and_exits_zero() {
     let output = hive().arg("--version").output().unwrap();
     assert!(output.status.success());
-    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "hive 1.0.15-rs.1");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        "hive 1.0.15-rs.1"
+    );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
         "",
@@ -43,7 +46,10 @@ fn root_help_lists_every_contract_command() {
         "serve", "open", "queen", "colony", "session", "chat", "skill", "debugger", "mcp",
         "janitor",
     ] {
-        assert!(text.contains(command), "root help misses {command}:\n{text}");
+        assert!(
+            text.contains(command),
+            "root help misses {command}:\n{text}"
+        );
     }
     assert!(text.contains("--model"), "root help misses --model");
 }
@@ -91,6 +97,33 @@ fn unimplemented_command_does_not_fake_success() {
 fn hive_cred_help_lists_its_subcommands() {
     let text = stdout(hive_cred().arg("--help"));
     for command in ["token", "browse", "inspect"] {
-        assert!(text.contains(command), "hive-cred misses {command}:\n{text}");
+        assert!(
+            text.contains(command),
+            "hive-cred misses {command}:\n{text}"
+        );
+    }
+}
+
+// REG-024: every contract command path must at least render `--help` without
+// a clap definition panic (duplicate argument ids are the usual cause).
+#[test]
+fn every_contract_command_help_succeeds() {
+    let surface: serde_json::Value =
+        serde_json::from_str(include_str!("../../../contracts/cli-surface.json")).unwrap();
+    let commands = surface["clis"]["hive"]["python"]["commands"]
+        .as_object()
+        .expect("commands object");
+    for path in commands.keys().filter(|path| !path.is_empty()) {
+        let mut args: Vec<&str> = path.split(' ').collect();
+        args.push("--help");
+        let output = Command::new(env!("CARGO_BIN_EXE_hive"))
+            .args(&args)
+            .output()
+            .expect("binary runs");
+        assert!(
+            output.status.success(),
+            "`hive {path} --help` failed:\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 }
