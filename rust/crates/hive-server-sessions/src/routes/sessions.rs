@@ -413,3 +413,25 @@ pub async fn delete_history(
 pub fn uri_query_int(uri: &Uri, name: &str, default: Option<i64>) -> Option<i64> {
     util::query_int(uri.query(), name, default)
 }
+
+/// `DELETE /api/sessions/{first}/{second}` compatibility alias.
+///
+/// Parity: Go `routes_sessions.go` folds `DELETE /api/sessions/history/{id}`
+/// into this generic pattern because `http.ServeMux` cannot register both it
+/// and `/session/{id}/colony`. Axum can express both, so the static routes
+/// take precedence; this alias still dispatches the two legacy shapes (and
+/// answers 404 for every other pair, as the Go alias does for non-history).
+pub async fn delete_alias(
+    State(state): State<GroupState>,
+    axum::extract::Path((first, second)): axum::extract::Path<(String, String)>,
+) -> Response {
+    if first == "history" {
+        return delete_history(State(state), axum::extract::Path(second))
+            .await
+            .into_response();
+    }
+    if second == "colony" {
+        return crate::routes::stubs::unload_colony(State(state), axum::extract::Path(first)).await;
+    }
+    crate::routes::ApiError::not_found("Not Found").into_response()
+}

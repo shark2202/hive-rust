@@ -110,6 +110,11 @@ pub const ROUTES: &[(&str, &str)] = &[
 ];
 
 /// Build the route group. Mount with `.with_state(GroupState::new(home))`.
+///
+/// Every method is its own `.route(...)` call: axum merges method routers for
+/// the same path, and `scripts/check-route-coverage.py` is source-based — a
+/// chained `get(..).put(..)` would only surface its first method to the
+/// coverage gate.
 pub fn router() -> Router<GroupState> {
     Router::new()
         // Models (static paths before the `{name}/models` suffix).
@@ -118,14 +123,13 @@ pub fn router() -> Router<GroupState> {
             "/api/models/endpoints/{name}/models",
             get(models::endpoint_models),
         )
+        .route("/api/models/endpoints/{name}", put(models::put_endpoint))
         .route(
             "/api/models/endpoints/{name}",
-            put(models::put_endpoint).delete(models::delete_endpoint),
+            delete(models::delete_endpoint),
         )
-        .route(
-            "/api/models/slots/{slot}",
-            put(models::put_slot).delete(models::delete_slot),
-        )
+        .route("/api/models/slots/{slot}", put(models::put_slot))
+        .route("/api/models/slots/{slot}", delete(models::delete_slot))
         // Maintenance and logs.
         .route(
             "/api/maintenance/janitor/run",
@@ -139,7 +143,11 @@ pub fn router() -> Router<GroupState> {
         // Sentinel.
         .route(
             "/api/colony/{colony_id}/notifications",
-            get(sentinel::get_notifications).put(sentinel::put_notifications),
+            get(sentinel::get_notifications),
+        )
+        .route(
+            "/api/colony/{colony_id}/notifications",
+            put(sentinel::put_notifications),
         )
         .route(
             "/api/colony/{colony_id}/notifications/test",
@@ -181,64 +189,58 @@ pub fn router() -> Router<GroupState> {
             "/api/credentials/validate-key",
             post(credentials::validate_key),
         )
+        .route("/api/credentials", get(credentials::list_credentials))
+        .route("/api/credentials", post(credentials::save_credential))
         .route(
-            "/api/credentials",
-            get(credentials::list_credentials).post(credentials::save_credential),
+            "/api/credentials/{credential_id}",
+            get(credentials::get_credential),
         )
         .route(
             "/api/credentials/{credential_id}",
-            get(credentials::get_credential).delete(credentials::delete_credential),
+            delete(credentials::delete_credential),
         )
         .route(
             "/api/sessions/{session_id}/credential-form",
             post(credentials::credential_form),
         )
         // Configuration.
+        .route("/api/config/llm", get(config::get_llm))
+        .route("/api/config/llm", put(config::update_llm))
+        .route("/api/config/llm-sections", get(config::get_llm_sections))
+        .route("/api/config/llm-sections", put(config::put_llm_section))
         .route(
-            "/api/config/llm",
-            get(config::get_llm).put(config::update_llm),
-        )
-        .route(
-            "/api/config/llm-sections",
-            get(config::get_llm_sections).put(config::put_llm_section),
+            "/api/config/external-skills",
+            get(external_skills::get_external_skills),
         )
         .route(
             "/api/config/external-skills",
-            get(external_skills::get_external_skills).put(external_skills::put_external_skills),
+            put(external_skills::put_external_skills),
         )
         .route(
             "/api/config/provider-library",
-            get(config::get_provider_library).put(config::put_provider_library),
+            get(config::get_provider_library),
+        )
+        .route(
+            "/api/config/provider-library",
+            put(config::put_provider_library),
         )
         .route(
             "/api/config/provider-library/apply",
             post(config::apply_provider_library),
         )
         .route("/api/config/models", get(config::get_models))
-        .route(
-            "/api/config/sentinel",
-            get(config::get_sentinel).put(config::update_sentinel),
-        )
-        .route(
-            "/api/config/features",
-            get(config::get_features).put(config::update_features),
-        )
-        .route(
-            "/api/config/memory",
-            get(config::get_memory).put(config::update_memory),
-        )
-        .route(
-            "/api/config/rate-limits",
-            get(config::get_rate_limits).put(config::update_rate_limits),
-        )
-        .route(
-            "/api/config/profile",
-            get(profile::get_profile).put(profile::update_profile),
-        )
-        .route(
-            "/api/config/profile/avatar",
-            get(profile::get_avatar).post(profile::upload_avatar),
-        )
+        .route("/api/config/sentinel", get(config::get_sentinel))
+        .route("/api/config/sentinel", put(config::update_sentinel))
+        .route("/api/config/features", get(config::get_features))
+        .route("/api/config/features", put(config::update_features))
+        .route("/api/config/memory", get(config::get_memory))
+        .route("/api/config/memory", put(config::update_memory))
+        .route("/api/config/rate-limits", get(config::get_rate_limits))
+        .route("/api/config/rate-limits", put(config::update_rate_limits))
+        .route("/api/config/profile", get(profile::get_profile))
+        .route("/api/config/profile", put(profile::update_profile))
+        .route("/api/config/profile/avatar", get(profile::get_avatar))
+        .route("/api/config/profile/avatar", post(profile::upload_avatar))
 }
 
 /// Build the route group with its state already supplied (`Router<()>`).

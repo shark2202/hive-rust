@@ -83,6 +83,11 @@ pub struct LiveSession {
     pub queen_resume_from: Option<String>,
     /// `session.colony.get_stats()`, when a colony is loaded.
     pub colony_stats: Option<serde_json::Value>,
+    /// `GET /colony/skills`: the bound colony's skills catalog. `None` means
+    /// no colony / catalog not wired (upstream answers `{"skills": []}`).
+    pub colony_skills: Option<Vec<serde_json::Value>>,
+    /// `GET /colony/tools`: the bound colony's default tools.
+    pub colony_tools: Option<Vec<serde_json::Value>>,
     /// Set when the session was forked away (`session.superseded_by`).
     pub superseded_by: Option<String>,
 }

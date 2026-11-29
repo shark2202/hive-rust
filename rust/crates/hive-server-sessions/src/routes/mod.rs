@@ -4,9 +4,11 @@
 //! `framework/server/routes_sessions.py::register_routes`,
 //! `routes_execution.py::register_routes`,
 //! `routes_messages.py::register_routes`,
-//! `routes_events.py::register_routes`; reference
+//! `routes_events.py::register_routes`,
+//! `routes_colony_workers.py`, `routes_skills.py`; reference
 //! `go_hive/go-hive/internal/server/routes_sessions.go`,
-//! `chat_routes.go`, `routes_events.go`, `routes_messages_extra.go`.
+//! `chat_routes.go`, `routes_events.go`, `routes_messages_extra.go`,
+//! `routes_colony_workers.go`, `routes_skills.go`, `routes_reminders.go`.
 //!
 //! [`router`] returns the group router; a host mounts it after supplying a
 //! [`GroupState`] via `.with_state(..)`.
@@ -18,29 +20,38 @@ use axum::routing::{delete, get, patch, post};
 use crate::state::GroupState;
 
 pub mod attachments;
+pub mod colony_tools;
 pub mod events;
 pub mod fork;
 pub mod messages;
+pub mod reminders;
 pub mod report;
 pub mod sessions;
+pub mod skills;
 pub mod stubs;
 
 pub use hive_server::error::ApiError;
 
 /// The session-domain router.
+///
+/// Multi-method paths are registered as separate `.route` calls: axum merges
+/// method routers for the same path, and the route-coverage scan counts one
+/// method per `.route` call.
 pub fn router() -> Router<GroupState> {
     Router::new()
-        .route("/api/sessions", get(sessions::list).post(sessions::create))
+        .route("/api/sessions", get(sessions::list))
+        .route("/api/sessions", post(sessions::create))
         .route("/api/sessions/live", get(sessions::live_stream))
         .route("/api/sessions/history", get(sessions::history))
+        // Go compatibility alias: `DELETE /api/sessions/history/{id}` and the
+        // `/session/{id}/colony` shape (the explicit colony route wins when
+        // both patterns match).
         .route(
-            "/api/sessions/history/{session_id}",
-            delete(sessions::delete_history),
+            "/api/sessions/{first}/{second}",
+            delete(sessions::delete_alias),
         )
-        .route(
-            "/api/sessions/{session_id}",
-            get(sessions::detail).delete(sessions::stop),
-        )
+        .route("/api/sessions/{session_id}", get(sessions::detail))
+        .route("/api/sessions/{session_id}", delete(sessions::stop))
         .route(
             "/api/sessions/{session_id}/snapshot",
             get(sessions::snapshot),
@@ -99,7 +110,19 @@ pub fn router() -> Router<GroupState> {
         )
         .route(
             "/api/sessions/{session_id}/colony",
-            post(stubs::load_colony).delete(stubs::unload_colony),
+            post(stubs::load_colony),
+        )
+        .route(
+            "/api/sessions/{session_id}/colony",
+            delete(stubs::unload_colony),
+        )
+        .route(
+            "/api/sessions/{session_id}/colony/skills",
+            get(colony_tools::skills),
+        )
+        .route(
+            "/api/sessions/{session_id}/colony/tools",
+            get(colony_tools::tools),
         )
         .route(
             "/api/sessions/{session_id}/dismiss-colony-pivot",
@@ -109,9 +132,26 @@ pub fn router() -> Router<GroupState> {
             "/api/sessions/{session_id}/colony/resolve_missed",
             post(stubs::resolve_missed),
         )
+        .route("/api/sessions/{session_id}/reminders", get(reminders::list))
+        .route(
+            "/api/sessions/{session_id}/reminders",
+            delete(reminders::dismiss),
+        )
+        .route(
+            "/api/sessions/{session_id}/skill-installs",
+            get(skills::list),
+        )
+        .route(
+            "/api/sessions/{session_id}/skill-installs/{request_id}",
+            post(skills::decide),
+        )
         .route(
             "/api/sessions/{session_id}/triggers",
-            get(stubs::list_triggers).post(stubs::create_trigger),
+            get(stubs::list_triggers),
+        )
+        .route(
+            "/api/sessions/{session_id}/triggers",
+            post(stubs::create_trigger),
         )
         .route(
             "/api/sessions/{session_id}/triggers/{trigger_id}",

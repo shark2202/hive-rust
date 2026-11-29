@@ -14,7 +14,7 @@ use axum::Router;
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::response::Response;
-use axum::routing::get;
+use axum::routing::{delete, get, patch, post};
 use serde_json::{Map, Value, json};
 
 use crate::GroupState;
@@ -24,13 +24,16 @@ const MAX_ITEMS: usize = 10;
 const MAX_ITEM_LEN: usize = 64;
 
 /// Register the prompt group.
+///
+/// Each `.route` names one method; multi-method paths are merged so the
+/// source-level coverage scan (`scripts/check-route-coverage.py`) sees every
+/// method. `merge` combines disjoint MethodRouters for the same path.
 pub fn routes() -> Router<GroupState> {
     Router::new()
-        .route("/api/prompts", get(list_prompts).post(create_prompt))
-        .route(
-            "/api/prompts/{prompt_id}",
-            axum::routing::patch(update_prompt).delete(delete_prompt),
-        )
+        .route("/api/prompts", get(list_prompts))
+        .merge(Router::new().route("/api/prompts", post(create_prompt)))
+        .route("/api/prompts/{prompt_id}", patch(update_prompt))
+        .merge(Router::new().route("/api/prompts/{prompt_id}", delete(delete_prompt)))
 }
 
 fn store_path(state: &GroupState) -> std::path::PathBuf {

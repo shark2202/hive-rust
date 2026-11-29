@@ -18,7 +18,7 @@ use axum::Router;
 use axum::body::Bytes;
 use axum::extract::{Query, State};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post, put};
 use serde_json::{Map, Value, json};
 
 use hive_memory::log::{self, HistoryEntry, WriteOptions};
@@ -33,13 +33,10 @@ use crate::util::{
 pub fn routes() -> Router<GroupState> {
     Router::new()
         .route("/api/memories", get(list_memories))
-        .route(
-            "/api/memories/file",
-            get(get_memory)
-                .post(create_memory)
-                .put(update_memory)
-                .delete(delete_memory),
-        )
+        .route("/api/memories/file", get(get_memory))
+        .merge(Router::new().route("/api/memories/file", post(create_memory)))
+        .merge(Router::new().route("/api/memories/file", put(update_memory)))
+        .merge(Router::new().route("/api/memories/file", delete(delete_memory)))
         .route("/api/memories/history", get(memory_history))
         .route("/api/memories/restore", post(restore_memory))
         .route("/api/memories/retired", get(retired_memories))

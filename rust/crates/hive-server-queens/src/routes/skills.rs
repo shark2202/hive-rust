@@ -17,7 +17,7 @@ use std::path::Path;
 use axum::Router;
 use axum::extract::{Path as AxumPath, State};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, patch, post, put};
 use hive_skills::discovery::{DiscoveryConfig, ExtraScope, SkillDiscovery};
 use hive_skills::models::ParsedSkill;
 use hive_skills::overrides::{OverrideEntry, Provenance, SkillOverrideStore};
@@ -38,19 +38,25 @@ pub fn routes() -> Router<GroupState> {
         .route("/api/skills/reload", post(mutation_stub))
         .route("/api/skills/upload", post(mutation_stub))
         .route("/api/skills/{skill_name}", get(detail))
-        .route(
-            "/api/queen/{queen_id}/skills",
-            get(list_queen_skills).post(mutation_stub),
-        )
+        .route("/api/queen/{queen_id}/skills", get(list_queen_skills))
+        .merge(Router::new().route("/api/queen/{queen_id}/skills", post(mutation_stub)))
         .route("/api/queen/{queen_id}/skills/reload", post(mutation_stub))
         .route(
             "/api/queen/{queen_id}/skills/{skill_name}",
-            axum::routing::patch(mutation_stub).delete(mutation_stub),
+            patch(mutation_stub),
         )
+        .merge(Router::new().route(
+            "/api/queen/{queen_id}/skills/{skill_name}",
+            delete(mutation_stub),
+        ))
         .route(
             "/api/queen/{queen_id}/skills/{skill_name}/body",
-            get(get_queen_body).put(mutation_stub),
+            get(get_queen_body),
         )
+        .merge(Router::new().route(
+            "/api/queen/{queen_id}/skills/{skill_name}/body",
+            put(mutation_stub),
+        ))
         .route(
             "/api/queen/{queen_id}/skills/{skill_name}/rename",
             post(mutation_stub),

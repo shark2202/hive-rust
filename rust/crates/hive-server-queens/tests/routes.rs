@@ -1546,6 +1546,32 @@ async fn queen_llm_round_trip_and_network_validation_gate() {
     assert_eq!(error["error"], "'provider' and 'model' are required");
 }
 
+#[tokio::test]
+async fn multi_method_routes_are_reachable() {
+    // These methods are registered through merged MethodRouters (one method
+    // per `.route` so the coverage scan sees them). They must still route.
+    let dir = tempfile::tempdir().unwrap();
+    let shared = state(&dir);
+    colony(&shared, "demo", json!({"name": "demo"}));
+    let app = app(shared);
+
+    for (method, uri) in [
+        (Method::PATCH, "/api/colonies/demo/data/tables/t/rows"),
+        (Method::PATCH, "/api/colony/demo/tools"),
+        (Method::PUT, "/api/colony/demo/notifications"),
+        (Method::PATCH, "/api/queen/q/tools"),
+        (Method::DELETE, "/api/queen/q/tools"),
+        (Method::PATCH, "/api/queen/q/skills/s"),
+        (Method::DELETE, "/api/queen/q/skills/s"),
+        (Method::PUT, "/api/queen/q/skills/s/body"),
+        (Method::POST, "/api/queen/q/skills/reload"),
+    ] {
+        let (status, value) = call(&app, method.clone(), uri, Some(json!({}))).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{method} {uri}");
+        assert!(value["error"].is_string(), "{method} {uri}");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Inventory
 // ---------------------------------------------------------------------------

@@ -34,7 +34,8 @@ const VALID_MODES: [&str; 2] = ["tools", "cli"];
 /// Register the MCP group.
 pub fn routes() -> Router<GroupState> {
     Router::new()
-        .route("/api/mcp/servers", get(list_servers).post(add_server))
+        .route("/api/mcp/servers", get(list_servers))
+        .merge(Router::new().route("/api/mcp/servers", post(add_server)))
         .route(
             "/api/mcp/servers/{name}",
             axum::routing::delete(remove_server),

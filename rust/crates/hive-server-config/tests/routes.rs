@@ -1278,3 +1278,33 @@ async fn external_skills_write_and_resolve() {
     assert_eq!(body["paths"], json!([]));
     assert!(state.config().get("external_skills").is_none());
 }
+
+/// Every registered method reaches the router. A chained
+/// `get(..).put(..)` registration hides the second method from the
+/// source-based coverage gate; this test fails if a method is dropped.
+#[tokio::test]
+async fn every_registered_method_is_dispatched() {
+    let (_dir, state) = fixture(json!({}));
+    for (method, pattern) in hive_server_config::ROUTES {
+        let path = pattern
+            .replace("{credential_id}", "x")
+            .replace("{alias}", "default")
+            .replace("{slot}", "worker_llm")
+            .replace("{name}", "magpie")
+            .replace("{colony_id}", "missing-colony")
+            .replace("{session_id}", "missing-session");
+        let (status, _headers, _body) = call_raw(
+            &state,
+            method,
+            &path,
+            Some("application/json"),
+            b"{}".to_vec(),
+        )
+        .await;
+        assert_ne!(
+            status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "{method} {pattern} is not dispatched"
+        );
+    }
+}

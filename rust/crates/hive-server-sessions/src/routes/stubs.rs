@@ -35,7 +35,7 @@ fn session_not_found(session_id: &str) -> crate::routes::ApiError {
     crate::routes::ApiError::not_found(format!("Session '{session_id}' not found"))
 }
 
-fn live_session(
+pub(crate) fn live_session(
     state: &GroupState,
     session_id: &str,
 ) -> Result<LiveSession, crate::routes::ApiError> {

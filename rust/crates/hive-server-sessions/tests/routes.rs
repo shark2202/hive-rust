@@ -1518,3 +1518,239 @@ async fn delete_history_removes_the_directory() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"], "Invalid session id");
 }
+
+#[tokio::test]
+async fn generic_delete_alias_rejects_unknown_pairs() {
+    let (_dir, home) = temp_home();
+    let router = app(GroupState::new(home));
+    let (status, body) =
+        send_json(&router, Method::DELETE, "/api/sessions/foo/bar", json!({})).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "Not Found");
+}
+
+#[tokio::test]
+async fn reminders_return_the_empty_go_projection() {
+    let (_dir, home) = temp_home();
+    let id = "session_20260101_000000_aaaaaaaa";
+    let router = app(GroupState::new(home));
+
+    let (status, body) = get(&router, &format!("/api/sessions/{id}/reminders")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!({
+            "session_id": id,
+            "reminders": [],
+            "pending": 0,
+            "active": false,
+        })
+    );
+
+    let (status, body) = send_json(
+        &router,
+        Method::DELETE,
+        &format!("/api/sessions/{id}/reminders"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"session_id": id, "cleared": 0}));
+}
+
+#[tokio::test]
+async fn colony_skill_and_tool_views_are_sorted_or_empty() {
+    let (_dir, home) = temp_home();
+    let id = "session_20260101_000000_aaaaaaaa";
+    let mut live = LiveSession::new(id, 1.0);
+    live.colony_skills = Some(vec![
+        json!({"name": "zeta", "description": "Z"}),
+        json!({"name": "alpha", "description": "A"}),
+    ]);
+    live.colony_tools = Some(vec![
+        json!({"name": "write", "provider": null}),
+        json!({"name": "read", "provider": "system"}),
+    ]);
+    let state = GroupState::new(home.clone()).with_live(Arc::new(FakeRuntime {
+        sessions: vec![live],
+        ..FakeRuntime::default()
+    }));
+    let router = app(state);
+
+    let (status, body) = get(&router, &format!("/api/sessions/{id}/colony/skills")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["skills"][0]["name"], "alpha");
+    assert_eq!(body["skills"][1]["name"], "zeta");
+
+    let (status, body) = get(&router, &format!("/api/sessions/{id}/colony/tools")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["tools"][0]["name"], "read");
+    assert_eq!(body["tools"][0]["provider"], "system");
+    assert_eq!(body["tools"][1]["name"], "write");
+
+    // A live session with no bound colony answers empty lists.
+    let bare_id = "session_20260102_000000_bbbbbbbb";
+    let bare = GroupState::new(home).with_live(Arc::new(FakeRuntime {
+        sessions: vec![LiveSession::new(bare_id, 1.0)],
+        ..FakeRuntime::default()
+    }));
+    let bare_router = app(bare);
+    let (status, body) = get(
+        &bare_router,
+        &format!("/api/sessions/{bare_id}/colony/skills"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"skills": []}));
+    let (status, body) = get(
+        &bare_router,
+        &format!("/api/sessions/{bare_id}/colony/tools"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"tools": []}));
+
+    let (status, body) = get(&bare_router, "/api/sessions/missing/colony/tools").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "Session 'missing' not found");
+}
+
+fn write_skill_installs(session_dir: &Path, requests: &Value) {
+    std::fs::write(
+        session_dir.join("skill_installs.json"),
+        serde_json::to_vec_pretty(requests).unwrap(),
+    )
+    .unwrap();
+}
+
+#[tokio::test]
+async fn skill_install_requests_list_and_decision() {
+    let (_dir, home) = temp_home();
+    let id = "session_20260101_000000_aaaaaaaa";
+    let session_dir = home.queen_session_dir("q", id);
+    std::fs::create_dir_all(&session_dir).unwrap();
+    std::fs::create_dir_all(home.root.join("skills/alpha")).unwrap();
+    write_skill_installs(
+        &session_dir,
+        &json!([
+            {
+                "id": "r1",
+                "name": "alpha",
+                "description": "一个技能",
+                "body": "body",
+                "files": [{"path": "a.md", "content": "x"}],
+                "requested_at": "2026-01-01T00:00:00+00:00",
+                "status": "pending"
+            },
+            {
+                "id": "r2",
+                "name": "beta",
+                "description": "B",
+                "body": "b",
+                "files": [],
+                "requested_at": "2026-01-01T00:00:00+00:00",
+                "status": "approved"
+            }
+        ]),
+    );
+    let router = app(GroupState::new(home));
+
+    let (status, body) = get(&router, &format!("/api/sessions/{id}/skill-installs")).await;
+    assert_eq!(status, StatusCode::OK);
+    let requests = body["requests"].as_array().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["id"], "r1");
+    assert_eq!(requests[0]["description"], "一个技能");
+    assert_eq!(requests[0]["files"][0]["path"], "a.md");
+    assert_eq!(requests[0]["replaces"], true);
+
+    // Invalid body / decision.
+    let (status, _headers, bytes) = send(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/r1"),
+        Some("application/json"),
+        b"{bad".to_vec(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap()["error"],
+        "invalid JSON body"
+    );
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/r1"),
+        json!({"decision": "maybe"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "decision must be 'approve' or 'deny'");
+
+    // Unknown / already decided.
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/nope"),
+        json!({"decision": "deny"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "no skill install request nope");
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/r2"),
+        json!({"decision": "deny"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        body["error"],
+        "skill install request r2 was already approved"
+    );
+
+    // Approving needs the skill writer: explicit 501, request stays pending.
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/r1"),
+        json!({"decision": "approve"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(body["error"], "skill installation is not available");
+
+    // Denying is disk-only and succeeds.
+    let (status, body) = send_json(
+        &router,
+        Method::POST,
+        &format!("/api/sessions/{id}/skill-installs/r1"),
+        json!({"decision": "deny"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["name"], "alpha");
+    assert_eq!(body["decision"], "deny");
+    assert_eq!(body["queen_told"], false);
+
+    let stored: Value =
+        serde_json::from_slice(&std::fs::read(session_dir.join("skill_installs.json")).unwrap())
+            .unwrap();
+    let stored = stored.as_array().unwrap();
+    let r1 = stored.iter().find(|r| r["id"] == "r1").unwrap();
+    assert_eq!(r1["status"], "denied");
+    assert!(r1["decided_at"].as_str().unwrap().ends_with("+00:00"));
+    let r2 = stored.iter().find(|r| r["id"] == "r2").unwrap();
+    assert_eq!(r2["status"], "approved");
+
+    let (status, body) = get(&router, &format!("/api/sessions/{id}/skill-installs")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"requests": []}));
+
+    // The session-id shape is the upstream `[A-Za-z0-9_-]+` full match.
+    let (status, body) = get(&router, "/api/sessions/bad.id/skill-installs").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "session not found");
+}

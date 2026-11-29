@@ -109,7 +109,7 @@ eventbus、memory、llm、llm-transport、tools。
 
 ```
 $ uv run --no-project python scripts/check-route-coverage.py
-operations: 151/226 covered
+operations: 197/226 covered
 ```
 
 已合并进 `hive serve` 的路由组：server core（health/startup/features/version）、

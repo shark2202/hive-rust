@@ -20,7 +20,7 @@ use axum::extract::multipart::{Multipart, MultipartRejection};
 use axum::extract::{Path as AxumPath, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, patch, post, put};
 use hive_queen::{
     BehaviorTrigger, HiddenBackground, Portrait, ProfileKind, PsychologicalProfile, QueenError,
     QueenProfile, WorldLore, create_queen_profile, current_title, list_queens, load_queen_profile,
@@ -47,25 +47,18 @@ pub fn routes() -> Router<GroupState> {
             "/api/queen/initialize-preferences",
             post(initialize_preferences),
         )
-        .route(
-            "/api/queen/{queen_id}/profile",
-            get(get_profile).patch(update_profile),
-        )
-        .route(
-            "/api/queen/{queen_id}/persona",
-            get(get_persona).put(put_persona),
-        )
+        .route("/api/queen/{queen_id}/profile", get(get_profile))
+        .merge(Router::new().route("/api/queen/{queen_id}/profile", patch(update_profile)))
+        .route("/api/queen/{queen_id}/persona", get(get_persona))
+        .merge(Router::new().route("/api/queen/{queen_id}/persona", put(put_persona)))
         .route("/api/queen/{queen_id}/overview", get(get_overview))
         .route("/api/queen/{queen_id}/remove", post(remove_queen))
         .route("/api/queen/{queen_id}/restore", post(restore_queen))
-        .route(
-            "/api/queen/{queen_id}/avatar",
-            get(get_avatar).post(upload_avatar).delete(delete_avatar),
-        )
-        .route(
-            "/api/queen/{queen_id}/llm",
-            get(get_queen_llm).put(put_queen_llm),
-        )
+        .route("/api/queen/{queen_id}/avatar", get(get_avatar))
+        .merge(Router::new().route("/api/queen/{queen_id}/avatar", post(upload_avatar)))
+        .merge(Router::new().route("/api/queen/{queen_id}/avatar", delete(delete_avatar)))
+        .route("/api/queen/{queen_id}/llm", get(get_queen_llm))
+        .merge(Router::new().route("/api/queen/{queen_id}/llm", put(put_queen_llm)))
         .route("/api/queen/{queen_id}/session", post(session_unavailable))
         .route(
             "/api/queen/{queen_id}/session/select",
@@ -75,10 +68,8 @@ pub fn routes() -> Router<GroupState> {
             "/api/queen/{queen_id}/session/new",
             post(session_unavailable),
         )
-        .route(
-            "/api/queen/{queen_id}/soul",
-            get(queen_runtime_stub).put(queen_runtime_stub),
-        )
+        .route("/api/queen/{queen_id}/soul", get(queen_runtime_stub))
+        .merge(Router::new().route("/api/queen/{queen_id}/soul", put(queen_runtime_stub)))
         .route(
             "/api/queen/{queen_id}/soul/reflect",
             post(queen_runtime_stub),
@@ -95,12 +86,9 @@ pub fn routes() -> Router<GroupState> {
             "/api/queen/{queen_id}/soul/proposals/{proposal_id}/probe",
             post(queen_runtime_stub),
         )
-        .route(
-            "/api/queen/{queen_id}/tools",
-            get(queen_runtime_stub)
-                .patch(queen_runtime_stub)
-                .delete(queen_runtime_stub),
-        )
+        .route("/api/queen/{queen_id}/tools", get(queen_runtime_stub))
+        .merge(Router::new().route("/api/queen/{queen_id}/tools", patch(queen_runtime_stub)))
+        .merge(Router::new().route("/api/queen/{queen_id}/tools", delete(queen_runtime_stub)))
 }
 
 async fn queen_runtime_stub() -> Response {

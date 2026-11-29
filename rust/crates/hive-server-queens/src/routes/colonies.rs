@@ -15,7 +15,7 @@ use axum::body::Bytes;
 use axum::extract::{Path as AxumPath, Query, State};
 use axum::http::StatusCode;
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, patch, post, put};
 use hive_colony::{
     WorkerProfile, colony_metadata_path, delete_worker_profile, list_colony_ids,
     list_worker_profiles, load_colony_metadata, update_colony_metadata, upsert_worker_profile,
@@ -36,18 +36,19 @@ pub fn routes() -> Router<GroupState> {
         .route("/api/colonies/tools-index", get(tools_index))
         .route(
             "/api/colonies/{colony_id}/worker_profiles",
-            get(list_profiles).post(upsert_profile),
+            get(list_profiles),
         )
+        .merge(Router::new().route(
+            "/api/colonies/{colony_id}/worker_profiles",
+            post(upsert_profile),
+        ))
         .route(
             "/api/colonies/{colony_id}/worker_profiles/{profile_name}",
-            axum::routing::delete(delete_profile),
+            delete(delete_profile),
         )
         .route("/api/colonies/{colony_id}/rename", post(rename_colony))
         .route("/api/colonies/{colony_id}/scaffold", post(scaffold_colony))
-        .route(
-            "/api/colonies/{colony_id}",
-            axum::routing::delete(delete_colony),
-        )
+        .route("/api/colonies/{colony_id}", delete(delete_colony))
         .route("/api/colonies/{colony_id}/reveal", post(runtime_stub))
         .route(
             "/api/colonies/{colony_id}/active-session",
@@ -58,31 +59,25 @@ pub fn routes() -> Router<GroupState> {
         .route("/api/colonies/{colony_id}/data/changes", get(runtime_stub))
         .route(
             "/api/colonies/{colony_id}/data/tables/{table}/rows",
-            get(runtime_stub).patch(runtime_stub),
+            get(runtime_stub),
         )
+        .merge(Router::new().route(
+            "/api/colonies/{colony_id}/data/tables/{table}/rows",
+            patch(runtime_stub),
+        ))
         .route("/api/colonies/import", post(runtime_stub))
         .route("/api/colonies/import/init", post(runtime_stub))
-        .route(
-            "/api/colonies/import/chunk/{upload_id}",
-            axum::routing::put(runtime_stub),
-        )
+        .route("/api/colonies/import/chunk/{upload_id}", put(runtime_stub))
         .route("/api/colonies/import/status/{upload_id}", get(runtime_stub))
         .route(
             "/api/colonies/import/finalize/{upload_id}",
             post(runtime_stub),
         )
-        .route(
-            "/api/colonies/import/{upload_id}",
-            axum::routing::delete(runtime_stub),
-        )
-        .route(
-            "/api/colony/{colony_id}/tools",
-            get(runtime_stub).patch(runtime_stub),
-        )
-        .route(
-            "/api/colony/{colony_id}/notifications",
-            get(runtime_stub).put(runtime_stub),
-        )
+        .route("/api/colonies/import/{upload_id}", delete(runtime_stub))
+        .route("/api/colony/{colony_id}/tools", get(runtime_stub))
+        .merge(Router::new().route("/api/colony/{colony_id}/tools", patch(runtime_stub)))
+        .route("/api/colony/{colony_id}/notifications", get(runtime_stub))
+        .merge(Router::new().route("/api/colony/{colony_id}/notifications", put(runtime_stub)))
         .route(
             "/api/colony/{colony_id}/notifications/test",
             post(runtime_stub),
