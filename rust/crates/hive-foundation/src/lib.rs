@@ -10,6 +10,7 @@ pub mod attachments;
 pub mod clock;
 pub mod logging;
 pub mod netguard;
+pub mod observability;
 pub mod platform;
 pub mod pyenv;
 pub mod runtimehealth;

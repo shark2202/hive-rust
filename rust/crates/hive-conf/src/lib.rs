@@ -14,6 +14,9 @@ use std::fs;
 use hive_home::Home;
 use serde_json::{Map, Value};
 
+pub mod memory;
+pub mod retention;
+
 /// Terminal output-token default (`DEFAULT_MAX_TOKENS`).
 pub const DEFAULT_MAX_TOKENS: i64 = 8192;
 /// Terminal context-window default (`DEFAULT_MAX_CONTEXT_TOKENS`).
@@ -76,7 +79,7 @@ fn numeric_config_int(value: &Value) -> Option<i64> {
 }
 
 // Kept here to avoid a dependency cycle with hive-foundation's env reader.
-fn numeric_env_int(text: &str) -> Option<i64> {
+pub(crate) fn numeric_env_int(text: &str) -> Option<i64> {
     let text = text.trim();
     if text.is_empty() {
         return None;
