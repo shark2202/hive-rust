@@ -495,3 +495,288 @@ MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
 
 PASS  V0 workspace metadata loads
 PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (33 passed, 6s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-server-global
+```
+# Verification: hive-server-global
+
+- Date: 2026-11-30 03:49:42
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (52 passed, 3s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-server-queens
+```
+# Verification: hive-server-queens
+
+- Date: 2026-11-30 03:49:45
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (31 passed, 2s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-server-sessions
+```
+# Verification: hive-server-sessions
+
+- Date: 2026-11-30 03:49:48
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (70 passed, 5s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-server
+```
+# Verification: hive-server
+
+- Date: 2026-11-30 03:49:54
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (64 passed, 3s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-session
+```
+# Verification: hive-session
+
+- Date: 2026-11-30 03:49:58
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (19 passed, 1s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-skills
+```
+# Verification: hive-skills
+
+- Date: 2026-11-30 03:50:00
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (233 passed, 3s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-storage
+```
+# Verification: hive-storage
+
+- Date: 2026-11-30 03:50:03
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (140 passed, 2s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-streamtoken
+```
+# Verification: hive-streamtoken
+
+- Date: 2026-11-30 03:50:05
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (67 passed, 1s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-tasks
+```
+# Verification: hive-tasks
+
+- Date: 2026-11-30 03:50:06
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (80 passed, 2s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-tools
+```
+# Verification: hive-tools
+
+- Date: 2026-11-30 03:50:08
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (144 passed, 2s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-tracker
+```
+# Verification: hive-tracker
+
+- Date: 2026-11-30 03:50:10
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (139 passed, 1s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-triggers
+```
+# Verification: hive-triggers
+
+- Date: 2026-11-30 03:50:11
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (59 passed, 2s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
+## hive-types
+```
+# Verification: hive-types
+
+- Date: 2026-11-30 03:50:13
+- Commit: f0c1648
+
+PASS  V0 workspace metadata loads
+PASS  V1a cargo fmt --check
+PASS  V1b cargo clippy -D warnings
+PASS  V2a cargo test (5 passed, 1s)
+PASS  V2b at least one test
+PASS  V2c suite finished within 180s
+PASS  V3 no todo!/unimplemented!
+PASS  V4 no unsafe blocks
+PASS  V5 lib.rs carries a Trace header
+PASS  V6 Cargo.toml inherits workspace settings
+
+MECHANICAL VERDICT: PASS (semantic checks V7-V10 still required)
+```
+
