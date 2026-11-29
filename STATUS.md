@@ -91,19 +91,20 @@
 
 ## 4.1 独立验收（ADR-013，verifier 报告）
 
-**PASS（33 个 crate）**：foundation、home、conf、types、session、schemas、storage、
-tracker、tasks、skills、credentials、triggers、ratelimit、eventbus、memory、llm、
-llm-transport、tools、mcp、colony、server、server-sessions、server-queens、
-server-config、loader、streamtoken、channels、app、cli、queen、orchestrator、
-maintenance、sentinel、pipeline。
+**PASS：36/36 个已实现 crate**（含 `hive-app`）。报告在 `docs/verification/*.md`，
+每个 verdict 都有命令/行号证据；修复历史见 `docs/verification/regressions.md`。
 
-| 状态 | crate |
-| --- | --- |
-| PASS | 上述 33 个；报告在 `docs/verification/*.md` |
-| 待复验 | `hive-agentloop`（N1/N2 已修，142 tests；verifier-d2 重验中） |
-| 未覆盖 | `hive-server-app`（组合层 6 tests；语义验收待跑） |
+代表性结果：
 
-> 只有 verifier 的 `Verdict: PASS` 才算完成；全工作区测试数字只是证据候选。
+- 基础设施/数据层：foundation、home、conf、types、schemas、storage、tracker、tasks、
+  skills、credentials、session、triggers、ratelimit、memory、eventbus 全 PASS。
+- 运行时：llm、llm-transport、tools、mcp、agentloop、queen、orchestrator、colony、
+  maintenance、sentinel、pipeline 全 PASS。
+- HTTP/CLI/加载：server、server-sessions、server-queens、server-config、server-app、
+  loader、streamtoken、channels、cli、app 全 PASS。
+
+> 全工作区 `cargo test --workspace`：2676 tests / 100 targets 全绿；
+> fmt/clippy/contracts/no-stubs 全 PASS。数字只是证据候选，完成以 verifier PASS 为准。
 
 ## 4.2 路由覆盖（source scan vs contracts/openapi.json）
 

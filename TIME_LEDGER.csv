@@ -2,3 +2,4 @@ checkpoint,date,wave,planned_scope,delivered,verifier_pass,fail,notes
 CP0,2026-11-29,W0,"workspace/foundation/CLI skeleton","rust-anything installed+configured; foundation crates; public repo",not_run,0,"CI workflow pending token scope; foundation 47 tests"
 CP1,2026-11-30,W1,"data/domain crates","schemas/storage/tracker/tasks/skills/credentials/triggers/ratelimit/session/memory/eventbus/llm/tools green (worker evidence)",pending,0,"independent verifiers launched"
 CP2,2026-11-30,W2,"runtime core (llm/agentloop/tools/eventbus/mcp)","worker code + tests green for foundation/data/runtime; verifier reports: 11 PASS, 4 FAIL fixed",partial,4,"conf/session/types/app fixed after verifier FAIL; re-verification pending"
+CP3,2026-11-30,W3/W4,"server routes + composition + CLI serve","36/36 crates verifier PASS; 2676 tests; 197/226 routes; app replay 1/1",36,0,"remaining: 29 routes (browser/crm/global data), G5 tools, app lift"

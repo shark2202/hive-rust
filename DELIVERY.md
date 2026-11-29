@@ -2,9 +2,9 @@
 
 > 依据 ADR-013：本文件区分「worker 证据」「独立 verifier PASS」「未交付」。最后更新：2026-11-30。
 
-## 1. 已交付（独立验收 PASS，33 个 crate）
+## 1. 已交付（独立验收 PASS，36/36 个 crate）
 
-33 个 crate 由独立 verifier 运行判据并给出 `Verdict: PASS`：
+36 个已实现 crate 全部由独立 verifier 运行判据并给出 `Verdict: PASS`：
 
 - 基础设施：`hive-types`、`hive-home`、`hive-conf`、`hive-foundation`
 - 数据层：`hive-schemas`、`hive-storage`、`hive-tracker`、`hive-tasks`、`hive-skills`、
@@ -14,27 +14,13 @@
 
 证据：`docs/verification/*.md`、`docs/verification/regressions.md`、`STATUS.md`。
 
-## 2. 已实现、待独立验收
+## 2. 无待验收 crate（全部 PASS）
 
-| crate | 测试数 | 说明 |
-| --- | ---: | --- |
-| hive-agentloop | 139 | 已按 verifier FAIL 修复，待复验 |
-| hive-mcp | 80 | PASS |
-| hive-server | 64 | stall_check 已修，待复验 |
-| hive-colony | 96 | PASS |
-| hive-queen | 113 | 提示词黄金 fixture/ID/update_profile 已修，待复验 |
-| hive-orchestrator | 72 | Draft7 schema/非对象错误已修，待复验 |
-| hive-maintenance | 63 | PASS |
-| hive-sentinel | 141 | PASS（flaky 已消除） |
-| hive-pipeline | 9 | 已按 verifier FAIL 修复，待复验 |
-| hive-server-config | 31 | verifier-g 进行中（1 ignored） |
-| hive-channels | 81 | verifier-g 进行中 |
-| hive-server-app | 6 | 组合入口；待 verifier |
-| hive-server-sessions/queens/loader/streamtoken | 70/31/101/66 | PASS |
+所有已实现 crate 均有独立 `Verdict: PASS`。剩余工作见第 3.1 节与第 5 节。
 
 ## 3. 当前全工作区门禁
 
-`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2671 tests / 100 targets；
+`cargo fmt/clippy/test` + contracts + no-stubs 全 PASS；2676 tests / 100 targets；
 OpenAPI 覆盖 197/226；`rust-anything app replay` 1/1（version）。证据：
 `docs/evidence/2026-11-30-full-gates.md`。
 
