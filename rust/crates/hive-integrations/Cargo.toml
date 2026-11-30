@@ -17,6 +17,7 @@ chrono-tz = "0.10"
 csv = "=1.4.0"
 reqwest.workspace = true
 regex.workspace = true
+futures.workspace = true
 hive-tools = { path = "../hive-tools" }
 
 [dev-dependencies]

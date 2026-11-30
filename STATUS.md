@@ -151,12 +151,12 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 上游分析 | rust-anything 5.0.2 `analyze tools --whole-app`：390 文件 / 76,144 行 / 133 单元 / 0 blocked（`docs/analysis/g5-tools-plan.md`） |
 | 工具契约 | `contracts/integration-tools.json`：110 模块 / **910 唯一 action**（915 条定义）/ 120 文件 / 5 显式排除（`csv_sql` DuckDB；4 个重复名以首个定义为准） |
 | 基座 crate | `hive-integrations`：ToolDef/ParamDef、注入式 `HttpClient`、`CredentialAdapter` 接缝、显式 registry |
-| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9） |
-| 契约覆盖 | `check-tool-coverage.py` → `28/910 actions (10/110 modules ported)`，PASS |
-| crate 测试 | `cargo test -p hive-integrations` → **93 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 5 Tech Stack + 4 契约），0 ignored |
+| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9）、`web_search_tool`（1）、`arxiv_tool`（2）、`port_scanner`（1） |
+| 契约覆盖 | `check-tool-coverage.py` → `32/910 actions (13/110 modules ported)`，PASS |
+| crate 测试 | `cargo test -p hive-integrations` → **125 passed**（21 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 5 Tech Stack + 12 Web Search + 14 arXiv + 4 Port Scanner + 4 契约），0 ignored |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
-| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066 计数笔误）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头）→ 已修（REG-068/069）→ R9 FAIL（本行计数笔误）→ R10 待验 |
+| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910） |
 
 已记录决策：ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）、ADR-020（`csv` 固定依赖）。
 

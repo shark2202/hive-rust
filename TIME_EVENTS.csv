@@ -18,3 +18,6 @@ time,event,actor,detail
 2026-11-30T21:35:00,done,coordinator,"commit 1c780a9 pushed to origin/main; G5 checkpoint B2/B2b verifier PASS"
 2026-11-30T21:45:00,checkpoint,coordinator,"B3: tech_stack+huggingface wired; 91 tests; 28/910; R8 verification in progress"
 2026-11-30T21:55:00,checkpoint,coordinator,"R8 FAIL fixed (cookie language, empty headers); 93 tests; R9 in progress; REG-068/069"
+2026-11-30T22:00:00,checkpoint,coordinator,"R10 PASS; commit c4f5178 (push pending: github unreachable); B3b worker: web_search+arxiv"
+2026-11-30T22:10:00,checkpoint,coordinator,"B3b wired: web_search+arxiv; 117 tests; 31/910 (12 modules); R11 in progress"
+2026-11-30T22:25:00,checkpoint,coordinator,"arxiv retry fixed (REG-073); port_scanner wired; 123 tests; 32/910 (13 modules); R12 in progress"

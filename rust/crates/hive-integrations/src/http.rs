@@ -86,6 +86,22 @@ impl HttpResponse {
     }
 }
 
+/// One HTTP response with a binary body.
+///
+/// Trace: TOOL-03. The arXiv `download_paper` action streams a PDF, so the
+/// transport must expose raw bytes instead of a UTF-8 [`String`] body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HttpBytesResponse {
+    /// HTTP status code.
+    pub status: u16,
+    /// Response headers in wire order.
+    pub headers: Vec<(String, String)>,
+    /// Raw response body.
+    pub body: Vec<u8>,
+    /// Final URL (after redirects when they are followed).
+    pub url: String,
+}
+
 /// Transport-level failure, mapped by each tool onto its upstream error text
 /// (`Request timed out`, `Network error: ...`).
 #[derive(Debug, thiserror::Error)]
@@ -216,6 +232,28 @@ pub trait HttpClient: Send + Sync {
             .await
     }
 
+    /// GET `url` as raw bytes, following redirects like `requests.get`.
+    ///
+    /// Trace: TOOL-03 (arXiv `download_paper`). The default implementation
+    /// reuses [`HttpClient::send`] and converts the UTF-8 body; real clients
+    /// override it so binary PDFs survive.
+    async fn get_bytes(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        timeout: Duration,
+    ) -> Result<HttpBytesResponse, HttpError> {
+        let response = self
+            .send(HttpRequest::get(url, &[], headers, timeout).with_redirects(true))
+            .await?;
+        Ok(HttpBytesResponse {
+            status: response.status,
+            headers: response.headers,
+            body: response.body.into_bytes(),
+            url: response.url,
+        })
+    }
+
     /// DELETE `url` with headers.
     async fn delete(
         &self,
@@ -243,52 +281,68 @@ impl Default for ReqwestClient {
     }
 }
 
+/// Build a `reqwest` request builder from an [`HttpRequest`].
+fn build_request(request: &HttpRequest) -> Result<reqwest::RequestBuilder, HttpError> {
+    let policy = if request.follow_redirects {
+        // Parity: httpx `max_redirects=20`.
+        reqwest::redirect::Policy::limited(20)
+    } else {
+        reqwest::redirect::Policy::none()
+    };
+    let client = reqwest::Client::builder()
+        .redirect(policy)
+        .build()
+        .map_err(|error| HttpError::Network(error.to_string()))?;
+    let mut builder = client
+        .request(request.method.reqwest(), &request.url)
+        .timeout(request.timeout);
+    if !request.query.is_empty() {
+        builder = builder.query(&request.query);
+    }
+    for (name, value) in &request.headers {
+        builder = builder.header(name, value);
+    }
+    if let Some(body) = &request.body {
+        builder = builder.body(body.clone());
+    }
+    Ok(builder)
+}
+
+/// Map a `reqwest` failure onto the transport error each tool understands.
+fn map_reqwest_error(error: reqwest::Error) -> HttpError {
+    if error.is_timeout() {
+        HttpError::Timeout
+    } else if error.is_connect() {
+        HttpError::Network(error.to_string())
+    } else {
+        HttpError::Other(error.to_string())
+    }
+}
+
+/// Collect response headers in wire order.
+fn collect_headers(response: &reqwest::Response) -> Vec<(String, String)> {
+    response
+        .headers()
+        .iter()
+        .map(|(name, value)| {
+            (
+                name.as_str().to_string(),
+                value.to_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect()
+}
+
 #[async_trait]
 impl HttpClient for ReqwestClient {
     async fn send(&self, request: HttpRequest) -> Result<HttpResponse, HttpError> {
-        let policy = if request.follow_redirects {
-            // Parity: httpx `max_redirects=20`.
-            reqwest::redirect::Policy::limited(20)
-        } else {
-            reqwest::redirect::Policy::none()
-        };
-        let client = reqwest::Client::builder()
-            .redirect(policy)
-            .build()
-            .map_err(|error| HttpError::Network(error.to_string()))?;
-        let mut builder = client
-            .request(request.method.reqwest(), &request.url)
-            .timeout(request.timeout);
-        if !request.query.is_empty() {
-            builder = builder.query(&request.query);
-        }
-        for (name, value) in &request.headers {
-            builder = builder.header(name, value);
-        }
-        if let Some(body) = &request.body {
-            builder = builder.body(body.clone());
-        }
-        let response = builder.send().await.map_err(|error| {
-            if error.is_timeout() {
-                HttpError::Timeout
-            } else if error.is_connect() {
-                HttpError::Network(error.to_string())
-            } else {
-                HttpError::Other(error.to_string())
-            }
-        })?;
+        let response = build_request(&request)?
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
         let status = response.status().as_u16();
         let url = response.url().to_string();
-        let headers = response
-            .headers()
-            .iter()
-            .map(|(name, value)| {
-                (
-                    name.as_str().to_string(),
-                    value.to_str().unwrap_or_default().to_string(),
-                )
-            })
-            .collect();
+        let headers = collect_headers(&response);
         let body = response
             .text()
             .await
@@ -296,6 +350,33 @@ impl HttpClient for ReqwestClient {
         Ok(HttpResponse {
             status,
             headers,
+            body,
+            url,
+        })
+    }
+
+    async fn get_bytes(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        timeout: Duration,
+    ) -> Result<HttpBytesResponse, HttpError> {
+        let request = HttpRequest::get(url, &[], headers, timeout).with_redirects(true);
+        let response = build_request(&request)?
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
+        let status = response.status().as_u16();
+        let url = response.url().to_string();
+        let response_headers = collect_headers(&response);
+        let body = response
+            .bytes()
+            .await
+            .map_err(|error| HttpError::Network(error.to_string()))?
+            .to_vec();
+        Ok(HttpBytesResponse {
+            status,
+            headers: response_headers,
             body,
             url,
         })
@@ -336,6 +417,7 @@ enum MockResponse {
 #[derive(Default)]
 pub struct MockHttpClient {
     responses: BTreeMap<(HttpMethod, String), MockResponse>,
+    bytes: BTreeMap<String, HttpBytesResponse>,
     requests: Mutex<Vec<RecordedRequest>>,
 }
 
@@ -343,6 +425,27 @@ impl MockHttpClient {
     /// Empty mock (every request is a network error).
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Register a binary GET response for `url` (PDF downloads).
+    pub fn with_bytes_response(
+        self,
+        url: &str,
+        status: u16,
+        headers: Vec<(String, String)>,
+        body: impl Into<Vec<u8>>,
+    ) -> Self {
+        let mut mock = self;
+        mock.bytes.insert(
+            url.to_string(),
+            HttpBytesResponse {
+                status,
+                headers,
+                body: body.into(),
+                url: url.to_string(),
+            },
+        );
+        mock
     }
 
     /// Register a successful GET response for `url`.
@@ -429,11 +532,9 @@ impl MockHttpClient {
             // previous test panicked while holding it, which fails the suite.
             .unwrap_or_default()
     }
-}
 
-#[async_trait]
-impl HttpClient for MockHttpClient {
-    async fn send(&self, request: HttpRequest) -> Result<HttpResponse, HttpError> {
+    /// Record one outbound request.
+    fn record(&self, request: &HttpRequest) {
         if let Ok(mut guard) = self.requests.lock() {
             guard.push(RecordedRequest {
                 method: request.method,
@@ -444,8 +545,46 @@ impl HttpClient for MockHttpClient {
                 follow_redirects: request.follow_redirects,
             });
         }
+    }
+}
+
+#[async_trait]
+impl HttpClient for MockHttpClient {
+    async fn send(&self, request: HttpRequest) -> Result<HttpResponse, HttpError> {
+        self.record(&request);
         match self.responses.get(&(request.method, request.url.clone())) {
             Some(MockResponse::Response(response)) => Ok(response.clone()),
+            Some(MockResponse::Network(message)) => Err(HttpError::Network(message.clone())),
+            Some(MockResponse::Timeout) => Err(HttpError::Timeout),
+            Some(MockResponse::Other(message)) => Err(HttpError::Other(message.clone())),
+            None => Err(HttpError::Network(format!(
+                "no mock response for {} {}",
+                request.method.as_str(),
+                request.url
+            ))),
+        }
+    }
+
+    async fn get_bytes(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        timeout: Duration,
+    ) -> Result<HttpBytesResponse, HttpError> {
+        let request = HttpRequest::get(url, &[], headers, timeout).with_redirects(true);
+        self.record(&request);
+        if let Some(response) = self.bytes.get(url) {
+            return Ok(response.clone());
+        }
+        // Fall back to string responses so `with_timeout` / `with_network_error`
+        // cover download failures too.
+        match self.responses.get(&(request.method, request.url.clone())) {
+            Some(MockResponse::Response(response)) => Ok(HttpBytesResponse {
+                status: response.status,
+                headers: response.headers.clone(),
+                body: response.body.clone().into_bytes(),
+                url: response.url.clone(),
+            }),
             Some(MockResponse::Network(message)) => Err(HttpError::Network(message.clone())),
             Some(MockResponse::Timeout) => Err(HttpError::Timeout),
             Some(MockResponse::Other(message)) => Err(HttpError::Other(message.clone())),

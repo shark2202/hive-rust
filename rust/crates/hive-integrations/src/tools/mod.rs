@@ -5,15 +5,18 @@
 //! functions as [`RegisteredTool`]s. The registry is explicit (ADR-006): a new
 //! module is added here and nowhere else.
 
+pub mod arxiv;
 pub mod csv;
 pub mod docker_hub;
 pub mod http_headers;
 pub mod huggingface;
 pub mod openmeteo;
+pub mod port_scanner;
 pub mod risk_scorer;
 pub mod subdomain;
 pub mod tech_stack;
 pub mod time;
+pub mod web_search;
 pub mod wikipedia;
 
 use crate::catalog::RegisteredTool;
@@ -32,7 +35,10 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(docker_hub::tools());
     tools.extend(http_headers::tools());
     tools.extend(tech_stack::tools());
+    tools.extend(port_scanner::tools());
     tools.extend(huggingface::tools());
+    tools.extend(web_search::tools());
+    tools.extend(arxiv::tools());
     tools
 }
 
@@ -48,5 +54,8 @@ pub const PORTED_MODULES: &[&str] = &[
     "docker_hub_tool",
     "http_headers_scanner",
     "tech_stack_detector",
+    "port_scanner",
     "huggingface_tool",
+    "web_search_tool",
+    "arxiv_tool",
 ];

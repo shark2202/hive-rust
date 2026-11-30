@@ -451,3 +451,32 @@ Consequences:
 - 解析错误文本与 Python `csv.Error` 不同（记录性差异，错误文本不在字节契约内）。
 
 Trace: G5、TOOL-06。
+
+## ADR-021: 网络扫描类工具的依赖与测试策略（DNS / TLS / 端口）
+
+Status: accepted (2026-11-30)
+
+Context: B3 剩余单元里，`dns_security_scanner` 需要解析 TXT/MX/NS/DNSSEC 与区域传送，
+`ssl_tls_scanner` 需要握手并读取证书（subject/issuer/有效期/SAN/指纹/弱套件），
+`port_scanner` 需要 TCP connect 探测与并发限流。上游分别用 `dnspython`、stdlib `ssl/socket`、
+`asyncio`；Rust 标准库不提供 DNS 记录级 API，`tokio` 提供 TCP 但无 TLS 证书解析。
+
+Decision:
+
+- `port_scanner`：只用 `tokio::net::TcpStream` + `tokio::time::timeout`，并发信号量 20，
+  不引入新依赖。
+- `dns_security_scanner`：固定依赖 `hickory-resolver`（精确版本在实现批次锁定并在 ADR 更新），
+  只做记录查询与区域传送尝试；测试用本地 UDP/TCP 假 DNS 服务或录制的响应字节。
+- `ssl_tls_scanner`：固定依赖 `rustls` + `x509-parser` + `webpki-roots`（精确版本同批锁定），
+  证书校验失败时按上游语义降级为「继续采集并记录 critical finding」；测试用本地 TLS 服务与
+  生成的测试证书，不访问公网（R-020）。
+- 三个工具的传输探测都通过可注入接口（`PortProbe`/`DnsProbe`/`TlsProbe`）暴露给测试；
+  生产实现是上述默认实现。注入点加到 `ToolContext` 的构造器默认值里，不改变现有调用方。
+
+Consequences:
+
+- 三个新依赖均纯 Rust（hickory 的 TLS 特性关闭、rustls 用 rustls-tls），无系统库、无 unsafe 暴露。
+- 测试完全离线；真实网络路径仅由人工验收覆盖。
+- 依赖升级需按 R-023 记录理由。
+
+Trace: G5、TOOL-03。

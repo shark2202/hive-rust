@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第十轮
+- Date: 2026-11-30（第一轮）… 第十三轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第十轮：R9 的 STATUS §7 计数与文档缺口已修复；STATUS “93 passed”与实测一致，REG-070 已登记；V1–V9 全部有运行证据。历史：R1 FAIL、R2 PASS、R3 FAIL、R4 FAIL、R5 FAIL、R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS。）
-- Commit: `dc9181b`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第十三轮：R12 三项修复均以上游 harness 与 Rust 探针确认——空首页 1 次空成功、`download_paper` 瞬时 500,500,200 三次元数据成功、port_scanner 峰值并发 20；125 passed、`32/910 (13/110)`。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS。）
+- Commit: `c4f5178`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -805,4 +805,227 @@ bash scripts/check-contracts.sh
 
 sed -n '156p' STATUS.md          # 93 passed（分项合计 93）
 grep -n "REG-070" docs/verification/regressions.md
+```
+
+---
+
+# 第十一轮（Verdict: FAIL）— B3b 批次（web_search_tool + arxiv_tool）
+
+## 快照
+
+**2026-11-30 22:13:52**，`HEAD = c4f5178`（working tree）。关键文件 sha256（前 12）：`web_search.rs 7d1f31ef3e69`、`arxiv.rs e4c46ba99434`、`http.rs af02a5e1c4ba`、`behaviour_web_search.rs 80d873572d0e`、`behaviour_arxiv.rs c40a8cd18c9b`；`tools/mod.rs` 已接入 12 模块 31 action；`http.rs` 新增 `HttpBytesResponse`/`get_bytes`/`with_bytes_response`（纯增量）；REG-071（check-doc-counts）、REG-072（arxiv 固定临时目录）已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 117 passed | **117 passed**（19 + 8 + 12 arXiv + 5 + 15 + 30 + 7 + 5 + 12 Web Search + 4），0 failed、0 ignored |
+| `check-tool-coverage.py` | `31/910 (12/110)` | `31/910 actions (12/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` PASS、`check-doc-counts.py` → `doc-counts: PASS (117 passed; 31/910 …)` |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| web_search provider=auto（Brave→Google） | PASS | 代码与测试 `auto_prefers_brave_when_both…`、`auto_falls_back_to_google`、`auto_without_credentials…` 一致；无凭据不发请求 |
+| web_search 参数顺序/编码 | PASS | Google `key,cx,q,num,lr,gl`；Brave `q,count,country` + 头 `X-Subscription-Token,Accept`；与上游 `web_search_tool.py` 一致（测试断言请求记录） |
+| web_search 切片语义 | PASS | `python_take` 复刻 Python `items[:n]`（负值 `len+n`）；`google_search_defaults_and_truncation_follow_python_slices` |
+| web_search 429 重试/耗时 | PASS | 上游 `max_retries=3`、`sleep(2**attempt)=1/2/4s`、4 次请求；Rust 同；测试 `google_rate_limit_retries_three_times...` 断言 4 次请求，套件实际耗时 7.01s |
+| web_search 错误文本 | PASS | 401/403/429/other、超时/网络/解码；与上游一致（解码后缀为库文本，已文档化） |
+| web_search query 长度 1–500 | PASS | `chars().count()`；501 个多字节字符拒绝、500 接受 |
+| arxiv 参数顺序/编码 | PASS | 上游 URL 实测 `search_query=…&id_list=…&sortBy=…&sortOrder=…&start=0&max_results=100`；Rust `query_params` 同序同值；`_url_args` + `start`/`max_results` 顺序一致 |
+| arxiv UA | PASS | arxiv 2.4.0 硬编码 `arxiv.py/2.3.2`（`__init__.py:729`）；Rust 一致 |
+| arxiv Atom 解析/字段投影 | PASS | feedparser 实测与 Rust 一致：title 经 `re.sub(r"\s+"," ")`、summary 换行→空格、id 去 `arxiv.org/abs/`、published 取日期、authors、categories、pdf_url（首个 `title="pdf"` 链接） |
+| arxiv XML 实体 | PASS | `&amp;`/`&#x26;`/`&lt;` 等解码与 feedparser 一致（`search_decodes_xml_entities`）；奇异实体/单引号属性为已文档化近似 |
+| arxiv max_results 边界 | PASS（近似） | 0 → 上游无上限、负值 → 空；测试 feed（totalResults=2）下 0→2、-1→{}；Rust 只取首页（>100 时上游会分页，模块头已注明近似） |
+| arxiv 下载 host 改写 / 文件名 / Content-Type / UA / 60s | PASS | 上游实测 URL `http://export.arxiv.org/pdf/2207.13219v4`、UA `Hive-Agent/1.0 (…)`、timeout 60、文件名 `A_Great_Paper_2207_13219v4_.pdf`；Rust `rewrite_host`/`filename_for`/内容类型/UA/timeout 一致 |
+| arxiv 临时目录 | 记录性 | 固定 `temp_dir()/arxiv_papers` vs 上游随机后缀 `TemporaryDirectory`；REG-072 已登记 |
+| **arxiv 元数据重试次数/耗时** | **FAIL** | 上游 `_SHARED_ARXIV_CLIENT = arxiv.Client(page_size=100, delay_seconds=3, num_retries=3)`；`_parse_feed` 对 `HTTPError/UnexpectedEmptyPageError/ConnectionError` 重试至 3 次。实测：会话返回 500,500,200 → 上游 **3 次调用后成功**；持续 500 → **4 次调用后**报错；连接错误 → **4 次调用**后 `arXiv search failed: conn refused`。Rust `arxiv.rs::search`/`download` 单次 `ctx.http.get`：500 → **1 次请求** `arXiv specific error: HTTP error 500`，网络 → **1 次** `Network unreachable.`。模块头只注明“不复现 3s 请求间隔”，未说明重试次数；REG 未登记 |
+
+## 第十一轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 117 passed（19+8+12+5+15+30+7+5+12+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs` 有 `Trace` + `tools/src/...` 路径 |
+| V6 行为对等 | **FAIL** | arxiv 元数据请求缺少上游 `num_retries=3` 重试，瞬时错误行为不同；连接错误分支/文本亦不同 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh`/`check-doc-counts.py` 均 exit 0；`31/910 (12/110)` |
+| V8 治理文档 | PASS | STATUS §7 为 117 passed（分项合计 117）、`31/910 (12/110)`、12 模块；REG-071/072 存在 |
+| V9 测试质量 | PASS（带缺口） | 12+12 测试断言完整对象/请求；无 `assert!(true)`/`#[ignore]`；但无测试覆盖 arxiv 重试次数 |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：arxiv 元数据请求未实现上游重试。** 上游共享客户端 `num_retries=3`（外加 `delay_seconds=3`），对 HTTP 非 200、连接错误、非首页空结果重试至多 3 次（共 4 次请求）。Rust `search`/`download` 只发 1 次请求，瞬时故障在上游可恢复、Rust 直接失败：
+   | 场景 | 上游 | Rust |
+   | --- | --- | --- |
+   | 500,500,200 | 3 次调用 → 成功 | 1 次 → `arXiv specific error: HTTP error 500` |
+   | 持续 500 | 4 次 → error | 1 次 → error |
+   | 连接错误 | 4 次 → `arXiv search failed: conn refused` | 1 次 → `Network unreachable.` |
+   建议：在 metadata 请求上实现最多 3 次重试（并按上游 `delay_seconds` 节奏），或明确记录为近似并调整模块头/REG；补重试次数测试。
+2. **轻微（V6）：连接错误的分支/文本不同。** 上游 `except ConnectionError` 是内建 `ConnectionError`，而 `requests.exceptions.ConnectionError` 并非其子类（实测 `issubclass(...)=False`），故真实连接错误落入 `except Exception` → `arXiv search failed: {e}`；Rust 映射到 `Network unreachable.`（上游该分支对 requests 错误不可达）。属错误文本/分支近似（ADR-003）。
+3. **轻微（近似）：** `max_results=0` 时上游无上限并会分页（>100 结果），Rust 只取首页；模块头“max_results<=100 一页足够”对 0 不成立。已在模块头注明单页近似。
+4. **轻微（近似）：** Atom 用正则解析，仅支持双引号属性；奇异 XML/实体为已文档化近似。
+
+除缺陷 1 外，web_search 的 provider/参数/切片/429 重试（4 次、1/2/4s、实测 7.01s）/错误文本均与上游一致；arxiv 的参数顺序、UA（2.4.0 硬编码 2.3.2）、Atom 字段、XML 实体、下载 host/文件名/Content-Type/timeout 均以上游 harness 逐项确认；117 passed、`31/910 (12/110)` 与全套门禁通过。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+grep -n "REG-072" docs/verification/regressions.md
+sed -n '729p' /Users/mac/hive/.venv/lib/python3.11/site-packages/arxiv/__init__.py  # UA
+```
+
+---
+
+# 第十二轮（Verdict: FAIL）— arxiv 重试修复 + port_scanner
+
+## 快照
+
+**2026-11-30 22:27:05**，`HEAD = c4f5178`（working tree）。关键 sha256（前 12）：`arxiv.rs e64a2dbcf542`、`port_scanner.rs 0aa0b84902a8`、`behaviour_arxiv.rs e8dea5832ad8`、`behaviour_port_scanner.rs c513cdc2df7b`、`tools/mod.rs 85c10b6af944`；`Cargo.toml` 新增 `futures.workspace = true`；REG-073（arxiv 重试）、REG-074（越界端口）已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 123 passed | **123 passed**（21 + 8 + 13 arXiv + 5 + 15 + 30 + 3 Port Scanner + 7 + 5 + 12 + 4），0 failed、0 ignored |
+| `check-tool-coverage.py` | `32/910 (13/110)` | `32/910 actions (13/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt 0、clippy 0、gen `--check` 0、`check-contracts.sh` PASS、`check-doc-counts.py` → `PASS (123 passed; 32/910 …)` |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| arxiv HTTP 非 200 重试 | PASS | Rust `search_with` 循环 `0..=MAX_RETRIES`（4 次）；持续 500 → 4 次后 `arXiv specific error: HTTP error 500`（上游 4 次后 `arXiv specific error: Page request resulted in HTTP 500 (…)`，前缀一致） |
+| arxiv 连接错误重试 | PASS | 同一循环最多 4 次；错误文本 `arXiv search failed: {msg}`（上游实测 4 次后 `arXiv search failed: conn refused`） |
+| arxiv 重试节奏 | PASS（近似） | `retry_delay=3s` 于重试前 sleep，对应上游 `delay_seconds=3`；超时为 Rust 自有 30s（上游无 timeout），属已文档化近似 |
+| **arxiv 空首页** | **FAIL** | 上游 `_results`：首页空 → `if not feed.entries: return`，**1 次请求**即空成功（`UnexpectedEmptyPageError` 只用于非首页）；实测上游 `calls=1, success=true, total=0`。Rust `search_with` 对空首页重试至 4 次，测试 `search_retries_transient_failures_and_empty_pages` 断言 `calls()==4`——与上游不符（生产会多 3×3s=9s） |
+| **arxiv `download_paper` 元数据重试** | **FAIL** | 上游 download 使用同一 `_SHARED_ARXIV_CLIENT(num_retries=3)`；实测 500,500,200 → **3 次调用后成功**。Rust `download` 仅单次 `ctx.http.get`；探针 500 → **1 次请求** `arXiv library error: HTTP error 500`。R11 修复只覆盖了 `search_papers` |
+| port_scanner hostname 规范化 | PASS | `https://Example.com:8443/x` → `Example.com`；与上游一致（不改大小写） |
+| port_scanner top20/top100/逗号列表 | PASS | 与上游 Python 集合逐项相等（TOP20=20、TOP100=95）；逗号去重排序、非法文本错误文本一致 |
+| port_scanner timeout 上限/banner | PASS | `min(timeout,10)`；256B/2s banner（`trim`/`strip` 一致）；负值/越界见 REG-074 |
+| port_scanner 服务/风险/grade | PASS | 20 项 service map、DATABASE/ADMIN/LEGACY 集合、finding 文案与 remediation、`open_ports` 按端口排序、`closed_ports` 排序、`grade_input` 四项均与上游一致 |
+| **port_scanner 并发上限** | **FAIL（次要）** | 上游 `asyncio.Semaphore(20)`；Rust `futures::future::join_all` 无上限（top100 会同时发起 100 个连接）。模块头声称“20-way concurrency”，未实现；无测试 |
+| 临时目录 | 记录性 | REG-072；越界端口 REG-074 |
+
+## 第十二轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 123 passed（21+8+13+5+15+30+3+7+5+12+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs` 有 `Trace` + `tools/src/...` 路径 |
+| V6 行为对等 | **FAIL** | arxiv 空首页过度重试、download 元数据缺重试；port_scanner 并发无 20 上限 |
+| V7 契约门禁 | PASS | 四门禁 exit 0；`32/910 (13/110)`；port_scan 参数 hostname/ports=top20/timeout=3.0 与上游一致 |
+| V8 治理文档 | PASS | STATUS §7 为 123 passed（分项合计 123）、`32/910 (13/110)`、13 模块；REG-073/074 存在 |
+| V9 测试质量 | 关注项 | 新增 arxiv 重试测试把“空首页 4 次”写成期望——与上游不符；`download` 重试与 port_scanner 并发无测试 |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：`download_paper` 元数据请求未重试。** 上游 `download_paper` 复用 `_SHARED_ARXIV_CLIENT(num_retries=3)`；实测 500,500,200 → 3 次调用后成功。Rust `download` 单次请求：探针 500 → 1 次、`arXiv library error: HTTP error 500`。R11 的重试修复只应用在 `search_papers`。
+2. **阻断（V6）：空首页被过度重试。** 上游 `_results` 对首页空结果直接返回空成功（1 次请求；`UnexpectedEmptyPageError` 仅用于非首页）。Rust 重试 4 次，且测试 `search_retries_transient_failures_and_empty_pages` 断言 `calls()==4`，固化了错误期望；生产会多 9s。
+3. **次要（V6）：port_scanner 并发未限 20。** 上游 `asyncio.Semaphore(20)`；Rust `join_all` 无上限，top100 同时发起 100 个探测；模块头“20-way concurrency”声明未实现，无测试。
+4. **轻微/记录性：** arxiv 超时为 Rust 自有 30s（上游无 timeout），超时重试为额外健壮性；REG-074 越界端口视为 closed；Python `int("1_000")` 等边角。
+
+除上述外，port_scanner 的 hostname/top 集合/逗号列表/超时/banner/服务/风险文案/grade_input、arxiv 的 HTTP/连接重试与错误前缀均与上游一致；123 passed、`32/910 (13/110)` 与全套门禁通过。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+grep -n "REG-073\|REG-074" docs/verification/regressions.md
+```
+
+---
+
+# 第十三轮（Verdict: PASS）— R12 三项修复复核
+
+## 快照
+
+**2026-11-30 22:35:57**，`HEAD = c4f5178`（working tree）。关键 sha256（前 12）：`arxiv.rs c94b46f34d68`、`port_scanner.rs 4f54e3082247`、`behaviour_arxiv.rs 8d97eb4ad138`、`behaviour_port_scanner.rs d46a9f654b52`、`STATUS.md dcc44aece146`、`regressions.md 26c8694316ec`。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 125 passed | **125 passed**（21 + 8 + 14 arXiv + 5 + 15 + 30 + 4 Port Scanner + 7 + 5 + 12 + 4），0 failed、0 ignored；测试函数总数 grep = 125 |
+| `check-tool-coverage.py` | `32/910 (13/110)` | `32/910 actions (13/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt 0、clippy 0、gen `--check` 0、`check-contracts.sh` PASS、`check-doc-counts.py` → `PASS (125 passed; 32/910 …)` |
+
+## R12 三项修复复核（本人运行证据）
+
+| 修复 | 验证 | 结论 |
+| --- | --- | --- |
+| download 元数据重试 | 代码 `arxiv.rs:454-516` `download_with(..., retry_delay)` 循环 `0..=MAX_RETRIES`（4 次），HTTP/连接/超时均重试；`download` 生产 `RETRY_DELAY=3s`。测试 `download_retries_transient_metadata_failures`：SequenceClient 500,500,200(FEED_DOWNLOAD),pdf → `success=true`、`calls()==4`（3 元数据 + 1 PDF）。上游 harness 同场景：500,500,200 → 3 次元数据调用后成功 | **已修复一致** |
+| 空首页不重试 | 代码 `search_with`：200 分支直接投影返回，不再对空结果重试。测试 `search_retries_transient_failures_and_empty_pages` 第二段断言 `calls()==1`、`success=true`、`total=0`。上游 harness：空首页 **1 次调用**、空成功 | **已修复一致** |
+| port_scanner 并发上限 | 代码 `port_scanner.rs:229` `stream::iter(probes).buffer_unordered(20)`。测试 `concurrency_is_capped_at_twenty`：top100（95 端口）峰值 `<=20` 且 `>1`；本人 Rust 探针实测 **PEAK=20、ports_scanned=95** | **已修复一致** |
+
+REG-075/076/077 均存在且描述与修复相符。
+
+## 第十三轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 125 passed（21+8+14+5+15+30+4+7+5+12+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs` 有 `Trace` + `tools/src/...` 路径（bad=0） |
+| V6 行为对等 | PASS | 三项修复与上游逐项一致；arxiv 其余项（参数/UA/XML/下载/错误前缀）在 R11/R12 已确认 |
+| V7 契约门禁 | PASS | 四门禁 exit 0；`32/910 (13/110)` |
+| V8 治理文档 | PASS（1 处轻微） | STATUS §7 为 125 passed（分项合计 125）、`32/910 (13/110)`、13 模块；REG-075/076/077 存在 |
+| V9 测试质量 | PASS | 新测试断言具体调用次数（1/4）与峰值并发（≤20、>1）；无 `assert!(true)`/`#[ignore]` |
+
+## 最终结论
+
+- 历史：R1 FAIL → R2 PASS → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL → R7 PASS → R8 FAIL → R9 FAIL → R10 PASS → R11 FAIL → R12 FAIL → **R13 PASS**。
+- 本轮三项修复均已用运行证据确认；125 passed、`32/910 (13/110)` 与全套门禁通过，无孤儿/未接线模块。
+
+## 剩余问题
+
+无阻断问题。轻微/记录性：
+1. `download_paper` 网络错误文本为 `Network error: {msg}`；上游真实 `requests.ConnectionError` 会落入通用分支 `Unexpected error: {msg}`（模块头已将传输/HTTP 文本声明为近似，ADR-003）。建议对齐前缀或在 REG 注明。
+2. `STATUS.md:159` 独立验收历史行仍写“R9 FAIL → R10 待验”，未反映 R10 PASS / R11–R13；建议更新（不影响数字与判据）。
+3. 已登记记录性差异：REG-056/070/072/074；arxiv 固定 30s 超时为上游无 timeout 的近似。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+grep -n "REG-075\|REG-076\|REG-077" docs/verification/regressions.md
 ```

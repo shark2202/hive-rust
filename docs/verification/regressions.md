@@ -75,3 +75,10 @@
 | REG-069 | 2026-11-30 | 映射头存在但为空值（`cf-ray: ""`、`x-powered-by: ""`）时返回 CDN/框架，上游 `if value:` 跳过 | 未按 Python 真值语义过滤空串 | 已修：`detect_cdn`/`detect_framework_from_headers` 过滤空值；`empty_mapped_headers_are_ignored` 覆盖 |
 | REG-070 | 2026-11-30 | 记录性（HuggingFace 畸形响应防御）：`tags` 为 present-null、503 体为 JSON 数组、adapter 返回 None 时回退 env——Rust 采用防御性默认值，上游对应分支会抛 `TypeError`/`AttributeError`；正常 API 响应不受影响 | 传输层类型假设不同 | 记录性（ADR-003 日志/库消息非字节契约）：若需逐字节对齐需按上游异常路径重建 |
 | REG-071 | 2026-11-30 | 连续两轮 verifier 因 STATUS 计数与实测不一致判 FAIL（REG-066/067 及 R9 的 91 vs 93） | 文档数字手工维护、修改后未重算 | 已修：新增 `scripts/check-doc-counts.py`（重跑 cargo test 与覆盖率并比对 STATUS），`doc-counts: PASS` |
+| REG-072 | 2026-11-30 | arxiv 下载目录使用固定 `temp_dir()/arxiv_papers`，上游为带随机后缀的 `TemporaryDirectory`；`file_path` 语义不同（目录可复用） | 进程级目录简化 | 记录性：路径安全（R-016）已由文件名净化保证；若需严格临时性再按上游随机后缀实现 |
+| REG-073 | 2026-11-30 | arxiv 元数据请求缺上游重试（`num_retries=3`/`delay_seconds=3`）：上游 500,500,200 三次成功、持续失败 4 次才报错；Rust 只请求 1 次 | 只移植了单次请求，漏掉客户端重试策略 | 已修：`search_with(..., retry_delay)` 最多 4 次（HTTP/连接/超时/首页空结果均重试，最终错误文本按上游）；`SequenceClient` 覆盖 500,500,200 与空页 4 次 |
+| REG-074 | 2026-11-30 | port_scanner 对越界端口号（>65535）视为 closed；上游 `open_connection` 抛 `OverflowError`（未捕获 → 工具报错） | 端口用 u16 转换，越界走 closed 分支 | 记录性：畸形输入；正常端口范围不受影响。若需对齐需显式返回错误 |
+| REG-075 | 2026-11-30 | `download_paper` 元数据请求未重试（上游共享客户端 `num_retries=3`；实测 500,500,200 三次成功） | 只给 search 加了重试 | 已修：`download_with(..., retry_delay)` 最多 4 次；`download_retries_transient_metadata_failures` 覆盖 3 次成功 |
+| REG-076 | 2026-11-30 | arxiv 空首页被重试 4 次（上游 `_results` 对首页空结果直接返回空成功，1 次请求） | 误把非首页 `UnexpectedEmptyPageError` 语义套到首页 | 已修：空首页直接返回成功；测试断言 `calls()==1` |
+| REG-077 | 2026-11-30 | port_scanner 并发无上限（`join_all` 同时发起 top100=95 连接）；上游 `Semaphore(20)` | 只写了并发、未限流 | 已修：`buffer_unordered(20)`；`concurrency_is_capped_at_twenty` 断言峰值 ≤20 且 >1 |
+| REG-078 | 2026-11-30 | arxiv `download_paper` 网络错误文本为 `Network error: {msg}`；上游真实 `requests.ConnectionError` 落通用分支 `Unexpected error: {msg}` | 传输错误分类沿用 search 的映射 | 记录性（ADR-003）：若需逐字节对齐，改为 `Unexpected error`；模块头已声明传输文本为近似 |

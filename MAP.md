@@ -219,6 +219,9 @@
 | B2 | `subdomain_enumerator`、`risk_scorer`、`csv_tool`（+`security` 路径策略） | **R7 PASS** | 58 passed；18/910 |
 | B2b | `docker_hub_tool`（7）、`http_headers_scanner`（1） | **R7 PASS** | `HttpClient` 扩展（DELETE/响应头/重定向）；58 passed |
 | B3 | `tech_stack_detector`（1）、`huggingface_tool`（9） | **R10 PASS** | 93 passed；28/910；`HttpMethod::Post` |
+| B3b | `web_search_tool`（1）、`arxiv_tool`（2，含 PDF 二进制下载） | 已实现，待 R11 独立验收 | 117 passed；31/910；`HttpClient::get_bytes` |
+| B3c | `port_scanner`（1）、`dns_security_scanner`（2）、`ssl_tls_scanner`（1） | port_scanner 已实现（待 R12）；DNS/TLS 待做（ADR-021 注入探针） | 123 passed；32/910 |
+| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5） | todo | — |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |
