@@ -13,6 +13,7 @@ pub mod huggingface;
 pub mod openmeteo;
 pub mod port_scanner;
 pub mod risk_scorer;
+pub mod similarweb;
 pub mod subdomain;
 pub mod tech_stack;
 pub mod time;
@@ -39,6 +40,7 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(huggingface::tools());
     tools.extend(web_search::tools());
     tools.extend(arxiv::tools());
+    tools.extend(similarweb::tools());
     tools
 }
 
@@ -58,4 +60,5 @@ pub const PORTED_MODULES: &[&str] = &[
     "huggingface_tool",
     "web_search_tool",
     "arxiv_tool",
+    "similarweb_tool",
 ];

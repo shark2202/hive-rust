@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第十三轮
+- Date: 2026-11-30（第一轮）… 第十四轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第十三轮：R12 三项修复均以上游 harness 与 Rust 探针确认——空首页 1 次空成功、`download_paper` 瞬时 500,500,200 三次元数据成功、port_scanner 峰值并发 20；125 passed、`32/910 (13/110)`。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS。）
-- Commit: `c4f5178`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第十四轮 A：`similarweb_tool` 29 actions 与上游一致——契约/测试/上游 harness 复核参数顺序、header、30s、不跟随重定向、`HTTP error {status}: {body}`、无凭据错误；`hive-integrations` 132 passed、`61/910 (14/110)`，全工作区 2964 passed。B（GAP-01 提醒）见 `docs/verification/hive-tasks-reminders.md`。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS。）
+- Commit: `d5b21f7`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-tasks/src/reminders.rs`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -1028,4 +1028,72 @@ bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 
 grep -n "REG-075\|REG-076\|REG-077" docs/verification/regressions.md
+```
+
+---
+
+# 第十四轮（A：similarweb_tool，Verdict: PASS）
+
+## 快照
+
+**2026-11-30 22:54:49**，`HEAD = d5b21f7`（working tree）。`src/tools/similarweb.rs` sha256 `eb27b873c8fa…`、`tests/behaviour_similarweb.rs` mtime 22:43:26；`tools/mod.rs` 已接入 14 模块；REG-079（错误文本）已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 132 passed | **132 passed**（21 + 8 + 14 arXiv + 5 + 15 + 30 + 4 Port Scanner + 7 scanners + 7 SimilarWeb + 5 Tech Stack + 12 Web Search + 4 contract），0 ignored |
+| `check-tool-coverage.py` | `61/910 (14/110)` | `61/910 actions (14/110 modules ported)`，PASS |
+| `check-doc-counts.py` | PASS | `doc-counts: PASS (132 passed; 61/910 …)` |
+| 全工作区 | 2964 passed | `cargo test --workspace` → **2964 passed**，exit 0 |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 29 actions 注册 | PASS | `module_registers_all_29_actions` 断言 29；契约 `similarweb_tool` 29 action；`cases()` len 29 并与上游注册顺序一致 |
+| 凭据 `similarweb → SIMILARWEB_API_KEY` | PASS | `credentials/similarweb.py` `env_var="SIMILARWEB_API_KEY"`；空/无凭据返回上游 `{"error","help"}`；测试 `every_action_reports_missing_credentials_before_validating_arguments` 对 29 action 逐个断言且不发请求 |
+| 30s / 不跟随重定向 | PASS | 测试断言 `timeout=30s`、`!requests[0].follow_redirects`；上游 `httpx.get(timeout=30.0)` 默认不跟随 |
+| query 顺序逐字保留 | PASS | 上游 harness 实测：traffic = `metrics,country,granularity,start_date,end_date,domain,web_source`；dedup = `domains,country,start_date`；Rust `cases()` 逐 action 断言同序；`every_action_returns_…` 覆盖全部 29 |
+| header 顺序 | PASS | 上游 harness：`[api-key, Accept]`；Rust `expected_headers` 同序 |
+| 错误字典 `HTTP error {status}: {body}` | PASS | 上游 harness 401/404/500 均返回 `HTTP error {status}: boom`（`raise_for_status` 统一分支，REG-079）；Rust `every_action_maps_401_404_and_5xx…` 对 29 action × 3 状态断言 |
+| 超时/网络/非法 JSON | PASS | 上游 `except Exception` → `Request failed: {e}`；Rust timeout → `Request failed: timed out`（httpx `str(ReadTimeout)` 实测 `timed out`），网络/解码保持前缀 |
+| 响应体原样返回 | PASS | 上游 `return response.json()`；Rust `<400` 时返回解析后的 JSON 原值；测试按 action 校验完整返回体 |
+
+## 第十四轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；`clippy -p hive-integrations --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | 132 passed；全工作区 2964 passed |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | `similarweb.rs:3-6` Trace TOOL-03 + 上游/凭据路径 |
+| V6 | PASS | 参数顺序/header/timeout/重定向/错误字典/凭据与上游一致 |
+| V7 错误路径 | PASS | 无凭据、401/404/5xx、超时、网络、非法 JSON、缺参均返回上游形状 |
+| V8 契约/文档 | PASS | 契约 29 action 对齐；REG-079 文本真实；STATUS §7 为 132 passed、`61/910 (14/110)`、14 模块 |
+| V9 | PASS | 29-action 表驱动断言完整请求/返回；无 `assert!(true)`/`#[ignore]` |
+
+## 缺陷与缺口
+
+1. **记录性/轻微：** `api_key` 在 adapter 返回空字符串时不再回退 env（上游 `if credentials.get(...)` 为空会回退）；模块头已注明，属凭据 adapter 的既有约定。传输/JSON 解码文本为 Rust 库消息（ADR-003）。
+2. B 部分（GAP-01 任务提醒）另见 `docs/verification/hive-tasks-reminders.md`（PASS）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+cd rust && cargo test --workspace && cd ..
+
+grep -n "REG-079\|REG-080" docs/verification/regressions.md
 ```

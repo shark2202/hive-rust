@@ -221,7 +221,7 @@
 | B3 | `tech_stack_detector`（1）、`huggingface_tool`（9） | **R10 PASS** | 93 passed；28/910；`HttpMethod::Post` |
 | B3b | `web_search_tool`（1）、`arxiv_tool`（2，含 PDF 二进制下载） | 已实现，待 R11 独立验收 | 117 passed；31/910；`HttpClient::get_bytes` |
 | B3c | `port_scanner`（1）、`dns_security_scanner`（2）、`ssl_tls_scanner`（1） | port_scanner 已实现（待 R12）；DNS/TLS 待做（ADR-021 注入探针） | 123 passed；32/910 |
-| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5） | todo | — |
+| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5） | similarweb 已实现（待 R14）；news/yahoo 待做 | 132 passed；61/910 |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |
@@ -277,3 +277,19 @@
 | 日期 | 变更 | 影响 |
 | --- | --- | --- |
 | 2026-11-29 | 建立 GOAL/MAP/ADR/契约/参考快照；W0 启动 | 基线 |
+
+## 跨层接线缺口（G0–G4 残留，2026-11-30 复核）
+
+> 这些 crate 级 verifier 已 PASS，但跨 crate 的运行时接线尚未完成；当前以显式 503/未移植
+> 返回，不伪造成功（R-021）。每条完成前不得计入“已交付”。
+
+| ID | 缺口 | 上游 | 判据（可通过/不通过） | 依赖 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| GAP-01 | 任务提醒 `reminders.py`（604 行，5 个 ReminderPoint、`reminder_state.json` 持久化、drift 触发） | `framework/tasks/reminders.py` | 5 个 ReminderPoint 各有黄金用例；`reminder_state.json` 字段/格式对等；drift 文本逐字一致；`is_task_turn`/`fingerprint_tasks` 单测 | DATA-06、RT-05 | 已实现，待 R14 独立验收（`hive-tasks` 142 tests；全工作区 2964 passed） |
+| GAP-02 | Reaper/Janitor 之外的 tracker 工具接线（`tracker_tools.py`、`queen_lifecycle_tools.py` 936 行） | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 每个工具在 AgentLoop/Queen 上可调用；schema 与 `contracts/tool-definitions.json` 一致；错误路径有测试 | RT-07、DATA-05 | todo |
+| GAP-03 | Worker 实时控制（`workers/stream`、`stop`、`stop-all`、reap） | `routes_colony_workers.py`、`host/` | SSE 帧与上游对齐；停止语义（进程组/清理）有集成测试；`UNIMPLEMENTED` 清单移除对应条目 | RT-11、SRV-04 | todo |
+| GAP-04 | Worker profile / Queen 定义全量（`worker_definition.py`、`agents/queen/` 剩余） | `framework/host/worker_definition.py`、`framework/agents/queen/` | 字段/默认值/schema 对等；`worker-profile.schema.json` 契约测试 | DATA-01、RT-10 | todo |
+| GAP-05 | G5 `senders/**`（provider/registry/rotation/sendlog/threads） | `tools/src/aden_tools/senders/` | 每个 sender 有契约测试；轮换/发件日志落盘格式对等；不访问公网 | TOOL-07 | todo |
+
+> 完成顺序：GAP-01 → GAP-02 → GAP-03 → GAP-04 → GAP-05（依赖从内到外）。
+> 每个 GAP 完成后必须新开独立 verifier 轮次，PASS 才可改状态。

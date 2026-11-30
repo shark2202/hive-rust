@@ -82,3 +82,5 @@
 | REG-076 | 2026-11-30 | arxiv 空首页被重试 4 次（上游 `_results` 对首页空结果直接返回空成功，1 次请求） | 误把非首页 `UnexpectedEmptyPageError` 语义套到首页 | 已修：空首页直接返回成功；测试断言 `calls()==1` |
 | REG-077 | 2026-11-30 | port_scanner 并发无上限（`join_all` 同时发起 top100=95 连接）；上游 `Semaphore(20)` | 只写了并发、未限流 | 已修：`buffer_unordered(20)`；`concurrency_is_capped_at_twenty` 断言峰值 ≤20 且 >1 |
 | REG-078 | 2026-11-30 | arxiv `download_paper` 网络错误文本为 `Network error: {msg}`；上游真实 `requests.ConnectionError` 落通用分支 `Unexpected error: {msg}` | 传输错误分类沿用 search 的映射 | 记录性（ADR-003）：若需逐字节对齐，改为 `Unexpected error`；模块头已声明传输文本为近似 |
+| REG-079 | 2026-11-30 | similarweb 错误文本：上游 `raise_for_status()` 对任意 >=400 输出 `HTTP error {status}: {body}`；Rust 沿用该统一分支（无 401/404 专属文案）；3xx 视为可解析 | 上游未特判状态码 | 记录性：与上游一致；传输/JSON 文本为 Rust 库消息（ADR-003） |
+| REG-080 | 2026-11-30 | 任务提醒移植的运行时接线（`ReminderHub`/`ReminderSource` trait 适配）因 `hive-agentloop` 反向依赖成环，暂留接口 | 依赖方向 | 记录性：同步评估 API 已就绪；RT-05 在 agentloop 侧加薄适配（GAP-01 后续项） |

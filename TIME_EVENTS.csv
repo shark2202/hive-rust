@@ -21,3 +21,7 @@ time,event,actor,detail
 2026-11-30T22:00:00,checkpoint,coordinator,"R10 PASS; commit c4f5178 (push pending: github unreachable); B3b worker: web_search+arxiv"
 2026-11-30T22:10:00,checkpoint,coordinator,"B3b wired: web_search+arxiv; 117 tests; 31/910 (12 modules); R11 in progress"
 2026-11-30T22:25:00,checkpoint,coordinator,"arxiv retry fixed (REG-073); port_scanner wired; 123 tests; 32/910 (13 modules); R12 in progress"
+2026-11-30T22:45:00,plan,coordinator,"复核跨层缺口 GAP-01..05（reminders/tracker tools/worker control/profiles/senders）并写入 MAP 判据"
+2026-11-30T22:47:00,start,coordinator,"并行：similarweb_tool(29 action, hive-integrations) + GAP-01 reminders(hive-tasks)"
+2026-11-30T22:55:00,checkpoint,coordinator,"similarweb 29 actions wired: 132 tests, 61/910 (14 modules); reminders worker running; R14 queued"
+2026-11-30T23:05:00,checkpoint,coordinator,"similarweb(29)+GAP-01 reminders done: crate 132/142 tests, workspace 2964; R14 in progress"
