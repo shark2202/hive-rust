@@ -1135,8 +1135,14 @@ async fn worker_read_and_conversation_from_disk() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(missing["error"], "Session 'nope' not found");
 
-    let (status, _) = get(&app, "/api/sessions/session_1/workers").await;
-    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let (status, list) = get(&app, "/api/sessions/session_1/workers").await;
+    assert_eq!(status, StatusCode::OK);
+    let workers = list["workers"].as_array().expect("workers array");
+    assert!(
+        workers
+            .iter()
+            .any(|worker| worker["worker_id"] == "worker_1")
+    );
 }
 
 #[tokio::test]

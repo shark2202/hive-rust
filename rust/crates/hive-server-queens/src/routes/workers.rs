@@ -62,10 +62,147 @@ async fn runtime_stub() -> Response {
     unavailable("colony runtime is not wired in this build; worker control needs the live runtime")
 }
 
-/// Route parity note: upstream resolves a **live** session first; without a
-/// session manager this crate answers `503` rather than inventing a list.
-async fn list_workers() -> Response {
-    unavailable("colony runtime is not wired in this build; worker control needs the live runtime")
+/// `GET /api/sessions/{session_id}/workers`: live registry first, then the
+/// colony and legacy on-disk worker trees (upstream merges both).
+async fn list_workers(
+    State(state): State<GroupState>,
+    AxumPath(session_id): AxumPath<String>,
+) -> Response {
+    if !validate_path_segment(&session_id) {
+        return session_not_found(&session_id);
+    }
+    let directories = session_dirs(&state, &session_id);
+    if directories.is_empty() {
+        return session_not_found(&session_id);
+    }
+
+    let mut workers: Vec<Value> = Vec::new();
+    let mut known: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    // Current layout: <colony>/workers/<worker_id>/, filtered by meta.json's
+    // queen_session_id so concurrent queen sessions don't see each other.
+    let mut colony_ids: Vec<String> = directories
+        .iter()
+        .filter_map(|dir| colony_id_for_session_dir(dir))
+        .collect();
+    for dir in &directories {
+        if let Some(meta) = read_json(&dir.join("meta.json"))
+            && let Some(colony_id) = meta.get("colony_id").and_then(Value::as_str)
+            && !colony_id.is_empty()
+            && !colony_ids.iter().any(|known| known == colony_id)
+        {
+            colony_ids.push(colony_id.to_string());
+        }
+    }
+    for colony_id in colony_ids {
+        let workers_dir = state.home().colony_workers_dir(&colony_id);
+        let Ok(entries) = fs::read_dir(&workers_dir) else {
+            continue;
+        };
+        let mut entries: Vec<_> = entries
+            .flatten()
+            .filter(|entry| entry.path().is_dir())
+            .collect();
+        entries.sort_by_key(|entry| std::cmp::Reverse(mtime_seconds(&entry.path()) as u64));
+        for entry in entries {
+            let worker_id = entry.file_name().to_string_lossy().into_owned();
+            if known.contains(&worker_id) {
+                continue;
+            }
+            let Some(meta) = read_json(&entry.path().join("meta.json")) else {
+                continue;
+            };
+            if meta.get("queen_session_id").and_then(Value::as_str) != Some(session_id.as_str()) {
+                continue;
+            }
+            workers.push(historical_worker(&worker_id, &entry.path(), Some(&meta)));
+            known.insert(worker_id);
+        }
+    }
+
+    // Legacy layout: <queen session dir>/workers/<worker_id>/.
+    for dir in &directories {
+        let workers_dir = dir.join("workers");
+        let Ok(entries) = fs::read_dir(&workers_dir) else {
+            continue;
+        };
+        let mut entries: Vec<_> = entries
+            .flatten()
+            .filter(|entry| entry.path().is_dir())
+            .collect();
+        entries.sort_by_key(|entry| std::cmp::Reverse(mtime_seconds(&entry.path()) as u64));
+        for entry in entries {
+            let worker_id = entry.file_name().to_string_lossy().into_owned();
+            if known.contains(&worker_id) {
+                continue;
+            }
+            workers.push(historical_worker(&worker_id, &entry.path(), None));
+            known.insert(worker_id);
+        }
+    }
+
+    let store = TaskStore::from_home(state.home());
+    for worker in &mut workers {
+        if worker.get("status").and_then(Value::as_str) == Some("historical") {
+            continue;
+        }
+        let worker_id = worker
+            .get("worker_id")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let tasks = store.list_tasks(worker_id, false);
+        if !tasks.is_empty() {
+            worker["task_summary"] = json!({
+                "total": tasks.iter().filter(|task| task.status != hive_tasks::TaskStatus::Archived).count(),
+                "completed": tasks.iter().filter(|task| task.status == hive_tasks::TaskStatus::Completed).count(),
+                "in_progress": tasks.iter().filter(|task| task.status == hive_tasks::TaskStatus::InProgress).count(),
+                "pending": tasks.iter().filter(|task| task.status == hive_tasks::TaskStatus::Pending).count(),
+            });
+        }
+    }
+
+    ok(json!({ "workers": workers }))
+}
+
+fn historical_worker(worker_id: &str, dir: &Path, meta: Option<&Value>) -> Value {
+    let task = meta
+        .and_then(|meta| meta.get("task"))
+        .filter(|value| crate::util::truthy(value))
+        .cloned()
+        .unwrap_or_else(|| Value::String(extract_historical_task(dir)));
+    let goal = meta
+        .and_then(|meta| meta.get("goal"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    let started_at = meta
+        .and_then(|meta| meta.get("spawned_at"))
+        .filter(|value| crate::util::truthy(value))
+        .cloned()
+        .unwrap_or_else(|| Value::from(mtime_seconds(dir)));
+    let profile_name = meta
+        .and_then(|meta| meta.get("profile_name"))
+        .cloned()
+        .unwrap_or_else(|| Value::String(String::new()));
+    let batch = meta
+        .map(|meta| {
+            json!({
+                "batch_id": meta.get("batch_id").cloned().unwrap_or(Value::String(String::new())),
+                "batch_index": meta.get("batch_index").cloned().unwrap_or(Value::from(0)),
+                "batch_size": meta.get("batch_size").cloned().unwrap_or(Value::from(0)),
+                "worker_seq": meta.get("worker_seq").cloned().unwrap_or(Value::from(0)),
+            })
+        })
+        .unwrap_or_else(|| json!({"batch_id":"","batch_index":0,"batch_size":0,"worker_seq":0}));
+    json!({
+        "worker_id": worker_id,
+        "task": task,
+        "goal": goal,
+        "status": "historical",
+        "started_at": started_at,
+        "result": Value::Null,
+        "profile_name": profile_name,
+        "batch": batch,
+    })
 }
 
 fn session_not_found(session_id: &str) -> Response {
