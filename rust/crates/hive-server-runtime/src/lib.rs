@@ -29,6 +29,7 @@ use hive_llm_transport::types::CompletionRequest as WireRequest;
 use hive_server::{
     ApiError, EventSubscription, LiveSessionSummary, SessionEventSource, SessionQuery,
 };
+use hive_server_queens::state::{LiveQueenSession, QueenSessionRuntime};
 use hive_server_sessions::state::{CreateSessionRequest, LiveSession, SessionRuntime};
 use hive_session::SessionStore;
 
@@ -216,6 +217,7 @@ impl SessionRuntime for LocalSessionRuntime {
             queen_phase: request.initial_phase,
             queen_id: Some(queen_name.clone()),
             queen_name: Some(queen_name),
+            queen_resume_from: request.queen_resume_from,
             queen_dir: Some(dir),
             loaded_at: hive_foundation::clock::epoch_seconds(),
             ..LiveSession::default()
@@ -288,6 +290,48 @@ impl SessionRuntime for LocalSessionRuntime {
                     .clone()
                     .unwrap_or_else(|| "the queen turn failed".to_string()),
             ))
+        }
+    }
+}
+
+#[async_trait]
+impl QueenSessionRuntime for LocalSessionRuntime {
+    fn live_sessions(&self, queen_id: &str) -> Vec<LiveQueenSession> {
+        self.list()
+            .into_iter()
+            .filter(|session| {
+                session.queen_id.as_deref() == Some(queen_id) && session.colony_id.is_none()
+            })
+            .map(|session| LiveQueenSession {
+                id: session.id,
+                loaded_at: session.loaded_at,
+            })
+            .collect()
+    }
+
+    async fn create_queen_session(
+        &self,
+        queen_id: &str,
+        initial_prompt: Option<String>,
+        initial_phase: Option<String>,
+        resume_from: Option<String>,
+    ) -> Result<LiveQueenSession, (u16, String)> {
+        let request = CreateSessionRequest {
+            colony_id: None,
+            session_id: None,
+            model: None,
+            initial_prompt,
+            queen_resume_from: resume_from,
+            queen_name: Some(queen_id.to_string()),
+            initial_phase,
+            source_session_id: None,
+        };
+        match self.create(request).await {
+            Ok(live) => Ok(LiveQueenSession {
+                id: live.id,
+                loaded_at: live.loaded_at,
+            }),
+            Err(error) => Err((error.status.as_u16(), error.message)),
         }
     }
 }

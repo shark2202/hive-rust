@@ -14,6 +14,7 @@ pub mod agents;
 pub mod channels;
 pub mod claude_code;
 pub mod colonies;
+pub mod colony_data;
 pub mod mcp;
 pub mod memories;
 pub mod prompts;
@@ -36,8 +37,6 @@ pub struct UnimplementedRoute {
     pub reason: &'static str,
 }
 
-const NEEDS_SESSION_MANAGER: &str =
-    "session manager is not wired in this build; the operation needs the live runtime";
 const NEEDS_COLONY_RUNTIME: &str =
     "colony runtime is not wired in this build; worker control needs the live runtime";
 const NEEDS_SKILLS_RUNTIME: &str =
@@ -50,8 +49,6 @@ const NEEDS_SOUL_RUNTIME: &str =
     "queen soul operations require the live queen runtime; not available";
 const NEEDS_TOOLS_RUNTIME: &str =
     "the colony/queen tool catalog needs the live runtime; not available";
-const NEEDS_COLONY_DATA: &str =
-    "colony tracker database snapshots require the live runtime; not available";
 const NEEDS_IMPORT_RUNTIME: &str = "colony archive import requires the request executor and streaming upload runtime; not available";
 const NEEDS_DESKTOP: &str = "opening the OS file manager requires the desktop host; not available";
 const NEEDS_PROVIDER_CHECK: &str =
@@ -59,21 +56,6 @@ const NEEDS_PROVIDER_CHECK: &str =
 
 /// Operations registered with an explicit `503`.
 pub const UNIMPLEMENTED: &[UnimplementedRoute] = &[
-    UnimplementedRoute {
-        method: "POST",
-        path: "/api/queen/{queen_id}/session",
-        reason: NEEDS_SESSION_MANAGER,
-    },
-    UnimplementedRoute {
-        method: "POST",
-        path: "/api/queen/{queen_id}/session/select",
-        reason: NEEDS_SESSION_MANAGER,
-    },
-    UnimplementedRoute {
-        method: "POST",
-        path: "/api/queen/{queen_id}/session/new",
-        reason: NEEDS_SESSION_MANAGER,
-    },
     UnimplementedRoute {
         method: "POST",
         path: "/api/queen/{queen_id}/skills",
@@ -193,26 +175,6 @@ pub const UNIMPLEMENTED: &[UnimplementedRoute] = &[
         method: "GET",
         path: "/api/sessions/{session_id}/workers/{worker_id}/reap-timeline",
         reason: NEEDS_COLONY_RUNTIME,
-    },
-    UnimplementedRoute {
-        method: "GET",
-        path: "/api/colonies/{colony_id}/data/tables",
-        reason: NEEDS_COLONY_DATA,
-    },
-    UnimplementedRoute {
-        method: "GET",
-        path: "/api/colonies/{colony_id}/data/changes",
-        reason: NEEDS_COLONY_DATA,
-    },
-    UnimplementedRoute {
-        method: "GET",
-        path: "/api/colonies/{colony_id}/data/tables/{table}/rows",
-        reason: NEEDS_COLONY_DATA,
-    },
-    UnimplementedRoute {
-        method: "PATCH",
-        path: "/api/colonies/{colony_id}/data/tables/{table}/rows",
-        reason: NEEDS_COLONY_DATA,
     },
     UnimplementedRoute {
         method: "POST",

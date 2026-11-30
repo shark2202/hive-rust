@@ -117,8 +117,9 @@ operations: 226/226 covered
 global-data/CRM、browser/discover、channels/queen-mail；OpenAPI 226/226。
 
 运行时接线（2026-11-30）：`hive-server-runtime` 已把真实 AgentLoop + LLM transport
-接到 create/chat/SSE；无 provider 时仍诚实 503。worker/spawn、触发器、技能/soul、
-colony data/import、channels/queen-mail 等 43 条 queen 组路由仍为显式 501/503。
+接到 create/chat/SSE；无 provider 时仍诚实 503。worker 控制（stream/stop）、触发器、技能/soul、colony import、
+channels/queen-mail 等 36 条 queen 组路由仍为显式 501/503；queen 会话创建、
+worker 磁盘列表、colony tracker data 已实现。
 `scripts/verify-all.sh`：37/37 crate 机械 PASS。
 
 ## 5. 已知差异 / 风险

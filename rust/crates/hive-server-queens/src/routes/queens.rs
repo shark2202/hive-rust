@@ -29,9 +29,13 @@ use hive_queen::{
 use serde_json::{Map, Value, json};
 
 use crate::GroupState;
+use std::sync::Arc;
+
+use hive_server::ApiError;
+
 use crate::util::{
     bad_request, conflict, created, internal_with, invalid_json, not_found, ok, parse_json,
-    parse_object, py_str, truthy, unavailable, validate_queen_id,
+    parse_json_or_empty, parse_object, py_str, str_field, truthy, unavailable, validate_queen_id,
 };
 
 const MAX_AVATAR_BYTES: usize = 2 * 1024 * 1024;
@@ -59,15 +63,12 @@ pub fn routes() -> Router<GroupState> {
         .merge(Router::new().route("/api/queen/{queen_id}/avatar", delete(delete_avatar)))
         .route("/api/queen/{queen_id}/llm", get(get_queen_llm))
         .merge(Router::new().route("/api/queen/{queen_id}/llm", put(put_queen_llm)))
-        .route("/api/queen/{queen_id}/session", post(session_unavailable))
+        .route("/api/queen/{queen_id}/session", post(queen_session))
         .route(
             "/api/queen/{queen_id}/session/select",
-            post(session_unavailable),
+            post(select_queen_session),
         )
-        .route(
-            "/api/queen/{queen_id}/session/new",
-            post(session_unavailable),
-        )
+        .route("/api/queen/{queen_id}/session/new", post(new_queen_session))
         .route("/api/queen/{queen_id}/soul", get(queen_runtime_stub))
         .merge(Router::new().route("/api/queen/{queen_id}/soul", put(queen_runtime_stub)))
         .route(
@@ -923,8 +924,218 @@ async fn put_queen_llm(
     }))
 }
 
-async fn session_unavailable() -> Response {
-    unavailable("session manager is not wired in this build; the operation needs the live runtime")
+fn queen_exists(state: &GroupState, queen_id: &str) -> Result<(), Response> {
+    match load_queen_profile(state.home(), state.defaults(), queen_id) {
+        Ok(_) => Ok(()),
+        Err(QueenError::NotFound(_)) => Err(not_found(format!("Queen '{queen_id}' not found"))),
+        Err(QueenError::InvalidArgument(message)) | Err(QueenError::Message(message)) => {
+            Err(bad_request(message))
+        }
+        Err(_) => Err(internal_with("Internal server error")),
+    }
+}
+
+fn session_runtime(
+    state: &GroupState,
+) -> Result<&Arc<dyn crate::state::QueenSessionRuntime>, Response> {
+    state.sessions().ok_or_else(|| {
+        unavailable(
+            "session manager is not wired in this build; the operation needs the live runtime",
+        )
+    })
+}
+
+fn session_status_error((status, message): (u16, String)) -> Response {
+    match StatusCode::from_u16(status) {
+        Ok(code) => ApiError::new(code, message).into_response(),
+        Err(_) => internal_with("Internal server error"),
+    }
+}
+
+/// `POST /api/queen/{queen_id}/session`: live DM, else newest cold resume, else create.
+async fn queen_session(
+    State(state): State<GroupState>,
+    AxumPath(queen_id): AxumPath<String>,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = queen_exists(&state, &queen_id) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    let body = match parse_json_or_empty(&body) {
+        Ok(Value::Object(body)) => body,
+        Ok(_) => return bad_request("Request body must be a JSON object"),
+        Err(response) => return response,
+    };
+    let initial_prompt = str_field(&body, "initial_prompt").map(str::to_string);
+    let initial_phase = str_field(&body, "initial_phase").map(str::to_string);
+
+    if let Some(latest) = runtime
+        .live_sessions(&queen_id)
+        .into_iter()
+        .max_by(|a, b| a.loaded_at.total_cmp(&b.loaded_at))
+    {
+        return ok(json!({
+            "session_id": latest.id,
+            "queen_id": queen_id,
+            "status": "live",
+        }));
+    }
+
+    let mut resume_from = None;
+    if let Ok(entries) = fs::read_dir(state.home().queen_sessions_dir(&queen_id)) {
+        let mut candidates: Vec<_> = entries
+            .flatten()
+            .filter(|entry| entry.path().is_dir())
+            .collect();
+        candidates.sort_by_key(|entry| std::cmp::Reverse(entry.file_name()));
+        for candidate in candidates {
+            let meta = std::fs::read(candidate.path().join("meta.json"))
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                .and_then(|value| value.as_object().cloned())
+                .unwrap_or_default();
+            if meta.get("colony_fork").is_some_and(crate::util::truthy)
+                || meta.get("superseded_by").is_some_and(crate::util::truthy)
+                || meta.get("colony_spawned").is_some_and(crate::util::truthy)
+                || meta.get("channel").is_some_and(crate::util::truthy)
+            {
+                continue;
+            }
+            resume_from = Some(candidate.file_name().to_string_lossy().into_owned());
+            break;
+        }
+    }
+    let status = if resume_from.is_some() {
+        "resumed"
+    } else {
+        "created"
+    };
+    match runtime
+        .create_queen_session(&queen_id, initial_prompt, initial_phase, resume_from)
+        .await
+    {
+        Ok(session) => ok(json!({
+            "session_id": session.id,
+            "queen_id": queen_id,
+            "status": status,
+        })),
+        Err(error) => session_status_error(error),
+    }
+}
+
+/// `POST /api/queen/{queen_id}/session/new`: always a fresh DM session.
+async fn new_queen_session(
+    State(state): State<GroupState>,
+    AxumPath(queen_id): AxumPath<String>,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = queen_exists(&state, &queen_id) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    let body = match parse_json_or_empty(&body) {
+        Ok(Value::Object(body)) => body,
+        Ok(_) => return bad_request("Request body must be a JSON object"),
+        Err(response) => return response,
+    };
+    let initial_prompt = str_field(&body, "initial_prompt").map(str::to_string);
+    let phase = hive_queen::normalize_legacy_phase(str_field(&body, "initial_phase"))
+        .unwrap_or_else(|| "independent".to_string());
+    if !hive_queen::QUEEN_PHASES.contains(&phase.as_str()) {
+        return bad_request(format!(
+            "Invalid initial_phase '{phase}'; valid: {:?}",
+            hive_queen::QUEEN_PHASES
+        ));
+    }
+    match runtime
+        .create_queen_session(&queen_id, initial_prompt, Some(phase), None)
+        .await
+    {
+        Ok(session) => ok(json!({
+            "session_id": session.id,
+            "queen_id": queen_id,
+            "status": "created",
+        })),
+        Err(error) => session_status_error(error),
+    }
+}
+
+/// `POST /api/queen/{queen_id}/session/select`: resume a specific session.
+async fn select_queen_session(
+    State(state): State<GroupState>,
+    AxumPath(queen_id): AxumPath<String>,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = queen_exists(&state, &queen_id) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    let body = match parse_json_or_empty(&body) {
+        Ok(Value::Object(body)) => body,
+        Ok(_) => return bad_request("Request body must be a JSON object"),
+        Err(response) => return response,
+    };
+    let target = str_field(&body, "session_id")
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if target.is_empty() {
+        return bad_request("session_id is required");
+    }
+    let dirs = hive_colony::iter_queen_session_dirs(state.home(), &target);
+    if dirs.is_empty() {
+        return not_found(format!(
+            "Session '{target}' does not belong to queen '{queen_id}'"
+        ));
+    }
+    let own_dir = state.home().queen_sessions_dir(&queen_id).join(&target);
+    let belongs = dirs.iter().any(|dir| dir == &own_dir)
+        || dirs.iter().any(|dir| {
+            dir.components()
+                .any(|part| part.as_os_str() == queen_id.as_str())
+        });
+    if !belongs {
+        return not_found(format!(
+            "Session '{target}' does not belong to queen '{queen_id}'"
+        ));
+    }
+    if let Some(colony_id) = dirs
+        .iter()
+        .find_map(|dir| hive_colony::colony_id_for_session_dir(dir))
+    {
+        return ok(json!({
+            "session_id": target,
+            "queen_id": queen_id,
+            "status": "colony",
+            "colony_id": colony_id,
+        }));
+    }
+    match runtime
+        .create_queen_session(
+            &queen_id,
+            None,
+            Some("independent".into()),
+            Some(target.clone()),
+        )
+        .await
+    {
+        Ok(session) => ok(json!({
+            "session_id": session.id,
+            "queen_id": queen_id,
+            "status": "resumed",
+        })),
+        Err(error) => session_status_error(error),
+    }
 }
 
 fn avatar_path(state: &GroupState, queen_id: &str, ext: &str) -> PathBuf {

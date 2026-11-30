@@ -1021,11 +1021,11 @@ async fn colony_sessions_and_runtime_stubs() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(empty["session"], Value::Null);
 
-    for uri in [
-        "/api/colonies/demo/data/tables",
-        "/api/colonies/import/status/u1",
-        "/api/colony/demo/tools",
-    ] {
+    let (status, tables) = call(&app, Method::GET, "/api/colonies/demo/data/tables", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(tables["tables"], json!([]));
+
+    for uri in ["/api/colonies/import/status/u1", "/api/colony/demo/tools"] {
         let (status, value) = call(&app, Method::GET, uri, None).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{uri}");
         assert!(value["error"].is_string(), "{uri}");
@@ -1562,7 +1562,6 @@ async fn multi_method_routes_are_reachable() {
     let app = app(shared);
 
     for (method, uri) in [
-        (Method::PATCH, "/api/colonies/demo/data/tables/t/rows"),
         (Method::PATCH, "/api/colony/demo/tools"),
         (Method::PATCH, "/api/queen/q/tools"),
         (Method::DELETE, "/api/queen/q/tools"),
@@ -1590,4 +1589,62 @@ async fn unimplemented_inventory_is_explicit() {
     }
     assert!(hive_server_queens::routes::unimplemented_reason("GET", "/api/channels").is_some());
     assert!(hive_server_queens::routes::unimplemented_reason("GET", "/api/nothing").is_none());
+}
+
+#[tokio::test]
+async fn colony_tracker_data_routes_read_and_update() {
+    let dir = tempfile::tempdir().unwrap();
+    let shared = state(&dir);
+    let colony = shared.home().colony_dir("demo");
+    std::fs::create_dir_all(colony.join("tracker")).unwrap();
+    {
+        let con = rusqlite::Connection::open(colony.join("tracker/tracker.db")).unwrap();
+        con.execute_batch(
+            "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+             INSERT INTO notes (id, body) VALUES (1, 'first');",
+        )
+        .unwrap();
+    }
+    let app = app(shared);
+
+    let (status, body) = call(&app, Method::GET, "/api/colonies/demo/data/tables", None).await;
+    assert_eq!(status, StatusCode::OK, "body: {body}");
+    let tables = body["tables"].as_array().expect("tables");
+    let notes = tables
+        .iter()
+        .find(|table| table["name"] == "notes")
+        .expect("notes");
+    assert_eq!(notes["row_count"], 1);
+    assert_eq!(notes["primary_key"], json!(["id"]));
+
+    let (status, body) = call(
+        &app,
+        Method::GET,
+        "/api/colonies/demo/data/tables/notes/rows?limit=10&offset=0",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "body: {body}");
+    assert_eq!(body["total"], 1);
+    assert_eq!(body["rows"][0]["body"], "first");
+
+    let (status, body) = call(
+        &app,
+        Method::PATCH,
+        "/api/colonies/demo/data/tables/notes/rows",
+        Some(json!({"pk": {"id": 1}, "updates": {"body": "second"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "body: {body}");
+    assert_eq!(body["updated"], 1);
+
+    let (status, body) = call(
+        &app,
+        Method::GET,
+        "/api/colonies/demo/data/changes?since=-1",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body["cursor"].is_number());
 }

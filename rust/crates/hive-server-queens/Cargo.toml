@@ -21,6 +21,8 @@ hive-conf = { path = "../hive-conf" }
 hive-queen = { path = "../hive-queen" }
 hive-colony = { path = "../hive-colony" }
 hive-session = { path = "../hive-session" }
+rusqlite.workspace = true
+async-trait.workspace = true
 hive-tasks = { path = "../hive-tasks" }
 hive-skills = { path = "../hive-skills" }
 hive-mcp = { path = "../hive-mcp" }

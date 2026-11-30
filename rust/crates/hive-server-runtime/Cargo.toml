@@ -27,6 +27,7 @@ hive-llm-transport = { path = "../hive-llm-transport" }
 hive-loader = { path = "../hive-loader" }
 hive-server = { path = "../hive-server" }
 hive-server-sessions = { path = "../hive-server-sessions" }
+hive-server-queens = { path = "../hive-server-queens" }
 
 [dev-dependencies]
 tempfile.workspace = true

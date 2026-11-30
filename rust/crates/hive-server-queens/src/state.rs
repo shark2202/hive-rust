@@ -18,12 +18,36 @@ use hive_skills::BundledDirs;
 /// injects the catalog with [`GroupState::with_defaults_dir`] (or
 /// [`GroupState::with_defaults`]); tests usually build it from explicit
 /// profiles so no on-disk bundle is required.
+/// One live queen DM session, as the session endpoints see it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LiveQueenSession {
+    pub id: String,
+    pub loaded_at: f64,
+}
+
+/// Live session creation for `/api/queen/{id}/session*`.
+#[async_trait::async_trait]
+pub trait QueenSessionRuntime: Send + Sync {
+    /// Live DM sessions bound to this queen (no colony/worker).
+    fn live_sessions(&self, queen_id: &str) -> Vec<LiveQueenSession>;
+
+    /// Create (or resume) a DM session bound to `queen_id`.
+    async fn create_queen_session(
+        &self,
+        queen_id: &str,
+        initial_prompt: Option<String>,
+        initial_phase: Option<String>,
+        resume_from: Option<String>,
+    ) -> Result<LiveQueenSession, (u16, String)>;
+}
+
 #[derive(Clone)]
 pub struct GroupState {
     home: Home,
     defaults: Arc<DefaultQueens>,
     bundled: Arc<OnceLock<Option<BundledDirs>>>,
     user_home: Option<Arc<PathBuf>>,
+    sessions: Option<Arc<dyn QueenSessionRuntime>>,
 }
 
 impl GroupState {
@@ -34,6 +58,7 @@ impl GroupState {
             defaults: Arc::new(DefaultQueens::empty()),
             bundled: Arc::new(OnceLock::new()),
             user_home: None,
+            sessions: None,
         }
     }
 
@@ -41,6 +66,16 @@ impl GroupState {
     pub fn with_defaults(mut self, defaults: DefaultQueens) -> Self {
         self.defaults = Arc::new(defaults);
         self
+    }
+
+    /// Inject live session creation (the server runtime).
+    pub fn with_sessions(mut self, sessions: Arc<dyn QueenSessionRuntime>) -> Self {
+        self.sessions = Some(sessions);
+        self
+    }
+
+    pub fn sessions(&self) -> Option<&Arc<dyn QueenSessionRuntime>> {
+        self.sessions.as_ref()
     }
 
     /// Load the shipped catalog from `dir` (`queen_defaults/*.yaml`).

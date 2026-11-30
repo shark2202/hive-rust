@@ -1156,6 +1156,7 @@ dependencies = [
 name = "hive-server-queens"
 version = "1.0.15-rs.1"
 dependencies = [
+ "async-trait",
  "axum",
  "chrono",
  "hive-colony",
@@ -1169,6 +1170,7 @@ dependencies = [
  "hive-session",
  "hive-skills",
  "hive-tasks",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
@@ -1194,6 +1196,7 @@ dependencies = [
  "hive-llm-transport",
  "hive-loader",
  "hive-server",
+ "hive-server-queens",
  "hive-server-sessions",
  "hive-session",
  "hive-types",

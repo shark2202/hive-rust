@@ -55,16 +55,7 @@ pub fn routes() -> Router<GroupState> {
             get(active_session),
         )
         .route("/api/colonies/{colony_id}/sessions", get(colony_sessions))
-        .route("/api/colonies/{colony_id}/data/tables", get(runtime_stub))
-        .route("/api/colonies/{colony_id}/data/changes", get(runtime_stub))
-        .route(
-            "/api/colonies/{colony_id}/data/tables/{table}/rows",
-            get(runtime_stub),
-        )
-        .merge(Router::new().route(
-            "/api/colonies/{colony_id}/data/tables/{table}/rows",
-            patch(runtime_stub),
-        ))
+        .merge(super::colony_data::routes())
         .route("/api/colonies/import", post(runtime_stub))
         .route("/api/colonies/import/init", post(runtime_stub))
         .route("/api/colonies/import/chunk/{upload_id}", put(runtime_stub))

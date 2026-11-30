@@ -83,8 +83,11 @@ pub fn build_app_with_state(state: AppState) -> Router {
     );
     // INFALLIBLE: the bundled YAMLs are compiled in and covered by a test.
     let defaults = DefaultQueens::bundled().expect("bundled queen profiles are valid");
-    let queens = hive_server_queens::router()
-        .with_state(hive_server_queens::GroupState::new(home.clone()).with_defaults(defaults));
+    let queens = hive_server_queens::router().with_state(
+        hive_server_queens::GroupState::new(home.clone())
+            .with_defaults(defaults)
+            .with_sessions(runtime.clone()),
+    );
     let config =
         hive_server_config::router().with_state(hive_server_config::GroupState::new(home.clone()));
     let global = hive_server_global::router().with_state(hive_server_global::GroupState::new());
@@ -437,6 +440,38 @@ mod composition_tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn queen_session_is_created_then_reused() {
+        let app = build_app(home(), None);
+        let post = |uri: &'static str| {
+            app.clone().oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(uri)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+        };
+        let first = post("/api/queen/queen_growth/session").await.unwrap();
+        assert_eq!(first.status(), StatusCode::OK);
+        let first_body = axum::body::to_bytes(first.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        let first: serde_json::Value = serde_json::from_slice(&first_body).unwrap();
+        assert_eq!(first["status"], "created");
+        assert_eq!(first["queen_id"], "queen_growth");
+
+        let second = post("/api/queen/queen_growth/session").await.unwrap();
+        assert_eq!(second.status(), StatusCode::OK);
+        let second_body = axum::body::to_bytes(second.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        let second: serde_json::Value = serde_json::from_slice(&second_body).unwrap();
+        assert_eq!(second["status"], "live");
+        assert_eq!(second["session_id"], first["session_id"]);
     }
 
     #[tokio::test]

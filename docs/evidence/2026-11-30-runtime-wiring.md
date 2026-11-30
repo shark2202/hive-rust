@@ -33,3 +33,15 @@ node_loop_completed iterations=1
 ```
 
 无 provider 时 chat 仍返回 503 `{"error":"No LLM configured for this session"}`，不伪造成功。
+
+## 追加接线（同一日）
+
+- **Queen 会话**：`POST /api/queen/{id}/session` 首次 `created`、再次 `live`；
+  `/session/new` 创建新会话；`/session/select` 校验归属并 resume/colony 分流。
+- **Worker 列表**：`GET /api/sessions/{id}/workers` 合并 `<colony>/workers/`
+  （按 meta.queen_session_id 过滤）与 legacy `<session>/workers/` 磁盘目录。
+- **Colony tracker 数据**：`GET /data/tables`、`/data/changes`、`/data/tables/{t}/rows`、
+  `PATCH .../rows` 读取/编辑 `tracker.db` 用户表；用真实 SQLite 夹具测试
+  （建表、插入、分页读取、更新、变更游标）。
+
+UNIMPLEMENTED 清单从 43 降到 36（会话 3、colony data 4 已实现）。
