@@ -1,0 +1,46 @@
+//! Ported integration modules.
+//!
+//! Trace: TOOL-02/TOOL-03. Each module ports one upstream package directory
+//! (`tools/src/aden_tools/tools/<module>/`) and exposes its `@mcp.tool()`
+//! functions as [`RegisteredTool`]s. The registry is explicit (ADR-006): a new
+//! module is added here and nowhere else.
+
+pub mod csv;
+pub mod docker_hub;
+pub mod http_headers;
+pub mod openmeteo;
+pub mod risk_scorer;
+pub mod subdomain;
+pub mod time;
+pub mod wikipedia;
+
+use crate::catalog::RegisteredTool;
+
+pub use crate::catalog::ToolFuture;
+
+/// Every ported tool, in upstream module order.
+pub fn registry() -> Vec<RegisteredTool> {
+    let mut tools = Vec::new();
+    tools.extend(time::tools());
+    tools.extend(wikipedia::tools());
+    tools.extend(openmeteo::tools());
+    tools.extend(risk_scorer::tools());
+    tools.extend(subdomain::tools());
+    tools.extend(csv::tools());
+    tools.extend(docker_hub::tools());
+    tools.extend(http_headers::tools());
+    tools
+}
+
+/// Names of the upstream modules ported so far (used by the coverage check to
+/// distinguish "not ported yet" from "ported but incomplete").
+pub const PORTED_MODULES: &[&str] = &[
+    "time_tool",
+    "wikipedia_tool",
+    "openmeteo_tool",
+    "risk_scorer",
+    "subdomain_enumerator",
+    "csv_tool",
+    "docker_hub_tool",
+    "http_headers_scanner",
+];

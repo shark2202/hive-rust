@@ -11,13 +11,14 @@
     "parallel_target_isolation": "CARGO_TARGET_DIR=target-agent-<name>"
   },
   "waves": [
-    {"id": "W0", "scope": "foundation", "status": "in_progress"},
-    {"id": "W1", "scope": "data/domain", "status": "in_progress"},
-    {"id": "W2", "scope": "runtime", "status": "in_progress"},
-    {"id": "W3", "scope": "http server", "status": "queued"},
-    {"id": "W4", "scope": "cli + whole app", "status": "queued"},
-    {"id": "W5", "scope": "verification + lift", "status": "queued"},
-    {"id": "W6", "scope": "release", "status": "queued"}
+    {"id": "W0", "scope": "foundation", "status": "done", "evidence": "38/38 verifier PASS (CP4)"},
+    {"id": "W1", "scope": "data/domain", "status": "done", "evidence": "38/38 verifier PASS (CP4)"},
+    {"id": "W2", "scope": "runtime", "status": "done", "evidence": "38/38 verifier PASS (CP4)"},
+    {"id": "W3", "scope": "http server", "status": "done", "evidence": "226/226 routes; 38/38 verifier PASS (CP4)"},
+    {"id": "W4", "scope": "cli + whole app", "status": "done", "evidence": "cli-surface 契约 PASS; app replay 1/1 (CP4)"},
+    {"id": "W5", "scope": "verification + lift", "status": "done", "evidence": "38 份 verifier 报告; lift N/A (ADR-017)"},
+    {"id": "W6", "scope": "release", "status": "in_progress", "evidence": "公开仓库已推送; CI 待 token workflow scope; release 二进制未构建"},
+    {"id": "G5", "scope": "aden-tools 工具体系 (Phase 2)", "status": "in_progress", "evidence": "分析 133 单元 (docs/analysis/g5-tools-plan.md); TOOL-01/02 进行中"}
   ],
   "stop_rules": [
     "verifier FAIL after two fixes -> pause and report",

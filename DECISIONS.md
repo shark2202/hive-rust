@@ -379,3 +379,75 @@ Consequences:
 - 交付报告明确说明未使用 front-door/lift，不虚报为已 lift。
 
 Trace: G4、D1。
+
+## ADR-018: 新依赖 `chrono-tz`（固定 0.10）用于 IANA 时区对等
+
+Status: accepted (2026-11-30)
+
+Context: G5 的 `time_tool.get_current_time` 接受 IANA 时区名（`America/New_York`、
+`Asia/Kolkata` 等），Python 用 `zoneinfo.ZoneInfo` 解析。Rust 标准库与 `chrono` 只提供
+固定偏移（`FixedOffset`），无法表达 DST 规则与半小时间隔。
+
+Decision:
+
+- 固定依赖 `chrono-tz = "0.10"`（`rust/crates/hive-integrations/Cargo.toml`），仅用于
+  时区名解析；不用它做时间运算以外的功能。
+- 拒绝的替代方案：只支持固定偏移（行为不对等）；读取系统 tzdata 手写解析（需要
+  `unsafe`/外部进程，违反 R-011/R-023）。
+- 时区数据库随 crate 编译进二进制，符合“最终二进制不依赖 Python/系统运行时”。
+
+Consequences:
+
+- 二进制体积增加约 1–2 MiB；可接受（R-024 只要求不明显退化）。
+- 时区数据库版本随 `chrono-tz` 版本固定；升级需按 RULES R-023 记录。
+
+Trace: G5、TOOL-03。
+
+## ADR-019: 工具体系以契约生成 + 显式注册表 + 注入式传输实现
+
+Status: accepted (2026-11-30)
+
+Context: G5 要移植 110 个模块 / 910 个 action。上游是 FastMCP 装饰器 + 动态 import；
+R-019/ADR-006 要求用显式注册表替代动态发现。工具行为必须可对照、可门禁、可并行开发。
+
+Decision:
+
+- `scripts/gen-integration-tools.py` 用 `ast` 扫描上游源码，生成
+  `contracts/integration-tools.json`（name/description/参数名/JSON 类型/必填/默认值），
+  作为唯一 schema 事实源。
+- Rust 侧每个模块导出 `ToolDef` + handler，`tools::registry()` 显式登记；契约测试
+  （`tests/contract.rs`）与 `scripts/check-tool-coverage.py` 双向比对。
+- 外部 HTTP 通过 `HttpClient` trait 注入：生产用 `ReqwestClient`，测试用
+  `MockHttpClient`（R-020，测试不访问公网）。
+- 上游 `{"error": ...}` 字典作为返回值原样保留（R-021），不用 panic 表达预期失败。
+- 已移植模块的全部 action 必须存在（`check-tool-coverage.py` 门禁）；未移植模块计入
+  覆盖率，不静默跳过。
+
+Consequences:
+
+- 新增工具 = 生成契约 → 实现 handler → 契约测试自动覆盖 schema 对等。
+- 覆盖率门禁可增量启用（`--require-complete` 用于 G5 收口）。
+
+Trace: G5、TOOL-01、TOOL-02。
+
+## ADR-020: 新依赖 `csv`（精确固定 =1.4.0）用于 CSV 工具对等
+
+Status: accepted (2026-11-30)
+
+Context: `csv_tool` 的 4 个 action（read/write/append/info）依赖 Python `csv` 模块的
+`DictReader`/`DictWriter` 语义（引号、换行、缺失列 `""`、多余列忽略）。手写 RFC 4180
+解析器会引入与标准库不一致的边界（嵌入换行、双引号转义、BOM）。
+
+Decision:
+
+- 固定依赖 `csv = "=1.4.0"`（精确版本，R-023）（`rust/crates/hive-integrations/Cargo.toml`）。
+- `csv_sql` 保持排除（DuckDB 原生依赖，见契约 `excluded`）。
+- 写路径按上游行为：`csv_write` 覆盖写、`csv_append` 以 `OpenOptions::append` 追加，
+  不使用会截断文件的 `File::create`。
+
+Consequences:
+
+- 新增一个小型纯 Rust 依赖（无 unsafe、无系统库）。
+- 解析错误文本与 Python `csv.Error` 不同（记录性差异，错误文本不在字节契约内）。
+
+Trace: G5、TOOL-06。

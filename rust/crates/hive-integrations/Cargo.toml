@@ -1,0 +1,26 @@
+[package]
+name = "hive-integrations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "time", "macros"] }
+async-trait.workspace = true
+chrono.workspace = true
+chrono-tz = "0.10"
+csv = "=1.4.0"
+reqwest.workspace = true
+regex.workspace = true
+hive-tools = { path = "../hive-tools" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

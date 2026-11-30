@@ -178,14 +178,50 @@
 
 ## P2 — 工具体系（G5，`tools/`）
 
-| ID | 任务 | 参考 | 状态 |
+> 分析基线：`docs/analysis/g5-tools-plan.md`（rust-anything 5.0.2 `analyze --whole-app`，
+> 2026-11-30）：390 源文件 / 76,144 行 / 170 测试文件 / **133 单元**，120 ready、13 caution、0 blocked。
+> 上游：`/Users/mac/hive/tools`（`aden-tools` 1.0.14，tools_commit `68b6c23`）。
+> 结构参考：`go_hive/go-hive/internal/tools/integrations`（392 文件 / 110,373 行，仅作结构与测试
+> 参考，不作运行时依赖）。行为等价以 Python 为准（ADR-003）。
+
+### 验收判据（G5，开工前写死；任一缺证据 → 该单元 FAIL）
+
+| # | 判据 | 通过条件 |
+| --- | --- | --- |
+| C1 | 工具定义对等 | 每个 action 的 name/description/参数名/JSON 类型/必填/默认值与 `contracts/integration-tools.json`（由 Python AST 生成）逐字段一致；`scripts/check-tool-coverage.py` 无缺失 |
+| C2 | 行为对等 | 每个 action ≥3 个行为用例（成功、校验失败、上游错误），返回 JSON 的形状/状态/错误文本与 Python 一致；断言结果值，不只有 `is_ok()` |
+| C3 | 无桩 | 无 `todo!()`/`unimplemented!()`；不可移植的能力返回与上游一致的显式错误（R-021） |
+| C4 | 外部副作用隔离 | HTTP/DNS/浏览器等外部依赖走注入 transport；测试用本地假服务/录制，不访问公网（R-020） |
+| C5 | 凭据安全 | 凭据按 `CredentialStoreAdapter` 语义解析；secret 不出现在日志/错误/测试夹具（R-018） |
+| C6 | 门禁与独立验收 | `cargo fmt/clippy/test` 绿；独立 verifier 写 `docs/verification/<unit>.md` 且 `Verdict: PASS` |
+
+### 波次与任务
+
+| ID | 任务 | 单元 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- |
+| TOOL-01 | 契约生成与覆盖率门禁（AST → `contracts/integration-tools.json`；Rust 注册表比对） | `scripts/gen-integration-tools.py`、`scripts/check-tool-coverage.py` | — | done (2026-11-30)：契约 110 模块 / 910 唯一 action / 915 条定义 / 5 排除；verifier PASS |
+| TOOL-02 | 基座 crate `hive-integrations`：工具模型/JSON schema/错误信封/凭据适配/HTTP 注入 | `src/aden_tools/`（顶层）、`utils/`、`file_system_toolkits/`、`credentials/` | — | done (2026-11-30)：verifier 第二轮 PASS |
+| TOOL-03 | 无凭据/公开 API 组 | `time_tool`、`wikipedia_tool`、`openmeteo_tool`、`duckduckgo_tool`、`arxiv_tool`、`web_search_tool`、`web_scrape_tool`、`http_headers_scanner`、`dns_security_scanner`、`ssl_tls_scanner`、`subdomain_enumerator`、`port_scanner`、`tech_stack_detector`、`similarweb_tool`、`huggingface_tool`、`yahoo_finance_tool`、`news_tool`、`risk_scorer` | TOOL-02 | in_progress (2026-11-30)：time/wikipedia/openmeteo/subdomain/risk_scorer/http_headers_scanner 已 R7 PASS；其余待做 |
+| TOOL-04 | 凭据型 SaaS 组（协作/CRM/电商/财务/数据） | `slack`、`linear`、`github`、`gitlab`、`notion`、`trello`、`asana`、`jira`、`confluence`、`google_*`、`microsoft_graph`、`salesforce`、`hubspot`、`attio`、`intercom`、`zendesk`、`freshdesk`、`pipedrive`、`zoho_crm`、`stripe`、`razorpay`、`shopify`、`quickbooks`、`airtable`、`calendly`、`calcom`、`zoom`、`telegram`、`discord`、`mattermost`、`twilio`、`email`、`pushover`、`reddit`、`serpapi`、`apify`、`apollo`、`lusha`、`attom`?、`postgres`、`redis`、`mongodb`、`bigquery`、`snowflake`、`redshift`、`databricks`、`supabase`、`azure_sql`、`aws_s3`、`kafka`、`pinecone`、`prometheus`、`powerbi`、`wandb`、`langfuse`、`n8n`、`vercel`、`cloudflare`、`cloudinary`、`terraform`、`tines`、`sap`、`plaid`、`obsidian`、`exa_search`、`vision`、`youtube`、`youtube_transcript`、`calendar`、`account_info`、`attach_file` | TOOL-02 | in_progress (2026-11-30)：`docker_hub_tool`（7 action）已实现，待 R4 |
+| TOOL-05 | 终端/浏览器/图表/记忆 | `terminal_tools/**`、`gcu/**`、`chart_tools/`、`memory_tools/` | TOOL-02 | todo |
+| TOOL-06 | 文件/表格/PDF/图像 | `file_system_toolkits`、`csv_tool`、`excel_tool`、`pdf_read_tool`、`image_gen_tool` | TOOL-02 | in_progress (2026-11-30)：`security.rs` + `csv.rs`（4 action）已 R7 PASS；其余待做 |
+| TOOL-07 | 服务器入口与 senders | `mcp_server.py`、`files_server.py`、`chart_tools_server.py`、`memory_tools_server.py`、`terminal_tools_server.py`、`senders/**` | TOOL-02–06 | todo |
+| TOOL-08 | G5 收口：全量覆盖率、独立 verifier、DELIVERY/STATUS 更新 | — | TOOL-01–07 | todo |
+
+> 说明：TOOL-04 的个别工具名以上游目录为准（`tools/src/aden_tools/tools/*`，106 个目录）；
+> `attom` 等若上游不存在则从清单删除，不虚增任务。
+
+### 模块进度（按移植批次；PASS 只认 verifier 报告）
+
+| 批次 | 模块 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| TOOL-01 | `aden-tools` 公共 API/工具 schema 清单 | `tools/src/aden_tools/`、`contracts/tool-definitions.json` | todo |
-| TOOL-02 | 浏览器/终端/文件/图表工具 | `tools/src/aden_tools/tools/` | todo |
-| TOOL-03 | SaaS 集成（Linear/Slack/GitHub/Notion/…） | 同上 | todo |
-| TOOL-04 | PDF/OCR/图像/数据处理 | 同上 | todo |
-| TOOL-05 | 工具权限/沙箱/限流/凭据注入 | `tools/src/aden_tools/utils/` | todo |
-| TOOL-06 | 工具契约测试与 G5 验收 | `contracts/tool-definitions.json` | todo |
+| B1 | `time_tool`、`wikipedia_tool`、`openmeteo_tool` | **verifier PASS**（第二轮） | `docs/verification/hive-integrations.md`；33 passed；6/910 |
+| B2 | `subdomain_enumerator`、`risk_scorer`、`csv_tool`（+`security` 路径策略） | **R7 PASS** | 58 passed；18/910 |
+| B2b | `docker_hub_tool`（7）、`http_headers_scanner`（1） | **R7 PASS** | `HttpClient` 扩展（DELETE/响应头/重定向）；58 passed |
+| B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
+| B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
+| B5 | 终端/浏览器/图表/记忆 | todo | — |
+| B6 | 服务器入口与 senders | todo | — |
 
 ---
 

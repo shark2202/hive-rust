@@ -1,0 +1,589 @@
+# Verification: hive-integrations
+
+- Date: 2026-11-30（第一轮）；2026-11-30 第二轮；2026-11-30 第三轮；2026-11-30 第四轮；2026-11-30 第五轮；2026-11-30 第六轮；2026-11-30 第七轮
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Final Verdict: **PASS**（第七轮收口：R6 唯一问题 REG-066 计数已更正为“本次 57→58”，与 STATUS §7 及 cargo 实测一致；V1–V9 全部有运行证据。历史：R1 FAIL、R2 PASS、R3 FAIL、R4 FAIL、R5 FAIL、R6 FAIL、R7 PASS。）
+- Commit: `dc9181b`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+
+---
+
+# 第一轮（Verdict: FAIL）
+
+> 快照约 2026-11-30 21:00。第一轮结论与证据保留如下，便于对照第二轮修复。
+
+## 第一轮判据结果
+
+| 判据 | 结果 | 证据摘要 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -- -D warnings` exit 0 |
+| V2 测试 | PASS（带缺口） | 18 passed（6 单元 + 8 行为 + 4 契约）；`risk_scorer.rs`/`subdomain.rs` 内 8 个 `#[test]` 因未接线未运行 |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | FAIL | `src/catalog.rs` 顶部缺上游路径 |
+| V6 行为对等 | FAIL | Open-Meteo 超时错误文本 Rust `""` vs 上游实测 `"timed out"`；JSON 解析错误文本、畸形时区、浮点 query 编码差异；超时分支无测试 |
+| V7 契约门禁 | PASS（带缺口） | 两脚本最终 exit 0；首次 `gen --check` 因内嵌 commit 过期 exit 1；契约含 4 个重名 action（914 条 vs 910 唯一名） |
+| V8 治理文档 | FAIL | `STATUS.md` §7 写 910 action（实际 914）、12 passed/2 ignored（实际 18/0） |
+| V9 测试质量 | PASS（带缺口） | 无 `assert!(true)`/`#[ignore]`/仅 `is_ok()`；超时分支与孤儿测试未覆盖 |
+
+## 第一轮缺陷
+
+1. `risk_scorer.rs`、`subdomain.rs` 未接线（不编译/不测试）。
+2. Open-Meteo 超时错误文本 `""` ≠ 上游 `"timed out"`，且分支无测试。
+3. `catalog.rs` 缺上游路径。
+4. `STATUS.md` §7 数字失实。
+5. 契约 4 个重名 action，914 条 vs 910 唯一名，覆盖率分母与统计不一致。
+6. 次要：JSON 解析错误后缀、畸形时区 `ValueError`、浮点 query 编码 `52.0` vs `52`、重定向语义。
+
+---
+
+# 第二轮（Verdict: PASS，限定范围）
+
+## 触发与快照
+
+协调者称第一轮 5 项阻断已修复，要求重新独立验收。本轮快照 **2026-11-30 21:08:58**，`HEAD = dc9181b`（working tree）。关键文件：
+
+| 文件 | mtime | sha256（前 12） |
+| --- | --- | --- |
+| `src/tools/mod.rs` | 21:05:11 | `7ba427c6372c` |
+| `src/tools/openmeteo.rs` | 21:05:02 | `3a9f5cb0cbb4` |
+| `src/http.rs` | 21:05:53 | `cc8c843caa58` |
+| `src/catalog.rs` | 21:05:03 | `b9e3164f3ce1` |
+| `src/tools/risk_scorer.rs` | 21:06:27 | `c0d20ed673b1` |
+| `src/tools/subdomain.rs` | 21:05:53 | `4e1b60b1eb1a` |
+| `tests/behaviour_scanners.rs` | 21:06:17 | `37064d763ca9` |
+| `scripts/gen-integration-tools.py` | 21:05:25 | `e9b58fe62f5d` |
+| `contracts/integration-tools.json` | 21:06:38 | `f12a0fa34532` |
+
+> 边界：验证末尾 21:08:46/47 新增 `src/security.rs`（TOOL-06，含 4 个 `#[test]`）与 `src/tools/csv.rs`（TOOL-06）。二者**未在 `lib.rs`/`tools/mod.rs` 声明**，不参与编译/测试，属后续批次（见「边界与观察」）。本轮 PASS 针对协调者声明的 5 项修复 + 5 模块批次。
+
+## 逐项修复复核（均为本人运行结果，非采信描述）
+
+| # | 修复声明 | 我的验证 | 结论 |
+| --- | --- | --- | --- |
+| 1 | `mod.rs` 声明 `risk_scorer`/`subdomain` 并加入 registry/PORTED_MODULES；新增 `tests/behaviour_scanners.rs`（7 测试） | 读取 `tools/mod.rs:8-37` 见 5 个 `pub mod`、`registry()` 追加 risk_scorer/subdomain、`PORTED_MODULES` 5 项；`cargo run --example dump-catalog` 输出 5 模块 + 6 工具；测试实跑 7 个 scanner 用例全绿 | 已修复 |
+| 2 | Open-Meteo 超时 → `"timed out"`；`MockHttpClient::with_timeout`；浮点编码 `python_float_text`；days 边界测试 | 读取 `openmeteo.rs:62-81`；`http.rs:169-171,212` 新增 Timeout；测试 `openmeteo_timeout_returns_upstream_text`、`openmeteo_encodes_integral_floats_like_python`、`openmeteo_forecast_day_boundaries` 均在 33 passed 中通过 | 已修复（与上游实测 `"timed out"` 一致） |
+| 3 | `catalog.rs` 补上游路径 | 顶部现为 `Upstream: tools/src/aden_tools/tools/**` + `go_hive/.../gen_catalog.py`（`catalog.rs:3-5`） | 已修复 |
+| 4 | 契约按名字去重，重复入 `excluded`；统计 910/915/5 | 实测 `statistics={modules:110, actions:910, files:120, entries:915, excluded:5}`；`tools` 数组 910 条、0 重名；`excluded` = `csv_sql` + `terminal_pty_{open,run,close}` + `browser_select`；pty 保留的是有参数的**真实定义**而非工厂桩 | 已修复 |
+| 5 | STATUS §7 数字更新 | 实测与其一致：110 模块 / 910 唯一 action（915 定义）/ 120 文件 / 5 排除；`6/910 (5/110)`；33 passed（14+8+7+4）、0 ignored | 已修复 |
+| 6 | Reqwest 不跟随重定向；回归 REG-051–056 | 读取 `http.rs:67-69` `redirect(Policy::none())`；`regressions.md` 存在 REG-051–056 | 已记录 |
+| — | 请求 `check-contracts.sh` | 实跑 `bash scripts/check-contracts.sh` → exit 0，`contracts: PASS`（openapi 181/226、cli-surface、traceability 536/536、integration-tools PASS） | 通过 |
+
+## 第二轮判据结果
+
+| 判据 | 结果 | 证据（命令 / 输出摘要） |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cd rust && cargo fmt --all --check` → exit 0；`cargo clippy -p hive-integrations --all-targets -- -D warnings` → exit 0（`Finished dev profile`） |
+| V2 测试 | PASS | `cargo test -p hive-integrations` → exit 0：**14**（lib，time 5 + wikipedia 1 + risk_scorer 6 + subdomain 2）+ **8**（behaviour）+ **7**（behaviour_scanners）+ **4**（contract）= **33 passed，0 failed，0 ignored**，<1s |
+| V3 无桩 | PASS | `grep -rn "todo!\|unimplemented!" src` → 无匹配（exit 1） |
+| V4 无 unsafe | PASS | `grep -rn "unsafe" src` → 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 逐个检查 12 个 src `.rs`：均有 `Trace: TOOL-*` 且含 `tools/src/aden_tools/...` 上游路径（含 `catalog.rs`、`security.rs`、`tools/csv.rs`） |
+| V6 行为对等 | PASS（含 REG-056 记录性差异） | 5 个已接入模块对上游逐值比对通过；Open-Meteo 超时现为 `"timed out"` 并有测试；浮点编码 `52.0` 有测试；days 1/16 通过、0/17 拒绝有测试；详见下节。JSON 解码错误后缀与畸形时区 `ValueError` 为已登记差异（REG-056，ADR-003 不把库消息当字节契约） |
+| V7 契约门禁 | PASS | `gen-integration-tools.py --check` → exit 0（`up to date`）；`check-tool-coverage.py` → exit 0（`6/910 actions (5/110 modules ported)` + `PASS`）；`bash scripts/check-contracts.sh` → exit 0（`contracts: PASS`）。双向性仍由 `tests/contract.rs:43-50`（Rust 多出即 panic）与 `:108-120`（已移植模块缺失即失败）保证，4 个 contract 用例通过 |
+| V8 治理文档 | PASS（一处措辞） | `STATUS.md` §7 数字与实测一致（910/915/5、6/910、5 模块、33 passed）；ADR-018（`chrono-tz = "0.10"`）与 ADR-019（契约生成 + 显式注册表 + 注入传输）存在且与实现相符；`TIME_POLICY.json` G5 `in_progress` 一致。小瑕疵：`MAP.md` P2 TOOL-03 仍标 `todo`，而该批已移植其中 5 个模块（状态粒度问题，不影响数字判据） |
+| V9 测试质量 | PASS | 无 `assert!(true)`、无 `#[ignore]`；断言具体 `Value`。`grep is_ok()` 仅命中 `tools/csv.rs:398` 实现中的 `Result::is_ok()`（非测试断言，且该文件未接线）。新增 scanner 测试均断言完整字典/关键值 |
+
+## 第二轮抽检的行为对照（上游 Python 实测 vs Rust）
+
+用桩 `fastmcp` + 猴子补丁 `httpx` 直接执行上游函数（进程内、不联网），与 Rust 测试断言逐值比对：
+
+| 上游实测输出 | Rust | 测试 | 结论 |
+| --- | --- | --- | --- |
+| `get_current_time("Mars/Olympus_Mons")` → `{"error":"Invalid timezone: Mars/Olympus_Mons"}`；UTC `isoformat` `+00:00`、微秒保留 | `time.rs` | `invalid_timezone_returns_upstream_error` 等 5 例 | 一致 |
+| Wikipedia 成功投影 + HTML 剥离；503/网络/空 query 错误字典；`limit` 上限 10、UA、10s | `wikipedia.rs` | 4 例（整字典 `assert_eq`） | 一致 |
+| Open-Meteo current 成功/缺失/500/网络；forecast 投影 + `[]`；`days=17` 拒绝 | `openmeteo.rs` | 4 例 | 一致 |
+| Open-Meteo 超时（本地回环实测 `str(ReadTimeout)="timed out"`）→ `{"error":"timed out"}` | `openmeteo.rs:69` | `openmeteo_timeout_returns_upstream_text` | **已修复一致** |
+| `latitude=52.0` → httpx `"52.0"`；`current_weather=True → "true"` | `python_float_text` + 固定 `"true"` | `openmeteo_encodes_integral_floats_like_python` | 一致 |
+| `subdomain_enumerate("https://example.com/")` → `total_found=4`、`["api.example.com","dev.example.com","example.com","www.example.com"]`、interesting=[api,dev]、`grade_input.no_dev_staging_exposed=false` | `subdomain.rs` | `subdomain_enumerate_filters_sorts_and_flags_interesting`（整字典） | 一致（本人执行上游逐值吻合） |
+| subdomain 500/超时/网络 → `crt.sh returned HTTP 500` / `crt.sh request timed out (try again later)` / `CT log query failed: dns failure` | `subdomain.rs:165-181` | `subdomain_enumerate_error_paths_match_upstream` | 一致 |
+| subdomain `max_results=2` → 截断 `[a,b]` | `subdomain.rs:211-216` | `subdomain_enumerate_truncates_to_max_results` | 一致 |
+| `risk_score(ssl,headers,subdomains)` → `overall_score=85`、`overall_grade=B`、ssl=100、headers=60、dns skipped、`top_risks` 两条（HSTS/CSP） | `risk_scorer.rs` | `risk_score_pipeline_from_scan_outputs` | 一致（本人执行上游逐值吻合） |
+
+记录性差异（REG-056，非本轮阻断）：响应非法 JSON 时 `Search failed:`/`CT log query failed:` 后缀为 serde 消息而非 Python `json.JSONDecodeError` 消息；`ZoneInfo("")`/相对/绝对路径上游抛 `ValueError` 未被捕获，Rust 返回 `{"error":"Invalid timezone: …"}`。均按 ADR-003「日志/异常文本非字节契约，错误信封字段是契约」登记。
+
+## 边界与观察
+
+- **TOOL-06 后续批次（未接线）**：`src/security.rs`（4 个 `#[test]`）与 `src/tools/csv.rs` 在验证末尾 21:08:46/47 新增，`lib.rs`/`tools/mod.rs` 均未声明，未编译/未测试，且 `Cargo.toml` 尚无 `csv` 依赖。它们不属于协调者本轮声明的 5 项修复/5 模块批次，故不计入本轮 PASS；若将其纳入本次交付，则须先接线（含依赖）后再验收，否则按第一轮 REG-052 同类问题判 FAIL。
+- **`browser_select` 去重歧义**：上游 `interact.py`（`values: str`）与 `interactions.py`（`values: array`）均定义同名工具；生成器按排序保留 `interact.py` 版本并记录另一条为 excluded。该工具不在本批 5 模块内，属记录性歧义。
+- **MAP P2 TOOL-03 状态**：仍为 `todo`，与「已移植其中 5 个模块」的 STATUS 描述存在粒度不一致；建议改为 `in_progress`。
+
+## 剩余问题
+
+1. 无阻断本轮 5 模块批次的问题。
+2. 记录性：REG-056（JSON 解码文本、畸形时区异常语义）；`browser_select` 去重歧义；MAP P2 TOOL-03 状态粒度；TOOL-06 的 `security.rs`/`csv.rs` 未接线（后续批次）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+# V1 / V2
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+# V3 / V4 / V5
+grep -rn "todo!\|unimplemented!" rust/crates/hive-integrations/src
+grep -rn "unsafe" rust/crates/hive-integrations/src
+for f in $(find rust/crates/hive-integrations/src -name '*.rs'); do
+  head -8 "$f" | grep -q "Trace:" && head -8 "$f" | grep -q "tools/src/" || echo "missing trace/upstream: $f"
+done
+
+# V7 全套门禁
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 契约去重/统计核对
+python3 - <<'PY'
+import json, collections
+c=json.load(open('contracts/integration-tools.json'))
+names=collections.Counter(t['name'] for t in c['tools'])
+print('stats', c['statistics'], 'unique', len(names), 'dups', {k:v for k,v in names.items() if v>1})
+print('excluded', [(e['module'], e['name']) for e in c['excluded']])
+PY
+
+# 接线检查（当前 5 模块；security/csv 未接线为该批次后续项）
+cd rust && cargo run -q -p hive-integrations --example dump-catalog \
+  | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['ported_modules']); print([t['name'] for t in d['tools']])"
+```
+
+---
+
+# 第三轮（Verdict: FAIL）— CSV 批次（TOOL-06）
+
+## 快照
+
+**2026-11-30 21:15:44**，`HEAD = dc9181b`（working tree），单独复验 CSV 批次（`security.rs` + `tools/csv.rs` + `tests/behaviour_csv.rs`）。关键文件：
+
+| 文件 | mtime | sha256（前 12） |
+| --- | --- | --- |
+| `src/security.rs` | 21:11:41 | `1d51eef0f6dd` |
+| `src/tools/csv.rs` | 21:11:58 | `bec3d600c840` |
+| `src/tools/mod.rs` | 21:10:30 | `0a69d3d9b426` |
+| `src/lib.rs` | 21:10:27 | `7c07dd91fcf8` |
+| `Cargo.toml` | 21:10:27 | `444c9936dff1` |
+| `tests/behaviour_csv.rs` | 21:11:41 | `1b9a576ecfd6` |
+
+> 边界：验证期间 21:14:00/15 又新增 `src/tools/docker_hub.rs`、`src/tools/http_headers.rs`，`tools/mod.rs`（21:10:30）未声明，属后续批次，不计入本轮 CSV 判定（见「缺陷与缺口」第 5 条）。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 42 passed | **42 passed**（18 单元 + 8 行为 + 7 扫描 + 5 CSV + 4 契约），0 failed、0 ignored |
+| `check-tool-coverage.py` | `10/910 actions (6/110 modules)` | `10/910 actions (6/110 modules ported)`，PASS |
+| 覆盖率模块 | 6 | time/wikipedia/openmeteo/risk_scorer/subdomain/csv |
+
+## 逐项检查（协调者指定项）
+
+| 检查项 | 结果 | 证据 |
+| --- | --- | --- |
+| 字段名/类型/默认值/顺序 | PASS | 契约实测：`csv_read(path:string req, limit:integer opt=null, offset:integer opt=0)`、`csv_write(path,columns[],rows[])`、`csv_append(path,rows[])`、`csv_info(path)`；`csv_sql` 在 `excluded`（DuckDB）。`tests/contract.rs` 4 例通过 |
+| 存在性先于扩展名 | PASS | 上游实测 `missing.txt` → `File not found: …missing.txt`；存在但非 csv → `File must have .csv extension`；Rust `csv.rs:157-161` 顺序一致，`path_policy_and_validation_errors` 断言 |
+| DictReader 缺失列（`Bob,` → `""`） | PASS | 上游执行 READ 得到 `{"name":"Bob","age":""}`；Rust `behaviour_csv::write_read_info_round_trip` 断言 `"age": ""` |
+| DictWriter 缺失列（`""`）/ 多余列过滤 | PASS | 上游 `csv_write({"name":"Bob"})` 写 `Bob,`；`csv_append({"name":"Cy","age":25,"extra":"ignored"})` 后上游 READ_ALL 为 `{"age":"25","name":"Cy"}`（extra 丢弃）。Rust 探针（直接调用 crate）READ_ALL 同为 `{"age":"25","name":"Cy"}` |
+| allowed roots / `~` / `.`/`..` / 拒绝文本 | PASS | `security.rs` allowed roots=`~/.hive`、`~/aden/hive/exports`；`expands_home_prefixes`、`normalises_dot_segments`、`rejects_empty_and_outside_paths` 通过；拒绝文本与上游逐字一致（`Access denied: '…' is outside allowed directories. Use absolute paths under ~/.hive/ or exports/.`、`Path cannot be empty.`） |
+| 符号链接 | **FAIL** | 基本逃逸：`~/.hive/<dir>/link -> /etc`，`resolve_safe_path(link/passwd)` → Err（与上游一致）。**symlink + `..`**：`link/../x.csv`，Rust 先做词法 `..` 归一后返回 `Ok(~/.hive/<dir>/x.csv)`；上游 `os.path.realpath` → `/private/x.csv` 并抛 `ValueError: Access denied`。两者不一致（Rust 结果仍在允许根内，非越权逃逸，但路径语义不同），且无测试覆盖 symlink |
+| append 非截断（REG-057） | PASS | `behaviour_csv::append_and_paging` 断言追加后 `total_rows=3` 且原行仍在；Rust 探针 READ_ALL 为 Ada/Bob/Cy 三行；`write_rows(append=true)` 用 `OpenOptions::append(true)` |
+
+## 第三轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -- -D warnings` exit 0 |
+| V2 测试 | PASS | 42 passed（见上），<1s |
+| V3 无桩 | PASS | `grep -rn "todo!\|unimplemented!" src` → 无匹配（exit 1） |
+| V4 无 unsafe | PASS | 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs`（含 security/csv）均有 `Trace: TOOL-*` + `tools/src/aden_tools/...` 上游路径 |
+| V6 行为对等 | **FAIL** | 明确列出的字段/默认值/错误文本/顺序/DictReader/DictWriter/多余列/append 全部一致；但**写文件行终止符**与**symlink + `..` 路径解析**与上游不一致（见缺陷 1、2），且 symlink 无测试 |
+| V7 契约门禁 | PASS | `gen --check` exit 0（up to date）；`check-tool-coverage.py` exit 0（`10/910 (6/110)` PASS）；`bash scripts/check-contracts.sh` exit 0（`contracts: PASS`，openapi 181/226、traceability 536/536）；csv 4 action 参数与契约一致、`csv_sql` excluded |
+| V8 治理文档 | PASS（含 1 处措辞） | `STATUS.md` §7 与实测一致：42 passed、`10/910 (6/110)`、csv_tool 4（csv_sql 排除）；`MAP.md` TOOL-06 已改 `in_progress`；ADR-020 存在。措辞瑕疵：ADR-020/Cargo 写“固定 `csv = "1.3"`”，实际 `Cargo.lock` 解析为 **csv 1.4.0**（`"1.3"` 是 caret 范围） |
+| V9 测试质量 | PASS（带缺口） | CSV 5 个测试断言完整字典/具体值；无 `assert!(true)`/`#[ignore]`；无仅 `is_ok()`。缺口：symlink 路径策略未测 |
+
+## 第三轮行为对照（本人执行上游 Python + 直接调用 crate 探针）
+
+| 行为 | 上游实测 | Rust 实测 | 结论 |
+| --- | --- | --- | --- |
+| `csv_write` 返回/文件内容 | `{success,path,columns,column_count,rows_written}`；文件字节 `b'name,age\r\nAda,36\r\nBob,\r\n'` | 返回字典一致；文件字节 `…10…`（仅 `\n`，无 `\r`） | 返回一致，**文件字节不一致（CRLF vs LF）** |
+| `csv_read` 缺失列 | `{"name":"Bob","age":""}` | 相同 | 一致 |
+| `csv_append` + 多余列 | `total_rows=3`，Cy 行无 extra | `total_rows=3`，Cy 行无 extra | 一致 |
+| `csv_info` | columns/column_count/total_rows/file_size | 相同字段；file_size 随 LF 文件略小 | 字段一致，**size 受行终止符影响** |
+| 错误顺序（存在性先于扩展名） | 缺失+非 csv → `File not found`；存在+非 csv → `File must have .csv extension` | 相同 | 一致 |
+| 路径拒绝文本 / 空串 | `Access denied: …` / `Path cannot be empty.` | 逐字一致 | 一致 |
+| 基本 symlink 逃逸 | 抛 `ValueError` | `Err(Access denied…)` | 一致 |
+| symlink + `..` | `realpath=/private/x.csv` → 抛 `ValueError` | `Ok(~/.hive/<dir>/x.csv)` | **不一致** |
+| 未闭合引号 CSV | 解析为 `{"a":"unclosed\n","b":null}`（不报错） | 相同 | 一致 |
+| append 非截断 | 追加后三行 | 追加后三行 | 一致 |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：写/追加的 CSV 行终止符不一致。** 上游 `csv.writer` 默认 `lineterminator="\r\n"`（实测 `b'…\r\n…'`）；Rust `csv::WriterBuilder::new()` 默认 `\n`（探针实测字节仅 `10`，无 `13`）。影响落盘字节与 `csv_info.file_size_bytes`。建议 `WriterBuilder::new().terminator(csv::Terminator::CRLF)`（或在 ADR/REG 中显式登记为例外）。
+2. **阻断（V6）：symlink + `..` 的路径解析与上游不同。** Rust 在 `security::realpath` 中先词法消解 `..` 再 `canonicalize`，上游 `os.path.realpath` 先解析符号链接再处理 `..`。实测 `~/.hive/<dir>/link/../x.csv`（`link -> /etc`）：上游拒绝（解析到 `/private/x.csv`），Rust 接受（解析到 `~/.hive/<dir>/x.csv`）。Rust 结果仍在允许根内（非越权），但与原策略语义不一致；需按 `os.path.realpath` 语义解析符号链接后再消解 `..`，并补测试。
+3. **覆盖缺口：** 指定检查项“符号链接”没有任何测试；现有安全单测只覆盖 `/etc/passwd`、`/tmp/outside.csv` 等直路径。
+4. **文档（轻微）：** ADR-020 与 Cargo 申报“固定 `csv = "1.3"`”，但 `Cargo.lock` 解析为 `csv 1.4.0`（`"1.3"` 为 caret 范围）。若需“固定”，应写 `~1.3`/`=1.3` 或修正 ADR 措辞。
+5. **边界（后续批次）：** 21:14 新增 `docker_hub.rs`、`http_headers.rs`，`tools/mod.rs` 未声明（不参与编译/测试），不在本轮 CSV 范围；接线后需另轮验收。
+
+其余本轮指定项（返回字段/类型/默认值、错误文本与顺序、DictReader `Bob,→""`、DictWriter 缺失列 `""`、多余列过滤、allowed roots/`~`/`.`/`..`、append 非截断 REG-057）均以运行证据确认与上游一致。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+# V1 / V2
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+# V3 / V4 / V5
+grep -rn "todo!\|unimplemented!" rust/crates/hive-integrations/src
+grep -rn "unsafe" rust/crates/hive-integrations/src
+for f in $(find rust/crates/hive-integrations/src -name '*.rs'); do
+  head -8 "$f" | grep -q "Trace:" && head -8 "$f" | grep -q "tools/src/" || echo "missing: $f"
+done
+
+# V7
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 行终止符对照：上游 CRLF vs Rust LF（探针，仓库外）
+# 上游：csv.writer 默认 \r\n；Rust：csv::WriterBuilder::new() 默认 \n（见 csv-1.4.0 writer.rs:295）
+# symlink+.. 对照：
+#   上游 os.path.realpath("~/.hive/<dir>/link/../x.csv") -> 根外 -> ValueError
+#   Rust security::resolve_safe_path 同路径 -> Ok(~/.hive/<dir>/x.csv)
+```
+
+---
+
+# 第四轮（Verdict: FAIL）— R3 修复复核 + Docker Hub / HTTP Headers 批次
+
+## 快照
+
+**2026-11-30 21:20:31**，`HEAD = dc9181b`（working tree）。关键文件：
+
+| 文件 | mtime | sha256（前 12） |
+| --- | --- | --- |
+| `src/http.rs` | 21:18:43 | `08a2fda472b3` |
+| `src/security.rs` | 21:19:42 | `cdc2f16da175` |
+| `src/tools/csv.rs` | 21:17:24 | `57b0514bb858` |
+| `src/tools/docker_hub.rs` | 21:19:10 | `606113e2e24f` |
+| `src/tools/http_headers.rs` | 21:14:15 | `8a1af1f8ca4f` |
+| `src/tools/mod.rs` | 21:18:14 | `3a1c2d2a0b2c` |
+| `tests/behaviour_http.rs` | 21:19:19 | `53087dd4c5aa` |
+| `tests/behaviour_csv.rs` | 21:17:35 | `55b7125088eb` |
+| `Cargo.toml` | 21:17:24 | `35f025578565` |
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 57 passed | **57 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 14 HTTP + 4 契约），0 failed、0 ignored |
+| `check-tool-coverage.py` | `18/910 actions (8/110 modules)` | `18/910 actions (8/110 modules ported)`，PASS |
+| 接线 | docker/http 已接入 | `tools/mod.rs:8-32` + `PORTED_MODULES` 8 项；21:14 的孤儿文件已接线，无孤儿 |
+
+## R3 两项修复复核（运行验证，非采信描述）
+
+| 修复 | 验证 | 结论 |
+| --- | --- | --- |
+| CSV CRLF | `csv.rs:258` `.terminator(csv::Terminator::CRLF)`；定向运行 `cargo test -p hive-integrations --test behaviour_csv write_read_info_round_trip -- --exact` → `1 passed`；该测试断言 `bytes == b"name,age\r\nAda,36\r\nBob,\r\n"` | **已生效** |
+| symlink + `..` | `security.rs::realpath` 改为逐组件 `canonicalize` 后再处理 `..`；定向运行 `cargo test -p hive-integrations --lib symlink` → `security::tests::symlink_then_parent_uses_realpath_semantics ... ok`（1 passed）；5 个 security 测试全过 | **已生效** |
+| `csv` 精确固定 | `Cargo.toml` `csv = "=1.4.0"`；`Cargo.lock` csv 1.4.0；REG-061 | 已生效（ADR 标题仍写“固定 1.3”，见缺陷 4） |
+
+## 逐项检查（协调者指定项）
+
+| 检查项 | 结果 | 证据 |
+| --- | --- | --- |
+| Docker Hub 7 action 的字段/默认值 | PASS | 契约实测 7 条 action，参数名/类型/必填/默认值与上游签名一致；`tests/contract.rs` 通过。逐一执行上游：search/list_repos/list_tags/get_repo/get_tag_detail/delete_tag/list_webhooks 的投影字段与 Rust 断言一致 |
+| 凭据 `docker_hub`→`DOCKER_HUB_TOKEN` | PASS | `docker_hub.rs:31-35`：credential adapter `docker_hub`，回退 env `DOCKER_HUB_TOKEN`；无 token → 上游 `{"error":"DOCKER_HUB_TOKEN not set","help":…}`（测试 `docker_hub_requires_a_token`） |
+| 30 s 超时 / max_results 1..=100 | PASS | `docker_hub.rs:29,132` `Duration::from_secs(30)`、`clamp(1,100)`；测试断言 `page_size=100`、`Duration::from_secs(30)` |
+| 401/404/其它/超时错误字典 | **部分 FAIL** | 401/404/其它（有体）/超时 均与上游逐字一致（本人执行上游确认）；**4xx/5xx 且空响应体**的 DELETE 与上游不一致（缺陷 1） |
+| webhooks `created_date→created_at`、`hook_urls` | PASS | 上游执行与 Rust 测试一致：`created_at` 取 `created_date`，`hook_urls` 为 hook_url 列表 |
+| `full_description` 2000 截断 | PASS | 上游 2500 字 → 2003（2000+`...`）；Rust 测试断言 `chars().count()==2003` |
+| `delete_tag` 成功返回 | PASS（204/空体） | 上游 204 → `{"repository","tag","status":"deleted"}`；Rust 测试 `docker_hub_delete_tag_maps_204_and_404` 与探针一致 |
+| HTTP Headers 表/present/missing/leaky/deprecated | PASS | 上游执行输出与 Rust `http_headers_scan_reports_present_missing_and_leaky` 逐值一致：present `[CSP, X-Frame-Options, X-XSS-Protection (deprecated)]`、missing 4 条（HSTS/XCTO/Referrer/Permissions，顺序一致）、leaky `[Server]`、`grade_input` 一致 |
+| 大小写不敏感 | PASS | 上游 lowercase 头名执行 `CSP present/Server leaky`；Rust `eq_ignore_ascii_case` |
+| HTTP 错误文本 | 部分 PASS | ConnectError → `Connection failed: …`、超时 → `Request to {url} timed out` 均一致；上游的通用 `Request failed: …` 分支在 Rust 中无对应（缺陷 2） |
+| `follow_redirects` 默认 true / 15 s | PASS | 契约 default=true；测试断言请求记录 `follow_redirects=true`、`Duration::from_secs(15)` |
+
+## 第四轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -- -D warnings` exit 0 |
+| V2 测试 | PASS | 57 passed（见上），<1s；测试函数总数 57，全部执行 |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!`（grep exit 1） |
+| V4 无 unsafe | PASS | 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 14 个 src `.rs` 均有 `Trace: TOOL-*` + `tools/src/aden_tools/...` 路径 |
+| V6 行为对等 | **FAIL** | Docker/HTTP 主路径逐值一致；但 `delete_tag` 空体 4xx/5xx 语义与上游不同（缺陷 1），HTTP 通用传输错误文本分支缺失（缺陷 2） |
+| V7 契约门禁 | PASS | `gen --check` exit 0；`check-tool-coverage.py` → `18/910 (8/110)` PASS；`check-contracts.sh` → `contracts: PASS`；契约 18 条 action 参数与 Rust 一致 |
+| V8 治理文档 | PASS（含 2 处轻微） | `STATUS.md` §7 与实测完全一致（57 passed、`18/910 (8/110)`、8 模块、逐工具计数）；MAP TOOL-03/TOOL-06 已更新；ADR-020 正文已改 `=1.4.0`。轻微：ADR-020 标题仍写“固定 1.3”；`docker_hub.rs` 头注释写“6 actions”实为 7 |
+| V9 测试质量 | PASS | 57 个测试断言具体字典/值；无 `assert!(true)`/`#[ignore]`；Docker/HTTP 测试断言请求方法、query、headers、timeout、完整返回字典 |
+
+## 第四轮行为对照（本人执行上游 + 直接调用 crate）
+
+| 行为 | 上游实测 | Rust 实测/断言 | 结论 |
+| --- | --- | --- | --- |
+| docker_hub_search 投影 + 401/404/500(有体)/超时/网络 | 与 Rust 测试一致 | 一致；`page_size` 上限 100 | 一致 |
+| list_repos / list_tags / get_tag_detail | 投影字段一致 | 一致 | 一致 |
+| get_repo 长描述 | 2003 字符（2000+`...`） | 2003 | 一致 |
+| list_webhooks | `created_at`←`created_date`，`hook_urls` 列表 | 一致 | 一致 |
+| **delete_tag 500 空体** | `{"repository","tag","status":"deleted"}`（`not resp.content` 先于 `>=400`） | `{"error":"Docker Hub API error 500: "}`（探针实测） | **不一致** |
+| delete_tag 204 / 404 / 500 有体 | deleted / Not found / error | 一致 | 一致 |
+| http_headers_scan 正常扫描 | present/missing/leaky/deprecated/grade_input | 一致 | 一致 |
+| http_headers_scan ConnectError / 超时 | `Connection failed: …` / `Request to {url} timed out` | 一致 | 一致 |
+| http_headers_scan 其它异常 | `Request failed: {e}` | 非超时统一 `Connection failed: {e}` | **不一致（边角）** |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：Docker Hub `delete_tag` 在 4xx/5xx 且响应体为空时与上游相反。** 上游 `_delete` 的判断顺序是 `204 or not resp.content → {"status":"deleted"}` 先于 `status>=400 → error`，故 500 空体返回 deleted；Rust `delete_json`（`docker_hub.rs:92-101`）先判 `status>=400` 返回 error。本人探针实测 Rust：`{"error":"Docker Hub API error 500: "}`，上游 harness：`{"repository","tag","status":"deleted"}`。建议按上游顺序调整（空体先于状态码）或在 REG 中登记为有意偏离。
+2. **边角（V6）：HTTP Headers 通用传输错误文本分支缺失。** 上游 `except Exception` → `Request failed: {e}`；Rust `HttpError` 只有 `Timeout`/`Network`，所有非超时传输错误经工具映射为 `Connection failed: {e}`。上游 harness 实测 `Request failed: weird`。仅在 `httpx.ConnectError` 之外的非超时异常（如重定向过多、无效 URL）时触发；建议区分 `is_connect()` 并补分支，或登记为已知差异。
+3. **轻微文档：** `docker_hub.rs:5` 头注释写“(6 actions…)”，实际上游/Rust 均为 **7** 个 action。
+4. **轻微文档：** ADR-020 标题仍为“新依赖 `csv`（固定 1.3）”，正文/Cargo 已为 `=1.4.0`；REG-061 称“ADR 同步”，标题未同步。
+5. **边角（未测）：** `follow_redirects=true` 时 Rust `limited(10)`，httpx `Client` 默认 `max_redirects=20`；11–20 跳的链会不同。未纳入本轮测试。
+6. **记录性（REG-056 类）：** Docker 200 响应 JSON 解析失败时 Rust 用 serde 文本、Python 用 json 文本（错误信封结构一致）。
+
+其余本轮指定项（7 个 Docker action 的投影/默认值/错误字典（有体）/超时、webhooks 字段映射、2000 截断、delete_tag 204 成功、HTTP 头表/present/missing/leaky/deprecated/grade_input/大小写/超时/ConnectError）均以运行证据确认与上游一致；R3 的 CRLF 与 symlink+`..` 两项已由定向测试确认修复。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+# R3 定向
+cd rust && cargo test -p hive-integrations --test behaviour_csv write_read_info_round_trip -- --exact \
+  && cargo test -p hive-integrations --lib symlink && cd ..
+
+# V7
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 缺陷 1 对照：上游 delete 空体先于状态码判断（见 docker_hub_tool.py:59-62）
+#   上游 500 空体 -> {"status":"deleted"}；Rust 探针 -> {"error":"Docker Hub API error 500: "}
+```
+
+---
+
+# 第五轮（Verdict: FAIL）— R4 六项复核
+
+## 快照
+
+**2026-11-30 21:25:41**，`HEAD = dc9181b`（working tree）。来源文件 sha256（前 12）：
+
+| 文件 | mtime | sha256（前 12） |
+| --- | --- | --- |
+| `src/http.rs` | 21:24:55 | `cc8736160066` |
+| `src/tools/docker_hub.rs` | 21:24:55 | `1e82b8b0e9cd` |
+| `src/tools/http_headers.rs` | 21:24:55 | `4a923332d1be` |
+| `src/tools/wikipedia.rs` | 21:24:55 | `67a2d246540c` |
+| `src/tools/openmeteo.rs` | 21:24:55 | `78d7985c311b` |
+| `src/tools/subdomain.rs` | 21:24:55 | `13bc8530770c` |
+| `tests/behaviour_http.rs` | 21:25:10 | `8919b352aacb` |
+| `DECISIONS.md`（ADR-020 标题） | — | 已改为“精确固定 =1.4.0” |
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 57 passed | **57 passed**（19 + 8 + 7 + 5 + 14 + 4），0 failed、0 ignored |
+| `check-tool-coverage.py` | `18/910 (8/110)` | `18/910 actions (8/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+
+## R4 六项复核（运行实证）
+
+| # | 修复声明 | 我的验证 | 结论 |
+| --- | --- | --- | --- |
+| 1 | delete_tag 判定顺序按上游（204/空体先于 >=400） | 代码 `docker_hub.rs:92-104` 顺序为 `401→404→204→body empty→>=400→parse`；**本人探针五种状态**与**上游 harness 五种状态**逐值一致：204 空→deleted、500 空→deleted、500 有体→error、404→Not found、403 空→deleted | 行为**已修复**；但**声称的 500 空体/有体测试不存在**（见缺陷 1） |
+| 2 | `HttpError::Other` + 各工具映射 | `http.rs:88-98,250-256`：`is_timeout→Timeout`、`is_connect→Network`、其它→`Other`；`http_headers` Other→`Request failed`，`wikipedia` Network\|Other→`Network error`，`openmeteo` Network\|Other→`str(e)`，`subdomain`→`CT log query failed`，`docker_hub`→`Docker Hub request failed`；`with_other_error_for` 存在；`http_headers_scan_error_paths_match_upstream` 覆盖 Connect/Timeout/Other 三类（`Request failed: weird` 断言通过） | 已修复（wikipedia 的 Other 为近似映射，见缺陷 2） |
+| 3 | `docker_hub.rs` 头注释 7 actions | `docker_hub.rs:5` 现为 “(7 actions…)” | 已修复 |
+| 4 | ADR-020 标题同步 | 标题现为“新依赖 `csv`（精确固定 =1.4.0）”，正文与 `Cargo.toml` `=1.4.0`、`Cargo.lock` 1.4.0 一致 | 已修复 |
+| 5 | 重定向上限 20 | `http.rs:229` `Policy::limited(20)`；`inspect.signature(httpx.Client)` 实测 `max_redirects` 默认 **20** | 已修复 |
+| 6 | Docker 200 JSON 解析失败归入 REG-056 | REG-056 为通用条款（“畸形 JSON 响应的错误文本 serde 与 Python json 不同”），未点名 docker；可覆盖，但未显式补记 | 记录性（可接受，建议补注） |
+
+## 第五轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 57 passed（19+8+7+5+14+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 14 个 src `.rs` 全部有 `Trace` + `tools/src/...` 上游路径 |
+| V6 行为对等 | PASS | delete_tag 五状态、http_headers 三类错误、redirect 上限均运行验证与上游一致；各模块 Other 映射结构正确 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` 均 exit 0；`18/910 (8/110)` |
+| V8 治理文档 | **FAIL** | `STATUS.md` §7 数字与实测一致；ADR-020 已同步；但 **REG-063 写“测试覆盖 500 空体（deleted）与 500 有体（error）”，实际测试不存在**（见缺陷 1） |
+| V9 测试质量 | **FAIL** | 声称新增的 `delete_tag` 500 空体/有体回归测试缺失；测试总数仍为 57（若已加应为 58/59），delete 测试仅覆盖 204/404 |
+
+## 第五轮行为对照（delete_tag，本人探针 + 上游 harness）
+
+| 状态 | 上游实测 | Rust 探针实测 | 结论 |
+| --- | --- | --- | --- |
+| 204 空体 | `{"repository","tag","status":"deleted"}` | 相同 | 一致 |
+| 500 空体 | `{"repository","tag","status":"deleted"}` | 相同 | 一致（本轮修复点） |
+| 500 有体 `boom` | `{"error":"Docker Hub API error 500: boom"}` | 相同 | 一致 |
+| 404 空体 | `{"error":"Not found"}` | 相同 | 一致 |
+| 403 空体 | `{"repository","tag","status":"deleted"}` | 相同 | 一致 |
+
+http_headers 三类错误：Network(ConnectError)→`Connection failed: boom`、Timeout→`Request to https://example.com timed out`、Other→`Request failed: weird`，均与上游分支一致（测试断言通过）。
+
+## 缺陷与缺口
+
+1. **阻断（V8/V9）：声称的 `delete_tag` 500 空体/有体回归测试并不存在。** `tests/behaviour_http.rs:290` 的 `docker_hub_delete_tag_maps_204_and_404` 只注册了 `Delete` 的 **204** 与 **404** 两个响应；全仓库 `HttpMethod::Delete` 的 mock 注册仅有这两处，`behaviour_http.rs` 内没有 delete 的 500 用例。测试总数仍为 57（新增两项应为 58/59），与消息中“测试覆盖 500 空体（返回 deleted）与 500 有体（error）”及 REG-063 的记述矛盾。行为本身经本人探针确认正确，但缺少回归保护且 REG-063 记述失实。需补：`DELETE 500 "" → {"status":"deleted"…}`、`DELETE 500 "boom" → {"error":"Docker Hub API error 500: boom"}` 两个断言（并更正 REG-063）。
+2. **记录性（轻微）：wikipedia 的 `Other` 映射为 `Network error`。** 上游为 `TimeoutException → Request timed out`、`RequestError → Network error`、`Exception → Search failed`。Rust `Other`（非 connect、非 timeout）统一映射 `Network error`；对 read 类 RequestError 正确，对非 RequestError 的通用异常应落到 `Search failed`。当前无测试覆盖，属边角近似。
+3. **记录性（轻微）：REG-056 未点名 docker_hub 的 200 JSON 解析失败文本。** 通用条款可覆盖，建议在 REG-056 补一句 docker_hub 以保持可追溯。
+
+除上述外，R4 的六项行为修复均已消除（delete 顺序、Other 分类与各模块映射、7 actions 注释、ADR 标题、limited(20)），delete_tag 五状态与上游逐值一致；http_headers 三类错误文本与上游一致；57 passed、`18/910 (8/110)`、全套门禁通过。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 缺失测试核查（当前仅 204/404）：
+grep -n "with_response_for(HttpMethod::Delete" rust/crates/hive-integrations/tests/behaviour_http.rs
+```
+
+---
+
+# 第六轮（Verdict: FAIL）— R5 阻断修复复核
+
+## 快照
+
+**2026-11-30 21:29:25**，`HEAD = dc9181b`（working tree）。`tests/behaviour_http.rs` mtime 21:28:43、sha256 `5cd632355da1`；`src/tools/docker_hub.rs` 仍为 `1e82b8b0e9cd`（R5 已验代码未改）；`STATUS.md`/`regressions.md` mtime 21:28:57。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 58 passed（19+8+5+15+7+4） | **58 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + **15 HTTP** + 4 契约），0 failed、0 ignored |
+| `check-tool-coverage.py` | `18/910 (8/110)` | `18/910 actions (8/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+
+## R5 阻断复核
+
+| 项 | 验证 | 结论 |
+| --- | --- | --- |
+| 新增 `docker_hub_delete_tag_error_status_with_empty_body_reports_deletion` | `behaviour_http.rs:326` 存在；`with_response_for(Delete, HUB_TAG, 500, "")` → 断言 `{"repository","tag","status":"deleted"}`；`500, "boom"` → 断言 `{"error":"Docker Hub API error 500: boom"}`。定向 `cargo test -p hive-integrations --test behaviour_http docker_hub_delete_tag_error_status_with_empty_body_reports_deletion -- --exact` → **1 passed** | 已落盘且断言正确 |
+| 测试计数 57→58 | HTTP 测试文件由 14 → **15**；全 crate 57 → **58** | 与 STATUS §7 一致 |
+| REG-063 更正 | 已改为指向 `docker_hub_delete_tag_error_status_with_empty_body_reports_deletion` | 文本真实 |
+| REG-066 新增 | 存在，记录“声称补测未落盘”流程缺陷并规定以计数 + `--exact` 为准 | 存在；但计数写成“57→59”（见缺陷） |
+| REG-056 补注 | 已补 docker_hub 200 JSON 文本与 wikipedia 非 RequestError 说明 | 文本真实 |
+| delete_tag 五状态 | 代码哈希未变（R5 探针：204 空→deleted、500 空→deleted、500 有体→error、404→Not found、403 空→deleted，均与上游一致）；本轮新增测试覆盖 500 空/有体，204/404 定向测试通过 | 与上游一致 |
+
+## 第六轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 58 passed（19+8+7+5+15+4），0 ignored；新增测试定向 `--exact` 通过 |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!`（grep exit 1） |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | src 文件均有 `Trace` + `tools/src/...` 上游路径 |
+| V6 行为对等 | PASS | delete_tag 五状态与上游逐值一致；http_headers 三类错误此前已验证；本轮代码未变 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` exit 0；`18/910 (8/110)` |
+| V8 治理文档 | **FAIL** | STATUS §7 为 58 passed、REG-063/056 正确；但 **REG-066 写“测试计数（57→59）”**，实测为 **57→58**，与 STATUS 的 58 及 cargo 实测矛盾 |
+| V9 测试质量 | PASS | 新增测试断言两个具体字典值；无 `assert!(true)`/`#[ignore]`；删除 mock 注册现为 4 处（204/404/500 空/500 有体） |
+
+## 缺陷与缺口
+
+1. **阻断（V8）：REG-066 的测试计数错误。** `docs/verification/regressions.md:72` 写“此后每批以测试计数（57→59）与定向 `--exact` 运行为准”；实际新增 1 个 `#[tokio::test]`（HTTP 14→15），全 crate 为 **57→58**，`STATUS.md` 与协调者消息也均为 58。该 REG 条目的目的正是以计数防漂移，写错计数会误导后续验收。应改为“57→58”。
+2. 无其他缺陷：R5 阻断（delete 500 回归测试未落盘）已修复并定向验证；delete_tag 五状态、http_headers 三类错误、重定向上限、文档头/ADR 标题均正确；58 passed、`18/910 (8/110)`、全套门禁通过。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+# 新增测试定向运行
+cd rust && cargo test -p hive-integrations --test behaviour_http \
+  docker_hub_delete_tag_error_status_with_empty_body_reports_deletion -- --exact && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 计数一致性
+grep -n "58 passed" STATUS.md
+grep -n "REG-066" docs/verification/regressions.md
+```
+
+---
+
+# 第七轮（Verdict: PASS）— 收口
+
+## 快照
+
+**2026-11-30 21:31:23**，`HEAD = dc9181b`（working tree）。`docs/verification/regressions.md` mtime 21:31:06（REG-066 已改）；`STATUS.md` mtime 21:28:57；crate 源码与测试哈希与第六轮一致（`http.rs cc873616`、`docker_hub.rs 1e82b8b0`、`http_headers.rs 4a923332`、`security.rs cdc2f16d`、`csv.rs 57b0514b`、`behaviour_http.rs 5cd63235`），无新增/未接线文件。
+
+## R6 遗留项复核
+
+| 项 | 验证 | 结论 |
+| --- | --- | --- |
+| REG-066 计数 | `regressions.md:72` 现为“此后每批以测试计数（**本次 57→58**）与定向 `--exact` 运行为准” | 与实测一致 |
+| STATUS §7 | “`cargo test -p hive-integrations` → **58 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + **15 HTTP** + 4 契约），0 ignored” | 与实测一致 |
+| 测试函数总数 | `grep` 统计 crate 内 `#[test]`/`#[tokio::test]` = **58** | 与 58 passed 一致 |
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 58 passed | **58 passed**（19+8+7+5+15+4），0 failed、0 ignored |
+| `check-tool-coverage.py` | `18/910 (8/110)` | `18/910 actions (8/110 modules ported)`，PASS |
+| fmt / clippy / gen / check-contracts | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+
+## 第七轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -- -D warnings` exit 0 |
+| V2 测试 | PASS | 58 passed（19+8+7+5+15+4），0 ignored；前轮新增 `docker_hub_delete_tag_error_status_with_empty_body_reports_deletion` 仍通过 |
+| V3 无桩 | PASS | `grep todo!|unimplemented!` 无匹配（exit 1） |
+| V4 无 unsafe | PASS | 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 14 个 src `.rs` 全部有 `Trace` + `tools/src/...` 上游路径（bad=0） |
+| V6 行为对等 | PASS | delete_tag 五状态、http_headers 三类错误、CSV CRLF、symlink+`..`、各模块错误字典均已在前轮以运行证据确认，源码哈希未变 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` 全部 exit 0；`18/910 (8/110)` |
+| V8 治理文档 | PASS | STATUS §7 与实测一致（58 passed、`18/910 (8/110)`、8 模块）；REG-066 已更正；REG-056/063 文本真实；ADR-018/019/020 与实现相符 |
+| V9 测试质量 | PASS | 58 个测试断言具体字典/值；无 `assert!(true)`/`#[ignore]`；删除 mock 覆盖 204/404/500 空体/500 有体 |
+
+## 最终结论
+
+- 第一轮 FAIL、第二轮 PASS（5 模块）、第三轮 FAIL（CRLF、symlink+`..`）、第四轮 FAIL（delete 顺序、非 connect 错误分支、重定向上限）、第五轮 FAIL（delete 500 测试未落盘）、第六轮 FAIL（REG-066 计数笔误）、**第七轮 PASS**。
+- 本轮无新增缺陷。已登记的记录性差异（REG-056：serde vs Python JSON 解码文本、畸形时区 `ValueError` 语义、wikipedia 非 RequestError 通用异常）按 ADR-003「日志/库消息文本非字节契约」保留，不影响 PASS。
+
+## 剩余问题
+
+无阻断问题。记录性差异见 REG-056（非字节契约）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+grep -n "本次 57→58" docs/verification/regressions.md
+grep -n "58 passed" STATUS.md
+```

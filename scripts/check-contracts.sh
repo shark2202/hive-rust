@@ -79,6 +79,17 @@ if grep -rn --include='*.rs' -E '\b(todo!|unimplemented!)' rust 2>/dev/null >/de
   bad "todo!/unimplemented! found (see scripts/check-no-stubs.sh)"
 fi
 
+# 6. G5 integration tool contract: the generated catalog is current and the
+#    Rust registry matches it field by field (TOOL-01 / ADR-019).
+if [ -f contracts/integration-tools.json ]; then
+  if ! uv run --no-project python scripts/gen-integration-tools.py --check; then
+    bad "integration-tools contract is stale"
+  fi
+  if ! uv run --no-project python scripts/check-tool-coverage.py; then
+    bad "integration-tools coverage drift"
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   say "contracts: FAIL"
   exit 1
