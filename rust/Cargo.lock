@@ -1086,6 +1086,7 @@ dependencies = [
  "hive-server-config",
  "hive-server-global",
  "hive-server-queens",
+ "hive-server-runtime",
  "hive-server-sessions",
  "hive-types",
  "serde",
@@ -1174,6 +1175,33 @@ dependencies = [
  "thiserror",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "hive-server-runtime"
+version = "1.0.15-rs.1"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "futures",
+ "hive-agentloop",
+ "hive-conf",
+ "hive-eventbus",
+ "hive-foundation",
+ "hive-home",
+ "hive-llm",
+ "hive-llm-transport",
+ "hive-loader",
+ "hive-server",
+ "hive-server-sessions",
+ "hive-session",
+ "hive-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]

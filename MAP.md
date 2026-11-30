@@ -113,7 +113,7 @@
 | RT-21 | 资源/图表/长期记忆评测运行时 | `framework/resources/`、`charts`、`longmemeval` | 单元测试 | DATA-17 | todo |
 | RT-22 | SSE/流 token/视觉回退/native HTTP | `framework/server/sse.py`、`streamtoken*` | 帧对齐测试 | in_progress (2026-11-30) | `hive-streamtoken` 66 tests（刷新/去重/退避/vision fallback/native HTTP）；SSE 在 server core |
 | RT-23 | Loader（agent loader、技能加载、动态注册表替代） | `framework/loader/`（6854 行） | ADR-006；显式注册表测试 | in_progress (2026-11-30) | `hive-loader` 101 tests（agent/queen/worker 加载、provider/token、工具选择、显式注册表） |
-| RT-24 | 运行时装配与启动（boot、provider、工具、session manager） | `framework/server/app.py`、`host/` | `hive serve` 冒烟 | RT-05–23 | todo |
+| RT-24 | 运行时装配与启动（boot、provider、工具、session manager） | `framework/server/app.py`、`host/` | `hive serve` 冒烟 | RT-05–23 | in_progress (2026-11-30) | `hive-server-runtime`：create/chat/SSE 已接真实 AgentLoop+transport；worker/trigger/channel 待接 |
 
 ## W3 — HTTP 服务（G3）
 

@@ -113,9 +113,12 @@ $ uv run --no-project python scripts/check-route-coverage.py
 operations: 226/226 covered
 ```
 
-已合并进 `hive serve` 的路由组：server core（health/startup/features/version）、
-sessions、queens、config、global-data/CRM、browser/discover、channels/queen-mail。
-无 OpenAPI 缺口；需要外部服务的路由返回上游一致的 401/501/503。
+已合并进 `hive serve` 的路由组：server core、sessions、queens、config、
+global-data/CRM、browser/discover、channels/queen-mail；OpenAPI 226/226。
+
+运行时接线（2026-11-30）：`hive-server-runtime` 已把真实 AgentLoop + LLM transport
+接到 create/chat/SSE；无 provider 时仍诚实 503。worker/spawn、触发器、技能/soul、
+colony data/import、channels/queen-mail 等 43 条 queen 组路由仍为显式 501/503。
 `scripts/verify-all.sh`：37/37 crate 机械 PASS。
 
 ## 5. 已知差异 / 风险

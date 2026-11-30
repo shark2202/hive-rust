@@ -71,9 +71,16 @@ pub fn build_app(home: Home, frontend_dist: Option<PathBuf>) -> Router {
 /// route shares the upstream layer order.
 pub fn build_app_with_state(state: AppState) -> Router {
     let home = state.home.clone();
+    let runtime = std::sync::Arc::new(hive_server_runtime::LocalSessionRuntime::new(home.clone()));
+    let mut state = state;
+    state.sessions = Some(runtime.clone());
+    state.events = Some(runtime.clone());
     let base = base_router(state.clone());
-    let sessions = hive_server_sessions::router()
-        .with_state(hive_server_sessions::GroupState::new(home.clone()));
+    let sessions = hive_server_sessions::router().with_state(
+        hive_server_sessions::GroupState::new(home.clone())
+            .with_live(runtime.clone())
+            .with_events(runtime.clone()),
+    );
     // INFALLIBLE: the bundled YAMLs are compiled in and covered by a test.
     let defaults = DefaultQueens::bundled().expect("bundled queen profiles are valid");
     let queens = hive_server_queens::router()
@@ -386,6 +393,50 @@ mod composition_tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn sessions_create_list_and_chat_without_llm() {
+        let home = home();
+        let app = build_app(home.clone(), None);
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/sessions")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"queen_name":"default"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
+        let body = axum::body::to_bytes(response.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        let id = value["session_id"]
+            .as_str()
+            .expect("session id")
+            .to_string();
+
+        let (status, _, body) = get(app.clone(), "/api/sessions").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains(&id), "body: {body}");
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/sessions/{id}/chat"))
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"message":"hello"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[tokio::test]

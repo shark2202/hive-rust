@@ -143,6 +143,23 @@ pub trait SessionRuntime: Send + Sync {
             "session creation is not available",
         ))
     }
+
+    /// `deliver_to_queen(...)`: queue one user message for the queen.
+    ///
+    /// Returns the upstream status string (`queued`, `started`, ...). The
+    /// default reproduces "no LLM configured" so a host without a runtime
+    /// answers honestly.
+    async fn chat(
+        &self,
+        _session_id: &str,
+        _message: &str,
+        _images: &[serde_json::Value],
+    ) -> Result<String, ApiError> {
+        Err(ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "No LLM configured for this session",
+        ))
+    }
 }
 
 /// A queen classification result.

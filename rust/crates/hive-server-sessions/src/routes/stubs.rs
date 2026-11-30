@@ -109,12 +109,26 @@ pub async fn chat(
         return crate::routes::ApiError::bad_request("message is required").into_response();
     }
 
-    // The session has no chat runtime wired in this crate yet.
-    (
-        StatusCode::SERVICE_UNAVAILABLE,
-        Json(json!({"error": "No LLM configured for this session"})),
-    )
-        .into_response()
+    let images = object
+        .get("images")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let Some(runtime) = state.live.as_ref() else {
+        return crate::routes::ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "No LLM configured for this session",
+        )
+        .into_response();
+    };
+    match runtime.chat(&session_id, message, &images).await {
+        Ok(status) => (
+            StatusCode::OK,
+            Json(json!({"status": status, "delivered": true})),
+        )
+            .into_response(),
+        Err(error) => error.into_response(),
+    }
 }
 
 /// `POST /api/sessions/{session_id}/queen-context`.
