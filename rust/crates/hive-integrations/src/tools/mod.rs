@@ -8,9 +8,11 @@
 pub mod csv;
 pub mod docker_hub;
 pub mod http_headers;
+pub mod huggingface;
 pub mod openmeteo;
 pub mod risk_scorer;
 pub mod subdomain;
+pub mod tech_stack;
 pub mod time;
 pub mod wikipedia;
 
@@ -29,6 +31,8 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(csv::tools());
     tools.extend(docker_hub::tools());
     tools.extend(http_headers::tools());
+    tools.extend(tech_stack::tools());
+    tools.extend(huggingface::tools());
     tools
 }
 
@@ -43,4 +47,6 @@ pub const PORTED_MODULES: &[&str] = &[
     "csv_tool",
     "docker_hub_tool",
     "http_headers_scanner",
+    "tech_stack_detector",
+    "huggingface_tool",
 ];

@@ -151,12 +151,12 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 上游分析 | rust-anything 5.0.2 `analyze tools --whole-app`：390 文件 / 76,144 行 / 133 单元 / 0 blocked（`docs/analysis/g5-tools-plan.md`） |
 | 工具契约 | `contracts/integration-tools.json`：110 模块 / **910 唯一 action**（915 条定义）/ 120 文件 / 5 显式排除（`csv_sql` DuckDB；4 个重复名以首个定义为准） |
 | 基座 crate | `hive-integrations`：ToolDef/ParamDef、注入式 `HttpClient`、`CredentialAdapter` 接缝、显式 registry |
-| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1） |
-| 契约覆盖 | `check-tool-coverage.py` → `18/910 actions (8/110 modules ported)`，PASS |
-| crate 测试 | `cargo test -p hive-integrations` → **58 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 4 契约），0 ignored |
+| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9） |
+| 契约覆盖 | `check-tool-coverage.py` → `28/910 actions (10/110 modules ported)`，PASS |
+| crate 测试 | `cargo test -p hive-integrations` → **93 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 5 Tech Stack + 4 契约），0 ignored |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
-| 回归 | 第一轮 verifier FAIL 的 5 项已修复并登记 REG-051–055；记录性差异见 REG-056 |
-| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066 计数笔误）→ **R7 PASS**：58 passed、18/910、14 个源文件全部接线；记录性差异见 REG-056 |
+| 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
+| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066 计数笔误）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头）→ 已修（REG-068/069）→ R9 FAIL（本行计数笔误）→ R10 待验 |
 
 已记录决策：ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）、ADR-020（`csv` 固定依赖）。
 
@@ -166,5 +166,6 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 cd /Users/mac/hive/hive_rust
 uv run --no-project python scripts/gen-integration-tools.py --check
 uv run --no-project python scripts/check-tool-coverage.py
+uv run --no-project python scripts/check-doc-counts.py
 cd rust && cargo test -p hive-integrations
 ```

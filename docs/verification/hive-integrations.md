@@ -1,8 +1,8 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）；2026-11-30 第二轮；2026-11-30 第三轮；2026-11-30 第四轮；2026-11-30 第五轮；2026-11-30 第六轮；2026-11-30 第七轮
+- Date: 2026-11-30（第一轮）… 第十轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第七轮收口：R6 唯一问题 REG-066 计数已更正为“本次 57→58”，与 STATUS §7 及 cargo 实测一致；V1–V9 全部有运行证据。历史：R1 FAIL、R2 PASS、R3 FAIL、R4 FAIL、R5 FAIL、R6 FAIL、R7 PASS。）
+- Final Verdict: **PASS**（第十轮：R9 的 STATUS §7 计数与文档缺口已修复；STATUS “93 passed”与实测一致，REG-070 已登记；V1–V9 全部有运行证据。历史：R1 FAIL、R2 PASS、R3 FAIL、R4 FAIL、R5 FAIL、R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS。）
 - Commit: `dc9181b`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
@@ -586,4 +586,223 @@ bash scripts/check-contracts.sh
 
 grep -n "本次 57→58" docs/verification/regressions.md
 grep -n "58 passed" STATUS.md
+```
+
+---
+
+# 第八轮（Verdict: FAIL）— B3 批次（tech_stack_detector + huggingface_tool）
+
+## 快照
+
+**2026-11-30 21:49:57**，`HEAD = 1c780a9`（working tree；`http.rs`/`mod.rs` 已修改，新增文件未提交）。来源 sha256（前 12）：`tech_stack.rs 45b55c7da600`、`huggingface.rs ceb96eb47e9e`、`http.rs a14c496b7c1c`、`behaviour_tech_stack.rs 215c856f6b43`、`behaviour_huggingface.rs b2dd1546bffa`。`tools/mod.rs` 已接入 10 模块；`http.rs` 新增 `HttpMethod::Post` + `HttpRequest::post`（纯增量，GET/DELETE 未变）。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 91 passed | **91 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + **30 HuggingFace** + **3 Tech Stack** + 4 契约），0 failed、0 ignored |
+| `check-tool-coverage.py` | `28/910 (10/110)` | `28/910 actions (10/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+| 契约 | 1 + 9 action 参数 | tech 1 + HF 9 的 name/description/参数名/类型/必填/默认值与上游一致（契约测试通过） |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| tech_stack 15 类指纹/10 路径探测/server·cdn·js·analytics·cms·cookies·grade_input | PASS | 上游 harness 与 Rust 测试一致：`server nginx/1.18.0`、`framework PHP/8.1.2`、`cms WordPress`、`jQuery 3.6.0`、`cdn Cloudflare`、`analytics Google Analytics`、`security_txt/robots_txt`、`interesting_paths [/api/]`、cookie flags、`grade_input` |
+| tech_stack generator meta / framework_version_hidden（REG-067） | PASS | `hidden_versions_and_generator_cms` 断言 `cms="Hugo 0.120.4"`、`server_version_hidden=true`、`framework_version_hidden=true`；与上游语义一致（generator 填充 cms，不填充 framework） |
+| tech_stack **cookie → language 第二段映射** | **FAIL** | 上游在 `_detect_language` 之后还有一段：`for cookie_name in response.cookies: if cookie_name in COOKIE_TECH_MAP and not language: language = COOKIE_TECH_MAP[cookie_name]`（`tech_stack_detector.py:170-173`）。Rust `tech_stack.rs:379` 只取 `detect_language`（仅 PHP/Java/ASP.NET/Node.js/Express），无第二段。本人执行上游：`laravel_session→Laravel`、`csrftoken→Django`、`rack.session→Ruby/Rails`、`_rails_session→Ruby on Rails`；Rust 探针同场景全部 `null`（仅 `PHPSESSID→PHP` 一致）。测试仅断言 `PHP`，无覆盖 |
+| tech_stack 错误字典 | PASS | 上游 harness：超时 `Request to {url} timed out`、连接 `Connection failed: …`、其它 `Detection failed: …`；Rust 测试三者均断言 |
+| HF credentials env var | PASS | `credentials/huggingface.py` `env_var="HUGGINGFACE_TOKEN"`；Rust `token()` 先 `credentials.get("huggingface")` 再 env `HUGGINGFACE_TOKEN`，空值视为缺失；无 token → `{"error":"HUGGINGFACE_TOKEN not set","help":…}` |
+| HF 9 action 字段投影 / null 语义 | PASS | 上游 harness 与 Rust 一致：search id/author/downloads/likes/pipeline_tag/tags[:10]/last_modified；get_model 追加 library_name/model_index/card_data/private/created_at；datasets/spaces/whoami/endpoints 嵌套字段一致；`field()` 保留 present-null |
+| HF 分页/排序参数顺序 | PASS | 上游 harness 捕获 params 顺序 `[sort, direction=-1, limit, search?, author?]`，limit clamp 1..=100；Rust `search_params` 同序同值；spaces 默认 `likes` |
+| HF 截断 500 / tags[:10] | PASS | 上游 500 错误体 → 527 字符（27 前缀 + 500）；Rust `truncate(…,500)`；search tags 12→10 |
+| HF 超时值 / header 顺序 | PASS | Hub/Endpoints 30 s、推理 120 s；GET 头 `[Authorization]`；POST 头 `[Content-Type, Authorization]`，body `{"inputs", "parameters"}`；上游 harness 与 Rust 测试一致 |
+| HF 503 / 401 / 404 / 端点错误 | PASS | 503 → `{"error":"Model is loading","estimated_time":…,"help":…}`；401 Unauthorized；404 `Not found: /path`（Hub）/`Model not found: url`（推理）；endpoints 404 → `Failed to list endpoints (HTTP …)`；Rust 一致 |
+| `HttpMethod::Post` 增量 | PASS | `http.rs:144-160` 新增 `post`（method POST、body Some），GET/DELETE 分支未改；现有 57 项测试保持通过 |
+
+## 第八轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 91 passed（19+8+7+5+15+30+3+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs` 有 `Trace` + `tools/src/...` 上游路径（bad=0） |
+| V6 行为对等 | **FAIL** | tech_stack 的 `language` 在 Laravel/Django/Ruby/Rails cookie 场景与上游不同（见缺陷 1）；HF 与 tech_stack 其余项一致 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` exit 0；`28/910 (10/110)`；契约参数一致 |
+| V8 治理文档 | PASS | STATUS §7 与实测一致（91 passed、`28/910 (10/110)`、10 模块逐工具计数）；REG-067 文本真实；ADR/REG-056 未变 |
+| V9 测试质量 | PASS（带覆盖缺口） | 30 HF + 3 tech + 其余均断言具体值，无 `assert!(true)`/`#[ignore]`；但 tech_stack 的 cookie→language 路径无测试 |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：`tech_stack_detect` 缺少上游第二段 cookie→language 映射。** 上游 `tech_stack_detector.py:170-173` 在 `_detect_language` 之后，对 `response.cookies` 中任意命中 `COOKIE_TECH_MAP` 的名称，在 `language` 仍为空时赋值为映射技术。Rust `tech_stack.rs:379` 只有 `detect_language`（PHP/Java/ASP.NET/Node.js/Express）。实测差异：
+   | Set-Cookie | 上游 language | Rust language |
+   | --- | --- | --- |
+   | `laravel_session` | `Laravel` | `null` |
+   | `csrftoken` | `Django` | `null` |
+   | `rack.session` | `Ruby/Rails` | `null` |
+   | `_rails_session` | `Ruby on Rails` | `null` |
+   | `PHPSESSID` | `PHP` | `PHP` |
+   修复：在 `detect()` 中得到 `language` 后，若为 null，按 Set-Cookie 名称遍历 `COOKIE_TECH_MAP` 并赋值；补对应测试（如 `laravel_session → Laravel`）。
+2. **边角（记录性，未测）：** `detect_cdn` 对“存在但空值”的映射头（如空 `cf-ray`）会返回 CDN，而上游 `if value:` 跳过空值；`detect_framework_from_headers` 对空 `x-powered-by` 返回 `""` 而非 `null`。
+3. **边角（记录性）：** HF `tags` 为 present-null 时 Rust 归 `[]`、上游 `None[:10]` 会抛错；503 且 body 为 JSON 数组时 Rust 返回 `Model is loading`、上游抛错；adapter 返回 None 时 Rust 回退 env（上游在 adapter 存在时不回退）。均属罕见输入。
+
+HF 9 个 action 的字段投影、默认值、错误字典、截断、分页排序参数、null 语义、超时与 header 顺序均以上游 harness 逐项确认与 Rust 一致；REG-067 已核实正确；91 passed、`28/910 (10/110)` 与全套门禁通过。唯一阻断为缺陷 1。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# tech_stack cookie→language 对照（仓库外探针 + 上游 harness）：
+#   上游 laravel_session/csrftoken/rack.session/_rails_session -> Laravel/Django/Ruby/Rails/Ruby on Rails
+#   Rust  tech_stack::detect 同场景 language -> null（PHPSESSID -> PHP 一致）
+```
+
+---
+
+# 第九轮（Verdict: FAIL）— R8 修复复核
+
+## 快照
+
+**2026-11-30 21:54:45**，`HEAD = 1c780a9`（working tree）。`tech_stack.rs` sha256 `3151d2cfaf0b`、`behaviour_tech_stack.rs` `f365392aa856`、`STATUS.md` `f0855ebae7fe`（mtime 21:54:27）、`regressions.md` `951f4122ce85`。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 93 passed | **93 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + **5 Tech Stack** + 4 契约），0 failed、0 ignored |
+| `check-tool-coverage.py` | `28/910 (10/110)` | `28/910 actions (10/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+
+## R8 修复复核（运行实证）
+
+| 修复 | 验证 | 结论 |
+| --- | --- | --- |
+| tech_stack 第二段 cookie→language | 代码 `tech_stack.rs:389-397`：language 为 null 时按 Set-Cookie 名称遍历 `COOKIE_TECH_MAP`，首个命中赋值；本人 Rust 探针与上游 harness 对 6 种 cookie 逐值一致：`laravel_session→Laravel`、`csrftoken→Django`、`rack.session→Ruby/Rails`、`_rails_session→Ruby on Rails`、`ASP.NET_SessionId→ASP.NET`、`PHPSESSID→PHP` | **已修复一致** |
+| 空映射头跳过 | `detect_cdn` `if value.is_empty() { continue; }`；`detect_framework_from_headers` 空值 → `Null`。Rust 探针与上游 harness：`cf-ray:""`+`x-powered-by:""` → `cdn=null, framework=null, language=null` | **已修复一致** |
+| 测试 | `cookie_only_language_uses_second_pass`（5 种 cookie）、`empty_mapped_headers_are_ignored` 存在并通过 | 已落盘 |
+| REG-068/069 | 均存在且描述与修复相符 | 文本真实 |
+
+## HF 三项记录性差异评估
+
+| 项 | 上游 | Rust | 评估 |
+| --- | --- | --- | --- |
+| `tags` 为 present-null（搜索投影） | `None[:10]` 抛 TypeError（未捕获 → 工具错误） | `[]` | 可接受：真实 API 返回列表，属畸形响应的防御处理 |
+| 503 且 body 为 JSON 数组 | `list.get(...)` AttributeError → 推理错误字典 | 返回 `Model is loading`（estimated unknown） | 可接受：畸形 503 body 的边界 |
+| credential adapter 返回 None 时 | 不回落 env（adapter 存在时） | 回落 `HUGGINGFACE_TOKEN` | 可接受：生产 `EnvCredentials` 即 env 源，行为等价 |
+
+> 上述三项在行为上可接受，但 `regressions.md` 目前**没有**对应条目（REG-056 仅涵盖 JSON 解码文本/ZoneInfo/wikipedia）；建议补一条记录性 REG。
+
+## 第九轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 93 passed（19+8+7+5+15+30+5+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | src `.rs` 均有 `Trace` + `tools/src/...` 路径（bad=0） |
+| V6 行为对等 | PASS | 6 种 cookie + 空头与上游逐值一致；HF 三项边角可接受 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` exit 0；`28/910 (10/110)` |
+| V8 治理文档 | **FAIL** | `STATUS.md:156` 写“**91 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 5 Tech Stack + 4 契约）”，分项合计 **93**、cargo 实测 **93**；与协调者“STATUS §7 更新为 93 passed”的声明不符。另 `STATUS.md:159` 独立验收行仍写“待 R8” |
+| V9 测试质量 | PASS | 新增两项测试断言具体值；无 `assert!(true)`/`#[ignore]` |
+
+## 缺陷与缺口
+
+1. **阻断（V8）：STATUS §7 测试总数错误。** `STATUS.md:156` 为“**91 passed**”，但同行分项 `19+8+7+5+15+30+5+4 = 93`，`cargo test` 实测也是 93。应改为 93。次要：`STATUS.md:159` “待 R8”应更新为 R8 FAIL → R9 待验/当前结果。
+2. **轻微（记录性）：** HF 的 present-null tags、503 JSON 数组、adapter 回退三项行为可接受，但未登记到 `regressions.md`；建议补一条，避免与 REG-056 混淆。
+
+除缺陷 1 外，R8 的两项阻断/边角修复均已通过本人探针与上游 harness 逐值验证；93 passed、`28/910 (10/110)` 与全套门禁通过；HF 9 action 在上一轮已逐项确认一致。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+# 计数一致性
+sed -n '156p' STATUS.md   # 期望 93 passed，且分项合计 93
+grep -n "REG-068\|REG-069" docs/verification/regressions.md
+```
+
+---
+
+# 第十轮（Verdict: PASS）— 收口
+
+## 快照
+
+**2026-11-30 21:57:30**，`HEAD = 1c780a9`（working tree）。`STATUS.md` sha256 `547b94264159`（mtime 21:56:57）、`regressions.md` `93b1e6045638`（mtime 21:56:57）；`tech_stack.rs` `3151d2cfaf0b`、`behaviour_tech_stack.rs` `f365392aa856`（与 R9 一致，行为修复未变）。
+
+## R9 遗留项复核
+
+| 项 | 验证 | 结论 |
+| --- | --- | --- |
+| STATUS §7 计数 | `STATUS.md:156` → “**93 passed**（19 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 5 Tech Stack + 4 契约）” | 分项合计 93、实测 93，一致 |
+| STATUS 独立验收行 | `STATUS.md:159` → “R8 FAIL → 已修（REG-068/069）→ R9 FAIL（计数笔误）→ R10 待验” | 已更新 |
+| REG-070 | `regressions.md:76` 存在，记录 HuggingFace present-null tags / 503 JSON 数组 / adapter 回退 env 的防御性差异 | 已登记 |
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 93 passed | **93 passed**（19+8+7+5+15+30+5+4），0 failed、0 ignored；测试函数总数 grep = 93 |
+| `check-tool-coverage.py` | `28/910 (10/110)` | `28/910 actions (10/110 modules ported)`，PASS |
+| 门禁 | 全绿 | fmt exit 0、clippy exit 0、gen `--check` exit 0、`check-contracts.sh` `contracts: PASS` |
+
+## 第十轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 93 passed（19+8+7+5+15+30+5+4），0 ignored |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!`（grep exit 1） |
+| V4 无 unsafe | PASS | 仅 `lib.rs:20 #![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | 全部 src `.rs` 有 `Trace` + `tools/src/...` 上游路径（bad=0） |
+| V6 行为对等 | PASS | R9 已用上游 harness 验证 6 种 cookie 与空头逐值一致；tech_stack.rs 哈希未变；HF 9 action 在 R8 已逐项确认 |
+| V7 契约门禁 | PASS | `gen --check`/`check-tool-coverage.py`/`check-contracts.sh` exit 0；`28/910 (10/110)` |
+| V8 治理文档 | PASS | STATUS §7 为 93 passed 且分项合计 93；独立验收行更新；REG-070 存在；REG-056/068/069 一致 |
+| V9 测试质量 | PASS | 93 个测试断言具体值；无 `assert!(true)`/`#[ignore]`；tech_stack 5 例含 cookie 第二段与空头 |
+
+## 最终结论
+
+- 历史：R1 FAIL → R2 PASS → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL → R7 PASS → R8 FAIL → R9 FAIL → **R10 PASS**。
+- 本轮无新增缺陷；所有判据均有本人运行证据。
+
+## 剩余问题
+
+无阻断问题。已登记记录性差异：REG-056（serde vs Python JSON 解码文本、畸形时区 `ValueError`、wikipedia 非 `RequestError`）、REG-070（HuggingFace 畸形响应防御），按 ADR-003「日志/库消息非字节契约」保留，不影响 PASS。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+
+sed -n '156p' STATUS.md          # 93 passed（分项合计 93）
+grep -n "REG-070" docs/verification/regressions.md
 ```

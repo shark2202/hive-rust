@@ -218,6 +218,7 @@
 | B1 | `time_tool`、`wikipedia_tool`、`openmeteo_tool` | **verifier PASS**（第二轮） | `docs/verification/hive-integrations.md`；33 passed；6/910 |
 | B2 | `subdomain_enumerator`、`risk_scorer`、`csv_tool`（+`security` 路径策略） | **R7 PASS** | 58 passed；18/910 |
 | B2b | `docker_hub_tool`（7）、`http_headers_scanner`（1） | **R7 PASS** | `HttpClient` 扩展（DELETE/响应头/重定向）；58 passed |
+| B3 | `tech_stack_detector`（1）、`huggingface_tool`（9） | **R10 PASS** | 93 passed；28/910；`HttpMethod::Post` |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |

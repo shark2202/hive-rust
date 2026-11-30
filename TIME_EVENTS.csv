@@ -15,3 +15,6 @@ time,event,actor,detail
 2026-11-30T21:00:00,start,coordinator,"G5 启动：分析 tools/ 133 单元，建立契约与基座"
 2026-11-30T21:25:00,checkpoint,coordinator,"G5 batch B2/B2b: 8 modules/18 actions; 57 tests; R4 verification in progress; regressions REG-051..062"
 2026-11-30T21:32:00,checkpoint,coordinator,"R6 FAIL=1 doc typo fixed; 58 tests; R7 closing verification"
+2026-11-30T21:35:00,done,coordinator,"commit 1c780a9 pushed to origin/main; G5 checkpoint B2/B2b verifier PASS"
+2026-11-30T21:45:00,checkpoint,coordinator,"B3: tech_stack+huggingface wired; 91 tests; 28/910; R8 verification in progress"
+2026-11-30T21:55:00,checkpoint,coordinator,"R8 FAIL fixed (cookie language, empty headers); 93 tests; R9 in progress; REG-068/069"

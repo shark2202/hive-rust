@@ -70,3 +70,8 @@
 | REG-064 | 2026-11-30 | `HttpError` 只有 Timeout/Network 两类，非 connect 的 RequestError（读/TLS 等）无法映射到上游 `Request failed: {e}` 分支 | 传输错误分类过粗 | 已修：新增 `HttpError::Other`；`reqwest` 按 `is_connect` 分类；http_headers 映射 `Request failed`，其余模块映射各自 `except Exception` 文本；`MockHttpClient::with_other_error_for` + 测试 |
 | REG-065 | 2026-11-30 | 重定向上限 `limited(10)` 与 httpx 默认 `max_redirects=20` 不一致 | 复制常量时取值不同 | 已修：`limited(20)` |
 | REG-066 | 2026-11-30 | 声称已补的 delete 500 回归测试实际未落盘（脚本替换静默未匹配），REG-063 描述失实 | 修改后未用 grep/测试计数验证落盘 | 已修：补 `docker_hub_delete_tag_error_status_with_empty_body_reports_deletion`；此后每批以测试计数（本次 57→58）与定向 `--exact` 运行为准 |
+| REG-067 | 2026-11-30 | tech_stack 测试把 `framework_version_hidden` 期望为 false（误把 `cms` 当 `framework`）；上游 framework 为 None → True | 测试期望凭直觉，未跑上游 | 已修：按上游 `grade_input` 语义改期望；`hidden_versions_and_generator_cms` 通过 |
+| REG-068 | 2026-11-30 | tech_stack 缺少上游第二段 cookie→language 映射：`laravel_session`/`csrftoken`/`rack.session` 等上游映射为技术名，Rust 返回 null | 只移植了 `_detect_language`，漏掉主流程里的补映射 | 已修：language 为空时按 Set-Cookie 名称遍历 `COOKIE_TECH_MAP`（首个命中）；`cookie_only_language_uses_second_pass` 覆盖 5 种 cookie |
+| REG-069 | 2026-11-30 | 映射头存在但为空值（`cf-ray: ""`、`x-powered-by: ""`）时返回 CDN/框架，上游 `if value:` 跳过 | 未按 Python 真值语义过滤空串 | 已修：`detect_cdn`/`detect_framework_from_headers` 过滤空值；`empty_mapped_headers_are_ignored` 覆盖 |
+| REG-070 | 2026-11-30 | 记录性（HuggingFace 畸形响应防御）：`tags` 为 present-null、503 体为 JSON 数组、adapter 返回 None 时回退 env——Rust 采用防御性默认值，上游对应分支会抛 `TypeError`/`AttributeError`；正常 API 响应不受影响 | 传输层类型假设不同 | 记录性（ADR-003 日志/库消息非字节契约）：若需逐字节对齐需按上游异常路径重建 |
+| REG-071 | 2026-11-30 | 连续两轮 verifier 因 STATUS 计数与实测不一致判 FAIL（REG-066/067 及 R9 的 91 vs 93） | 文档数字手工维护、修改后未重算 | 已修：新增 `scripts/check-doc-counts.py`（重跑 cargo test 与覆盖率并比对 STATUS），`doc-counts: PASS` |

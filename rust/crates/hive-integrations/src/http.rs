@@ -23,6 +23,8 @@ pub enum HttpMethod {
     /// GET.
     #[default]
     Get,
+    /// POST.
+    Post,
     /// DELETE.
     Delete,
 }
@@ -32,6 +34,7 @@ impl HttpMethod {
     fn reqwest(self) -> reqwest::Method {
         match self {
             Self::Get => reqwest::Method::GET,
+            Self::Post => reqwest::Method::POST,
             Self::Delete => reqwest::Method::DELETE,
         }
     }
@@ -40,6 +43,7 @@ impl HttpMethod {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Get => "GET",
+            Self::Post => "POST",
             Self::Delete => "DELETE",
         }
     }
@@ -131,6 +135,24 @@ impl HttpRequest {
             query: pair_list(query),
             headers: pair_list(headers),
             body: None,
+            timeout,
+            follow_redirects: false,
+        }
+    }
+
+    /// POST request with a JSON body.
+    pub fn post(
+        url: impl Into<String>,
+        headers: &[(&str, String)],
+        body: impl Into<String>,
+        timeout: Duration,
+    ) -> Self {
+        Self {
+            method: HttpMethod::Post,
+            url: url.into(),
+            query: Vec::new(),
+            headers: pair_list(headers),
+            body: Some(body.into()),
             timeout,
             follow_redirects: false,
         }
