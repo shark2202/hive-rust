@@ -25,7 +25,7 @@ pub struct CredentialSpec {
     #[serde(default)]
     pub credential_id: Option<String>,
     #[serde(default)]
-    pub aden_provider_name: String,
+    pub aden_provider_name: Option<String>,
     #[serde(default)]
     pub description: String,
     #[serde(default)]
@@ -45,9 +45,11 @@ pub struct CredentialSpec {
     #[serde(default)]
     pub credential_key: String,
     #[serde(default)]
-    pub health_check_endpoint: String,
+    pub health_check_endpoint: Option<String>,
     #[serde(default)]
-    pub health_check_method: String,
+    pub health_check_method: Option<String>,
+    #[serde(default)]
+    pub credential_group: Option<String>,
     #[serde(default = "default_required")]
     pub required: bool,
 }
@@ -60,7 +62,7 @@ impl Default for CredentialSpec {
     fn default() -> Self {
         Self {
             credential_id: None,
-            aden_provider_name: String::new(),
+            aden_provider_name: None,
             description: String::new(),
             env_var: String::new(),
             help_url: String::new(),
@@ -70,8 +72,9 @@ impl Default for CredentialSpec {
             aden_supported: false,
             direct_api_key_supported: false,
             credential_key: String::new(),
-            health_check_endpoint: String::new(),
-            health_check_method: String::new(),
+            health_check_endpoint: None,
+            health_check_method: None,
+            credential_group: None,
             required: true,
         }
     }
@@ -306,11 +309,12 @@ pub fn browse(
     let mut connectable = Vec::new();
     for named in specs {
         let credential_id = named.spec.id_for(&named.name);
-        let provider = if named.spec.aden_provider_name.is_empty() {
-            credential_id.clone()
-        } else {
-            named.spec.aden_provider_name.clone()
-        };
+        let provider = named
+            .spec
+            .aden_provider_name
+            .clone()
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or_else(|| credential_id.clone());
         if connected_providers.contains(&provider) || connected_providers.contains(&credential_id) {
             continue;
         }

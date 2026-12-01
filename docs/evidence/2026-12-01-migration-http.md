@@ -18,5 +18,5 @@ dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets
 ## 补充：`/api/credentials/specs`（MIG-03 / REG-043）
 
 - Python 200，115 行；Rust（ADR-026 目录注入后）200，115 行。
-- 两侧 `credential_id` 集合完全一致；抽样字段（aden_api_key 等）值一致。
-- 字节大小差异（py 103,897 / rs 98,972）来自 JSON 空白（REG-126），语义一致。
+- 修复后：115 行、id 集合一致、**全字段 0 diff**（freshdesk tools 17、credential_group 10 行、None 语义均对齐）。
+- 字节差异仅 JSON 空白（REG-126），语义一致。

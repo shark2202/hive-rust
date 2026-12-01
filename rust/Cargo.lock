@@ -1605,12 +1605,14 @@ dependencies = [
  "hive-conf",
  "hive-foundation",
  "hive-home",
+ "hive-tools",
  "hive-types",
  "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 

@@ -100,8 +100,13 @@ fn provider_for_credential(state: &GroupState, credential_id: &str) -> Option<St
     let specs = state.credential_specs()?;
     specs.iter().find_map(|named| {
         if named.spec.id_for(&named.name) == credential_id {
-            let provider = named.spec.aden_provider_name.trim();
-            (!provider.is_empty()).then(|| provider.to_string())
+            let provider = named
+                .spec
+                .aden_provider_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty());
+            provider.map(str::to_string)
         } else {
             None
         }
@@ -275,11 +280,13 @@ pub async fn list_specs(State(state): State<GroupState>) -> Response {
         if named.spec.aden_supported {
             any_aden = true;
         }
-        let provider_key = if named.spec.aden_provider_name.trim().is_empty() {
-            credential_id.clone()
-        } else {
-            named.spec.aden_provider_name.trim().to_string()
-        };
+        let provider_key = named
+            .spec
+            .aden_provider_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map_or_else(|| credential_id.clone(), str::to_string);
         let provider_accounts = accounts_value(&accounts, &provider_key);
         let account_count = provider_accounts.as_array().map_or(0, Vec::len);
         let mut available = account_count > 0;
@@ -307,9 +314,7 @@ pub async fn list_specs(State(state): State<GroupState>) -> Response {
             "aden_supported": named.spec.aden_supported,
             "direct_api_key_supported": named.spec.direct_api_key_supported,
             "credential_key": named.spec.credential_key,
-            // `hive-credentials::catalog::CredentialSpec` has no group field;
-            // upstream's value is surfaced as "" until the registry carries it.
-            "credential_group": "",
+            "credential_group": named.spec.credential_group.clone().unwrap_or_default(),
             "available": available,
             "accounts": provider_accounts,
         }));

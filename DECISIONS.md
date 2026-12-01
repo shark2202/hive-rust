@@ -593,8 +593,9 @@ Context: `hive-cred browse` 需要上游 `aden_tools.credentials.CREDENTIAL_SPEC
 
 Decision:
 
-- `scripts/gen-credential-specs.py` 解析 `credentials/*.py` AST，仅取 `__init__.py`
-  合并的模块，保留字典键为 `name`、`credential_id` 为存储 ID；生成
+- `scripts/gen-credential-specs.py` 解析 `credentials/*.py` AST（含模块常量与 `None` 语义），
+  仅取 `__init__.py` 合并的模块，保留字典键为 `name`、`credential_id` 为存储 ID；可选字段
+  （`aden_provider_name`/`health_check_*`/`credential_group`）用 `Option`；生成
   `contracts/credential-specs.json` 与 `rust/crates/hive-credentials/src/specs_generated.rs`。
 - `hive-cred browse/inspect` 使用生成表；`scripts/check-contracts.sh` 增加 `--check`
   防漂移。未导入的模块（如 `x.py`）不进入目录，与上游一致。

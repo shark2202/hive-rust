@@ -321,3 +321,14 @@
 | MIG-07 | HTTP/SSE 兼容 | GOAL MIG-07 | todo（226/226 路由已覆盖，需前端/客户端对照） |
 | MIG-08 | 前端 `dist` 托管不变 | GOAL MIG-08 | 已修并实测（R33）：`/` 200 且与 `core/frontend/dist/index.html` 字节一致，assets/SPA 200；本地文档已同步 |
 | MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | 部分：技能双跑通过（REG-127 已修）；session/colony/credentials 待做 |
+
+### GAP-02 设计草案（tracker/queen-lifecycle 工具接线）
+
+- **转换层**：`hive-tracker` 增加 `to_agent_tool()`（把内部 `Tool` + evaluator 映射为
+  `hive_tools::tool::Tool` 与 `ToolExecutor`），绑定 `BindingResolver` 由调用方传入。
+- **装配点**：`hive-loader` 或 `hive-server-runtime` 在构建 queen/worker 会话时，按角色
+  （queen/worker）与 colony 绑定注册：`tracker_sql`/`tracker_upsert`/`tracker_register`/
+  `global_sql`/`global_upsert` 等；显式注册表（ADR-006），不动态发现。
+- **判据**：工具在 AgentLoop 中可被模型调用（端到端用假 LLM + 本地 colony）；参数
+  schema 与 `contracts/tool-definitions.json` 一致；无 colony 绑定时返回上游同款错误；
+  `cargo test --workspace` 无回归；独立 verifier PASS。

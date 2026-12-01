@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十四轮
+- Date: 2026-11-30（第一轮）… 第三十五轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十四轮：R33 V8 已修——`docs/evidence/2026-12-01-migration-http.md` dashboard 行改为修复后 **200 且与 dist/index.html 字节一致**，STATUS MIG-02/MAP MIG-02/07/08 已同步；MIG-04 双向脚本 `mig-tracker-roundtrip.py` **PASS**（Python v3 DB → Rust 校验/写 → Python 读回）；ADR-025/R-036 边界确认（仅日志/诊断/库异常文本放松，HTTP JSON 字段/类型/状态码/错误信封、CLI --json、磁盘格式、SQLite、Fernet、SSE 帧仍对等）；REG-127 `skill remove` panic 已修并经真实 fork/remove 双跑验证；workspace **3326 passed**、coverage 233/910 (35/110)、contracts/doc-counts、migration-check 5/5。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS。）
-- Commit: `65186db`（working tree 干净）
+- Final Verdict: **FAIL**（第三十五轮：MIG-03 凭据目录迁移的 CLI 面通过——`hive-cred browse --json` 5,115 B 与 Python **sha256 相同**，`inspect` slack/cloudflare/airtable_pat 等一致，114 个名称全等，`gen-credential-specs.py --check`/contracts/coverage/doc-counts/migration-check/roundtrip 全绿；但**生成目录与 Python `CREDENTIAL_SPECS` 在 7 个字段上不一致**（freshdesk/freshdesk_domain 的 `tools` 17→[]、postgres/mattermost 的 `health_check_endpoint` None→""、postgres `health_check_method` None→"GET"、telegram `aden_provider_name` None→""），且验收期间新增的 `c81e0c3` 把目录接入 `/api/credentials/specs` 后，与 Python 有 **12 处字段差异**（2×freshdesk tools、10×`credential_group`），REG-130/证据/提交信息“字段值一致、字节差仅空白”不实。见文末「第三十五轮」。）
+- Commit: `c81e0c3`（验收期间 HEAD 从提交说明的 `f86afb7` 前进到 `c81e0c3`「serve upstream credential specs」；目录本身在 f86afb7）
 
 ---
 
@@ -2719,6 +2719,105 @@ uv run --no-project python scripts/check-tool-coverage.py
 bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 ```
+
+---
+
+# 第三十五轮（MIG-03 凭据规格目录 + server specs 接入，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**
+- Commit: `c81e0c3`（验收期间 HEAD 从提交说明的 `f86afb7` 前进到 `c81e0c3`「serve upstream credential specs」；目录本身在 f86afb7）
+
+## 快照
+
+`f86afb7`：`scripts/gen-credential-specs.py`（ADR-026）+ `contracts/credential-specs.json` + `specs_generated.rs`（114 条）；`hive-cred browse/inspect` 使用生成表；`check-contracts.sh` 新增 `--check`；REG-129。验收期间 `c81e0c3` 将生成目录注入 `hive-server-app`，`/api/credentials/specs` 返回 115 行；REG-130 + 证据补充。最终 working tree 干净，以下门禁在 `c81e0c3` 上复跑。
+
+## 第三十五轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli -p hive-credentials -p hive-tracker -p hive-server-app -p hive-server-config --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3326 passed**（148 目标，exit 0；2 个既有 doctest ignored） |
+| V3 | PASS | 相关 crate 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 相关 crate `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | 生成器/目录/CLI 均有 Trace（G5/TOOL-04、MIG-03） |
+| V6 | **FAIL** | 名称 114/114 与 browse/inspect 抽样一致；但生成目录与运行期 `CREDENTIAL_SPECS` 有 7 处字段不符，server 端点有 12 处不符（见下） |
+| V7 | PASS | `gen-credential-specs.py --check` → `credential-specs: up to date (114 specs)` exit 0；`check-contracts.sh` PASS（含新门禁）；覆盖率 233/910 (35/110) PASS |
+| V8 | **FAIL** | REG-129/130、`c81e0c3` 提交信息与证据称“字段值一致/字节差仅空白”，实测不符 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；相关测试具体 |
+
+## 核验结果
+
+**CLI 面（通过）。**
+- `hive-cred browse --json`：Python `/Users/mac/hive/.venv/bin/hive-cred` 与 Rust 均 5,115 B，**sha256 相同**（`7d4f10d9cdb32b8d…`）。
+- `inspect`：slack、cloudflare、airtable_pat、postgres、mattermost、telegram、freshdesk 两侧输出**逐字节一致**（inspect 仅暴露 credential_id/account/accounts/keys/type，不含 tools/group）。
+- `gen-credential-specs.py --check` 与 contracts 门禁、migration-check 5/5、mig-tracker-roundtrip PASS 均通过。
+
+**生成目录 vs Python `CREDENTIAL_SPECS`（失败）。** 名称 114/114 相等；抽样 slack/cloudflare/airtable_pat 字段一致（cloudflare `name != credential_id` 正确）；但全量字段比较有 **7 处不一致**：
+
+| spec | 字段 | Python 运行期 | 生成目录 |
+| --- | --- | --- | --- |
+| mattermost, mattermost_url | `health_check_endpoint` | `None` | `""` |
+| postgres | `health_check_endpoint` | `None` | `""` |
+| postgres | `health_check_method` | `None` | `"GET"` |
+| telegram | `aden_provider_name` | `None` | `""` |
+| freshdesk, freshdesk_domain | `tools` | 17 个 | **`[]`** |
+
+根因：生成器 `tools=_FRESHDESK_TOOLS`（Name）无法 `literal_eval` → 回落默认 `[]`；显式 `None` 被“Sanitise explicit None”为字段默认值。`--check` 只验证“重新生成结果一致”，不验证与运行期语义一致。
+
+**`/api/credentials/specs`（c81e0c3 接入后，失败）。** 同一 `~/.hive` 双跑：Python 200/115 行/103,897 B，Rust 200/115 行/98,972 B；`credential_id` 集合相同，但除 `available` 外有 **12 处字段差异**：
+
+- `freshdesk`、`freshdesk_domain`：`tools` Python 17 vs Rust **0**。
+- `credential_group`：`aws_access_key`/`aws_secret_key`/`redshift_access_key`/`redshift_secret_key`（`aws`）、`bigquery`/`google_analytics`（`google_cloud`）、`google_cse`/`google_search`（`google_custom_search`）、`razorpay`/`razorpay_secret`（`razorpay`）共 10 行，Python 有值 vs Rust `""`（Rust `CredentialSpec` 无该字段，端点硬编码 `""`）。
+
+因此 REG-130 的“字段值一致；字节差仅 JSON 空白（REG-126）”和证据“语义一致”不成立；98,972 vs 103,897 的差包含缺失的结构化数据（tools/group），不仅是空白。ADR-025 明确结构化数据仍需对等，不能用日志放松条款豁免。
+
+## 缺陷与缺口
+
+1. **阻断（V6）：生成目录不是运行期 `CREDENTIAL_SPECS` 的忠实副本。** freshdesk/freshdesk_domain 丢失 17 个 tools；postgres/mattermost/telegram 的 None 被改成默认字符串。建议生成器改为直接执行上游包并序列化 `CREDENTIAL_SPECS`（或解析模块级常量并按 `Option` 保留 None），并新增“生成目录 vs 运行期对象全字段”测试，而非仅 `--check` 再生成。
+2. **阻断（V6/V8）：server 端点字段不符。** `c81e0c3` 已把目录接入 `/api/credentials/specs`，但 freshdesk tools 与 10 个 `credential_group` 行与 Python 不同；REG-130/提交信息/证据过度声明“字段值一致”。需要给 Rust `CredentialSpec` 增加 `credential_group` 并在端点输出，修复生成器的 tools/None 问题，或明确登记为差异（但 ADR-025 下结构化差异不可豁免）。
+3. **流程：** 验收期间 HEAD 由 `f86afb7` 前进到 `c81e0c3`（服务器接入在验证过程中出现）；本报告结论基于最终 `c81e0c3`。目录文件（contracts/credential-specs.json、specs_generated.rs）在两次提交间未变。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli -p hive-credentials -p hive-tracker -p hive-server-app -p hive-server-config --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-credential-specs.py --check
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-tool-coverage.py
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+
+# 生成目录 vs 运行期 CREDENTIAL_SPECS（全字段）
+cd /Users/mac/hive && /Users/mac/hive/.venv/bin/python - <<'PY'
+import sys, json, dataclasses
+sys.path.insert(0, '/Users/mac/hive/tools/src')
+from aden_tools.credentials import CREDENTIAL_SPECS
+d=json.load(open('/Users/mac/hive/hive_rust/contracts/credential-specs.json'))
+by={e['name']:e for e in d['specs']}
+fields=[f.name for f in dataclasses.fields(CREDENTIAL_SPECS['slack'])]
+print("names_equal", set(CREDENTIAL_SPECS)==set(by))
+for n,s in CREDENTIAL_SPECS.items():
+    for f in fields:
+        if getattr(s,f)!=by[n].get(f):
+            print("DIFF",n,f,repr(getattr(s,f))[:80],repr(by[n].get(f))[:80])
+PY
+
+# browse/inspect 字节复核
+/Users/mac/hive/.venv/bin/hive-cred browse --json > /tmp/py_browse.json
+rust/target/debug/hive-cred browse --json > /tmp/rs_browse.json
+diff -q /tmp/py_browse.json /tmp/rs_browse.json
+
+# /api/credentials/specs 双跑（Python/Rust serve）后比较字段
+```
+
 
 
 

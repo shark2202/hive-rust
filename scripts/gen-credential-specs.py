@@ -50,9 +50,24 @@ FIELDS: list[tuple[str, Any]] = [
 SKIP = {"__init__.py", "base.py", "browser.py", "health_check.py"}
 
 
-def literal(node: ast.AST | None, default: Any) -> Any:
+def module_constants(tree: ast.Module) -> dict[str, Any]:
+    constants: dict[str, Any] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(
+            node.targets[0], ast.Name
+        ):
+            try:
+                constants[node.targets[0].id] = ast.literal_eval(node.value)
+            except (ValueError, SyntaxError):
+                continue
+    return constants
+
+
+def literal(node: ast.AST | None, default: Any, constants: dict[str, Any] | None = None) -> Any:
     if node is None:
         return default
+    if isinstance(node, ast.Name) and constants and node.id in constants:
+        return constants[node.id]
     try:
         return ast.literal_eval(node)
     except (ValueError, SyntaxError):
@@ -83,6 +98,7 @@ def collect() -> list[dict[str, Any]]:
         except (SyntaxError, UnicodeDecodeError):
             continue
         module = path.stem
+        constants = module_constants(tree)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Assign):
                 continue
@@ -107,15 +123,13 @@ def collect() -> list[dict[str, Any]]:
                 kwargs = {kw.arg: kw.value for kw in spec_node.keywords}
                 spec = {"name": name, "module": module}
                 for field, default in FIELDS:
-                    value = literal(kwargs.get(field), default)
-                    # Sanitise explicit ``None`` against the field's default type.
-                    if value is None:
-                        value = default
-                    checkout = {"str": str, "list": list, "bool": bool}.get(
-                        type(default).__name__
-                    )
-                    if checkout is not None and not isinstance(
-                        value, type(default)
+                    value = literal(kwargs.get(field), default, constants)
+                    # `None` is meaningful for the optional fields; keep it.
+                    if value is None and field not in (
+                        "aden_provider_name",
+                        "health_check_endpoint",
+                        "health_check_method",
+                        "credential_group",
                     ):
                         value = default
                     spec[field] = value
@@ -159,7 +173,14 @@ def render_rust(specs: list[dict[str, Any]]) -> str:
         lines.append(
             f"                credential_id: Some({rust_str(spec['credential_id'])}.to_string()),"
         )
-        lines.append(f"                aden_provider_name: {rust_str(spec['aden_provider_name'])}.to_string(),")
+        lines.append(
+            "                aden_provider_name: "
+            + (
+                "None,"
+                if spec["aden_provider_name"] is None
+                else f"Some({rust_str(spec['aden_provider_name'])}.to_string()),"
+            )
+        )
         lines.append(f"                description: {rust_str(spec['description'])}.to_string(),")
         lines.append(f"                env_var: {rust_str(spec['env_var'])}.to_string(),")
         lines.append(f"                help_url: {rust_str(spec['help_url'])}.to_string(),")
@@ -178,11 +199,26 @@ def render_rust(specs: list[dict[str, Any]]) -> str:
             f"{str(bool(spec['direct_api_key_supported'])).lower()},"
         )
         lines.append(f"                credential_key: {rust_str(spec['credential_key'])}.to_string(),")
+        group = spec.get("credential_group")
         lines.append(
-            f"                health_check_endpoint: {rust_str(spec['health_check_endpoint'])}.to_string(),"
+            "                credential_group: "
+            + ("None," if not group else f"Some({rust_str(group)}.to_string()),")
         )
         lines.append(
-            f"                health_check_method: {rust_str(spec['health_check_method'])}.to_string(),"
+            "                health_check_endpoint: "
+            + (
+                "None,"
+                if spec["health_check_endpoint"] is None
+                else f"Some({rust_str(spec['health_check_endpoint'])}.to_string()),"
+            )
+        )
+        lines.append(
+            "                health_check_method: "
+            + (
+                "None,"
+                if spec["health_check_method"] is None
+                else f"Some({rust_str(spec['health_check_method'])}.to_string()),"
+            )
         )
         lines.append(f"                required: {str(bool(spec['required'])).lower()},")
         lines.append("            },")
