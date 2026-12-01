@@ -20,3 +20,16 @@ dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets
 - Python 200，115 行；Rust（ADR-026 目录注入后）200，115 行。
 - 修复后：115 行、id 集合一致、**全字段 0 diff**（freshdesk tools 17、credential_group 10 行、None 语义均对齐）。
 - 字节差异仅 JSON 空白（REG-126），语义一致。
+
+## MIG-07：核心端点九项对照（2026-12-01）
+
+同一 `HIVE_HOME` 并行启动 Python/Rust，`curl` 后 JSON 深比较：
+
+| 端点 | 结果 |
+| --- | --- |
+| `/api/health`、`/api/sessions`、`/api/queens`、`/api/colonies` | 语义一致 |
+| `/api/config/features`、`/api/config/models`、`/api/config/rate-limits` | 语义一致 |
+| `/api/skills` | 195/195 同名同序，仅 20 个内置 `location`（REG-124） |
+| `/api/version` | Python 无该路由（SPA fallback HTML）；Rust 返回 JSON（REG-134） |
+
+说明：JSON 空白差异按 REG-126；日志文本按 ADR-025。

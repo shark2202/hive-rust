@@ -29,6 +29,7 @@ pub mod prometheus;
 pub mod redshift;
 pub mod risk_scorer;
 pub mod similarweb;
+pub mod slack;
 pub mod snowflake;
 pub mod ssl_tls;
 pub mod stripe;
@@ -85,6 +86,7 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(confluence::tools());
     tools.extend(trello::tools());
     tools.extend(stripe::tools());
+    tools.extend(slack::tools());
     tools
 }
 
@@ -126,4 +128,5 @@ pub const PORTED_MODULES: &[&str] = &[
     "confluence_tool",
     "trello_tool",
     "stripe_tool",
+    "slack_tool",
 ];
