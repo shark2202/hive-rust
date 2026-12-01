@@ -131,3 +131,10 @@ Rust `POST /api/credentials/local`（slack/work）→ Python 用共享
 Python `LocalCredentialRegistry.save_account`（hubspot/team）→ Rust
 `hive-cred inspect hubspot --json` 可见、`browse` 同时列出 slack/hubspot。
 实测 `mig-credential-roundtrip: PASS`。
+
+## MIG-05：queen memory `log.jsonl` 双向（2026-12-01）
+
+`scripts/mig-memory-roundtrip.py`：Python `memory_log.write`（notes.md）→ Rust
+`hive_memory::log::history` 读到 Python 条目并 `write` 新条目（author=queen）→
+Python 读回 frontmatter `author: queen` 与 `log.jsonl` 新条目。实测
+`mig-memory-roundtrip: PASS`。

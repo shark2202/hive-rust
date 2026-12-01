@@ -147,4 +147,4 @@
 | REG-141 | 2026-12-01 | `POST /api/credentials/local` 健康检查路径：上游调用 aden_tools health_check，Rust 以 status=unknown 保存（G5 检查器未注入） | 依赖未移植的 health_check | 记录性：保存成功、可读取；注入检查器后改为 active/failed |
 | REG-142 | 2026-12-01 | Telegram/Google Docs/Intercom/Graph 差异：`account` 不路由；成功体非法 JSON 显式错误（上游抛异常）；Google 图片 scheme 顺序受哈希随机化；ISO 解析覆盖常见形式；畸形嵌套回退默认；文本下载有损 UTF-8 | 适配/异常语义（ADR-025） | 记录性：请求形状/分页/投影/脱敏已对齐 |
 | REG-143 | 2026-12-01 | Rust colony 运行时未写 `<colony>/workers/<id>/meta.json`（当前仅调度/记账）；上游 spawn 写入 meta（goal/queen 等） | RT-11 范围未含工作进程启动 | 待办（MIG-05）：实现 worker spawn 写盘或用 runtime 注入；不影响既有测试 |
-| REG-144 | 2026-12-01 | queen memory `log.jsonl`/frontmatter 格式无跨实现对照（Rust `hive-queen`/`hive-memory` 有单测） | 无夹具 | 待办（MIG-05）：Python 写 → Rust 读 的脚本 |
+| REG-144 | 2026-12-01 | queen memory `log.jsonl`/frontmatter 格式无跨实现对照（Rust `hive-queen`/`hive-memory` 有单测） | 无夹具 | 已修：`scripts/mig-memory-roundtrip.py` Python 写 → Rust history/write → Python 读回 PASS |
