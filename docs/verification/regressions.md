@@ -128,3 +128,5 @@
 | REG-122 | 2026-12-01 | 真实 `~/.hive` 对照：`hive session list --json` 中非 ASCII（如 `小周`）上游输出 `小周`（json.dumps ensure_ascii），Rust 输出原字符 | serde_json 不做 ensure_ascii | 已修：`util::json_pretty`/`json_compact` 按 Python `ensure_ascii=True` 转义（含代理对）与默认分隔符；真实对照仅时间字段不同 |
 | REG-123 | 2026-12-01 | 对照预期：`uptime_seconds` 因两次采样时间不同而数值不同，非缺陷（仅记录） | 运行时量 | 记录性：对照测试需容忍时间字段或冻结时钟 |
 | REG-124 | 2026-12-01 | 20 个内置技能的 `location`：Rust 指向 `~/.hive/cache/skills/bundled/...`，上游指向源码包目录 | 独立二进制无源码树；内置技能打包进缓存 | 记录性（DELIVERY §3 已列）：技能集合/描述/顺序一致；路径值不可伪造为上游安装路径 |
+| REG-125 | 2026-12-01 | MIG-08：Rust `FrontendDist::discover()` 只查 `./frontend/dist`；上游还查 `core/frontend/dist`、仓库根 `frontend/dist`、wheel `server/frontend`。本机真实 dashboard 在 `core/frontend/dist`，迁移用户从仓库根运行时 Rust 找不到 | 未移植完整候选列表（REG-044 曾记录） | 已修：`discover_with` 候选 cwd/frontend/dist → cwd/core/frontend/dist → exe 侧三级；`discover_checks_cwd_then_checkout_and_binary_layouts` 测试；真实 `~/.hive` `/` 200 且与 dist index.html 字节一致 |
+| REG-126 | 2026-12-01 | HTTP JSON 输出空白不同：Python aiohttp `json_response` 使用 `json.dumps` 默认分隔符（`, ` / `: `，默认 ensure_ascii=True），Rust axum `Json` 紧凑输出 | 序列化器不同 | 记录性（MIG-07）：JSON 语义一致，前端无需改动；如需字节级一致需自定义响应序列化（226 路由） |

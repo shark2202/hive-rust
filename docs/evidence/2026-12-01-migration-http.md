@@ -1,0 +1,16 @@
+# 证据：MIG-02/07/08 真实 `~/.hive` HTTP 对照（2026-12-01）
+
+方法：同一 `HIVE_HOME=/Users/mac/.hive`，Python `./hive serve --port 18882` 与 Rust
+`hive serve --port 18881` 并行启动，curl 比较。
+
+| 端点 | Python | Rust | 结论 |
+| --- | --- | --- | --- |
+| `/api/config/features` | 200 | 200 | 字段/值一致；**JSON 空白不同**（Python `json_response` 用默认分隔符 `, ` `: `，Rust 紧凑）→ REG-126 |
+| `/api/config/llm` | 200 | 200 | 同上（语义一致） |
+| `/api/config/models` | 200 | 200 | 同上 |
+| `/api/config/rate-limits` | 200 | 200 | 同上 |
+| `/api/health` | 200 JSON | 200 JSON | 字段一致（Python 多 `?`/时间字段；同为 JSON 语义） |
+| `/`（dashboard） | **200**（`core/frontend/dist/index.html`） | **404** | **不一致**：Rust `discover()` 未查 `core/frontend/dist` → REG-125，需修复（MIG-08） |
+
+说明：HTTP JSON 的空白/转义差异不影响前端（JSON 解析语义一致），按 REG-126 记录；
+dashboard 404 属真实兼容缺口，必须修复后才能关闭 MIG-08。

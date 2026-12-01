@@ -47,10 +47,25 @@ impl FrontendDist {
         Some(Self { root, index })
     }
 
-    /// Upstream's first candidate, `./frontend/dist`, for `hive serve` launched
-    /// from a checkout. Embedded/custom hosts pass their path explicitly.
+    /// Upstream's candidate list: `./frontend/dist`, `./core/frontend/dist`,
+    /// beside the binary, and one level above it (installed layouts). The first
+    /// directory with an `index.html` wins (parity: `frontend_dist_dir`).
     pub fn discover() -> Option<Self> {
-        Self::resolve(Path::new("frontend/dist"))
+        let exe_dir = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf));
+        Self::discover_with(Path::new("."), exe_dir.as_deref())
+    }
+
+    /// Candidate resolution with explicit roots (tests avoid changing cwd).
+    pub fn discover_with(cwd: &Path, exe_dir: Option<&Path>) -> Option<Self> {
+        let mut candidates = vec![cwd.join("frontend/dist"), cwd.join("core/frontend/dist")];
+        if let Some(dir) = exe_dir {
+            candidates.push(dir.join("frontend/dist"));
+            candidates.push(dir.join("../frontend/dist"));
+            candidates.push(dir.join("../core/frontend/dist"));
+        }
+        candidates.into_iter().find_map(Self::resolve)
     }
 
     /// Canonical dist root.
@@ -234,6 +249,36 @@ pub fn content_type_for(path: &Path) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discover_checks_cwd_then_checkout_and_binary_layouts() {
+        let temp = tempfile::tempdir().unwrap();
+        let cwd = temp.path().join("repo");
+        let dist = cwd.join("core/frontend/dist");
+        std::fs::create_dir_all(&dist).unwrap();
+        std::fs::write(dist.join("index.html"), "<html></html>").unwrap();
+
+        // core/frontend/dist (real checkout layout).
+        let found = FrontendDist::discover_with(&cwd, None).expect("checkout dist");
+        assert_eq!(found.root(), dist.canonicalize().unwrap());
+
+        // cwd/frontend/dist wins when both exist.
+        let primary = cwd.join("frontend/dist");
+        std::fs::create_dir_all(&primary).unwrap();
+        std::fs::write(primary.join("index.html"), "<html></html>").unwrap();
+        let found = FrontendDist::discover_with(&cwd, None).expect("primary dist");
+        assert_eq!(found.root(), primary.canonicalize().unwrap());
+
+        // Binary-adjacent layout when cwd has no dist.
+        let exe_dir = temp.path().join("bin");
+        let beside = exe_dir.join("frontend/dist");
+        std::fs::create_dir_all(&beside).unwrap();
+        std::fs::write(beside.join("index.html"), "<html></html>").unwrap();
+        let empty = temp.path().join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let found = FrontendDist::discover_with(&empty, Some(&exe_dir)).expect("beside binary");
+        assert_eq!(found.root(), beside.canonicalize().unwrap());
+    }
 
     #[test]
     fn content_types_cover_dashboard_assets() {

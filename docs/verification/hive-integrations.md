@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十一轮
+- Date: 2026-11-30（第一轮）… 第三十二轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十一轮：R30 的 Stripe 错误文本两处已修——非 JSON 响应逐字为 `Invalid response body from API: <raw body> (HTTP response code was <status>)`（200/500 实测一致），`{"error": {}}`/空 message 为 `Request <request-id>: <empty message>`；测试与 REG-120 已更新；`cargo test -p hive-integrations` **414 passed**、workspace **3320 passed**、覆盖率 **233/910 (35/110)**、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS。）
-- Commit: `b6c9f92`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+- Final Verdict: **PASS**（第三十二轮：MIG-01/06 CLI 字节对等——`json_pretty`/`json_compact` 按 Python `ensure_ascii`/默认分隔符转义，`catalog_entry` 将 `custom` 置于 `portrait` 前；`scripts/migration-check.py` **PASS 5/5（exit 0）**；真实 `~/.hive` 抽查 `queen`/`colony`/`mcp` 逐字节一致，`session` 仅 `uptime_seconds`、`skill` 仅 20 个内置 `location`（REG-123/124）不同且归一化后逐字节一致；workspace **3324 passed**，fmt/clippy/coverage 233/910 (35/110)/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS。）
+- Commit: `ce7e049`（working tree 干净且已推送；MIG 改动位于该提交及其后推送）
 
 ---
 
@@ -2436,4 +2436,82 @@ for name, body, code, headers in [
         print(name, "->", repr(str(e)))
 PY
 ```
+
+---
+
+# 第三十二轮（MIG-01/MIG-06 CLI 字节对等，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `ce7e049`（working tree 干净且已推送；MIG 改动位于该提交及其后推送）
+
+## 快照
+
+验收 GOAL §6 / MIG-01、MIG-06 的 CLI 字节对等修复与自动对照：`hive-cli::util::json_pretty`/`json_compact`（Python `ensure_ascii=True` 与非 ASCII 代理对、compact 默认分隔符 `, `/`: `）、`hive-cli::queen::catalog_entry`（`custom` 位于 `portrait` 前）、`scripts/migration-check.py`、证据 `docs/evidence/2026-12-01-migration-cli.md`、REG-121/122 已修、REG-123/124 记录。二进制由当前源码 `cargo build -p hive-app --bin hive` 确认最新（0.24s，无重编）。
+
+## 第三十二轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3324 passed**（148 目标，exit 0；较 R31 +4，为 `util` 的 `ensure_ascii` 单测；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`） |
+| V3 | PASS | `hive-cli`/`hive-integrations` 等无 `todo!`/`unimplemented!` |
+| V4 | PASS | `hive-cli/src/lib.rs:10` `#![forbid(unsafe_code)]`；无 `unsafe` |
+| V5 | PASS | `util.rs`（CLI-01..07）、`queen.rs`（CLI-02）均有 `//! Trace:` + 上游路径 |
+| V6 | PASS | `migration-check.py` **PASS 5/5（exit 0）**；真实 `~/.hive` 抽查 `queen`/`colony`/`mcp` 逐字节一致，`session` 仅 `uptime_seconds`（REG-123），`skill` 仅 20 个内置 `location`（REG-124），归一化后逐字节一致；非 ASCII `小周` 两端口均为 `小周` |
+| V7 | PASS | 覆盖率 `233/910 actions (35/110 modules)` PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（414）；STATUS §7 的 `414`/`3324`/`233` 与实测一致；REG-121/122“已修”、123/124 记录真实；证据文档存在；附注：MAP MIG-01/06 状态待本轮后更新 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；`ensure_ascii` 单测断言 `小周` 与 `😀`，无平凡断言 |
+
+## 自动对照与抽查（真实 `~/.hive`，只读）
+
+`HIVE_HOME=/Users/mac/.hive`，Python 上游 `/Users/mac/hive/hive`（wrapper）与 Rust `rust/target/debug/hive` 同参数执行：
+
+```sh
+cd /Users/mac/hive/hive_rust
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+# PASS hive queen list --json / colony / mcp / session / skill
+# migration-check: PASS (5/5)   exit 0
+```
+
+| 命令 | 实测 |
+| --- | --- |
+| `queen list --json` | 4618 B，双方 **sha256 相同**（`81522463…`），`custom` 键序与上游一致 |
+| `colony list --json` | 181 B，**逐字节一致** |
+| `mcp list --json` | 3 B，**逐字节一致** |
+| `session list --json` | 2460 B，`diff` 仅 2 处 `uptime_seconds`（REG-123）；`小周` 两侧均为 `小周` |
+| `skill list --json` | 195 技能；仅 20 个内置 `location` 前缀不同（12 `_default_skills` + 8 `_preset_skills`；上游 `…/core/framework/skills/…` vs Rust `~/.hive/cache/skills/bundled/…`，REG-124）；将这两段前缀替换后 158601 B **逐字节一致** |
+
+## 缺陷与缺口（均非阻断）
+
+1. **文档状态待更新（V8 附注）：** MAP.md:315 仍写 MIG-01“待 R32 独立复验”、MAP.md:320 MIG-06“todo”；本轮 PASS 后建议同步为已验收/部分（STATUS 侧 MIG-01 已写 5/5、MIG-06 已注明“其余命令待逐一对照”）。GOAL §6 的“待验收”可由协调方在收口时更新。
+2. **理论边界（未覆盖）：** `ensure_ascii` 仅转义 `> 0x7F` 的字符，Python `json.dumps` 还会把 `U+007F`（DEL）转义为 `\u007f`；浮点极端值（如 `1e+20`、`1e-07`）Python 与 serde 的指数拼写可能不同。真实 `~/.hive` 的 5 条命令未触发；若后续命令引入 DEL 或极端浮点需补测。
+3. `migration-check` 仅归一化 REG-123 时间键与 REG-124 内置 location，未比较 stderr；对本轮 JSON 字节对等目标足够，脚本在归一化规则失配时会失败（fail-closed）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/migration-check.py \
+  --python /Users/mac/hive/hive --rust rust/target/debug/hive
+
+# 抽查（真实 ~/.hive）
+cd /Users/mac/hive && HIVE_HOME=/Users/mac/.hive ./hive queen list --json > /tmp/py.json
+cd /Users/mac/hive/hive_rust && HIVE_HOME=/Users/mac/.hive rust/target/debug/hive queen list --json > /tmp/rs.json
+diff -q /tmp/py.json /tmp/rs.json
+cd /Users/mac/hive && HIVE_HOME=/Users/mac/.hive ./hive session list --json > /tmp/py_s.json
+cd /Users/mac/hive/hive_rust && HIVE_HOME=/Users/mac/.hive rust/target/debug/hive session list --json > /tmp/rs_s.json
+diff /tmp/py_s.json /tmp/rs_s.json    # 仅 uptime_seconds（REG-123）
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+```
+
 

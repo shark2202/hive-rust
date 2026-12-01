@@ -61,3 +61,6 @@ time,event,actor,detail
 2026-12-01T15:25:00,note,coordinator,"GAP-04 field diff matches upstream (8 fields + serialization); queued for verifier audit in next round"
 2026-12-01T15:40:00,goal,coordinator,"用户明确目标：rust-anything 重写、无痛无损迁移、前端不变；GOAL §6 与 MAP MIG-01..09 已落盘"
 2026-12-01T15:50:00,checkpoint,coordinator,"MIG-01 real ~/.hive comparison: colony identical; queen key order + session ensure_ascii diffs (REG-121/122) queued"
+2026-12-01T16:20:00,checkpoint,coordinator,"MIG-01 CLI harness PASS 5/5; MIG-08 finding: real dist at core/frontend/dist not discovered (REG-125)"
+2026-12-01T16:35:00,checkpoint,coordinator,"STATUS §8 MIG table added; MIG-01/06 evidence in; MIG-08 REG-125 fix queued"
+2026-12-01T16:55:00,checkpoint,coordinator,"MIG-02/07 HTTP compare: config endpoints semantically equal (REG-126 whitespace); dashboard / 404 vs 200 (REG-125)"
