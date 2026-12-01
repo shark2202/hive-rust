@@ -43,6 +43,12 @@
 pub mod routes;
 pub mod state;
 pub mod util;
+pub mod worker_control;
 
 pub use routes::router;
 pub use state::GroupState;
+pub use worker_control::{
+    DiskWorkerControl, OsProcessSignaller, ProcessSignal, ProcessSignaller, ProcessTarget,
+    StopAllOutcome, StopOutcome, WorkerControl, WorkerControlError, WorkerEvent, WorkerEventStream,
+    WorkerSummary,
+};

@@ -6,14 +6,17 @@
 //! module is added here and nowhere else.
 
 pub mod arxiv;
+pub mod attach_file;
 pub mod azure_sql;
 pub mod bigquery;
 pub mod csv;
 pub mod dns_security;
 pub mod docker_hub;
 pub mod duckduckgo;
+pub mod email;
 pub mod http_headers;
 pub mod huggingface;
+pub mod image_gen;
 pub mod news;
 pub mod openmeteo;
 pub mod port_scanner;
@@ -30,6 +33,8 @@ pub mod web_scrape;
 pub mod web_search;
 pub mod wikipedia;
 pub mod youtube_transcript;
+
+mod pyjson;
 
 use crate::catalog::RegisteredTool;
 
@@ -63,6 +68,9 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(prometheus::tools());
     tools.extend(duckduckgo::tools());
     tools.extend(youtube_transcript::tools());
+    tools.extend(attach_file::tools());
+    tools.extend(image_gen::tools());
+    tools.extend(email::tools());
     tools
 }
 
@@ -94,4 +102,7 @@ pub const PORTED_MODULES: &[&str] = &[
     "prometheus_tool",
     "duckduckgo_tool",
     "youtube_transcript_tool",
+    "attach_file_tool",
+    "image_gen_tool",
+    "email_tool",
 ];

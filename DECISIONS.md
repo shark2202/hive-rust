@@ -532,3 +532,29 @@ Consequences:
   （与 Go 参考一致），已登记 REG-097。
 
 Trace: G5、TOOL-04。
+
+## ADR-024: Worker 实时控制以 `WorkerControl` 注入，未注入保持 503
+
+Status: accepted (2026-12-01)
+
+Context: 上游 `/workers/stream|stop|stop-all` 操作 in-process asyncio 任务；Rust 的
+`hive-colony` worker 目前为进程内任务且不写 pid/pgid，默认层无法安全取消。
+
+Decision:
+
+- `hive-server-queens` 定义 `WorkerControl` trait（list_live/stop/stop_all/stream/
+  reap_timeline），`GroupState::with_worker_control` 注入；未注入时路由保持显式 503 且
+  `UNIMPLEMENTED` 清单不删除（R-021）。
+- 默认 `DiskWorkerControl` 只停止磁盘记录了 `pid`/`process_group` 的 worker：
+  SIGTERM → 5s → SIGKILL（经 `kill` 子进程，无 unsafe），写 `control.json` 并发布
+  `subagent_report`；无进程信息的 worker 返回 `Unsupported`（503），不伪造成功。
+- SSE 使用五类生命周期事件（started/output/question/completed/failed），`Drop` 时退订，
+  15s keepalive；上游仅有 2s `snapshot`，差异登记 REG-110。
+- 进程内 worker 的取消、queued 取消、浏览器 reap 需后续 runtime-backed 实现（REG-111）。
+
+Consequences:
+
+- 路由从“全部 503”推进为“可注入+可测试”，未注入仍诚实报错。
+- 默认层对进程内 worker 仍是 503；交付文档明确标注。
+
+Trace: GAP-03、SRV-04。

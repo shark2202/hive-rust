@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十五轮
+- Date: 2026-11-30（第一轮）… 第二十七轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十五轮：R24 阻断已修复——`RequestBlocked`/`IpBlocked`/`AgeRestricted`/`YouTubeDataUnparsable` 四条库异常的 cause 常量与 `CouldNotRetrieveTranscript.__str__` 多行包装，经库对象实测与 Rust 输出逐字一致（1487/1126/889/698 字符，`ALL_EXACT=True`），g-recaptcha→IpBlocked 已复刻；`cargo test -p hive-integrations` 268 passed、workspace 3156 passed、覆盖率 93/910 (25/110)、fmt/clippy/gen/contracts/doc-counts 全绿，arxiv 两轮稳定。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS。）
-- Commit: `a3a6b2a`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第二十七轮：A 批 G5 `attach_file`/`image_gen`/`email` 已在 R26 PASS（本轮未重验）；B 批 R26 阻断（`os_signaller_kills_a_sigterm_ignoring_process_group` 不确定）已修并复验——测试就绪屏障 + `alive()` 区分 EPERM + MAP/REG 更新；`cargo test -p hive-server-queens` 全量 5/5、定向 5/5 稳定通过，integrations **297 passed**、workspace **3203 passed**、覆盖率 **97/910 (28/110)**、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS。）
+- Commit: `934c4f8`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-server-queens/`、`contracts/integration-tools.json`、`scripts/*.py`、`docs/verification/` 均未提交）
 
 ---
 
@@ -2002,4 +2002,85 @@ for kind,name,exc in [("RequestBlocked","REQUEST_BLOCKED_CAUSE",RequestBlocked(v
                       ("YouTubeDataUnparsable","DATA_UNPARSABLE_CAUSE",YouTubeDataUnparsable(vid))]:
     print(kind, "%s: %s" % (kind, wrap(vid, rc(name))) == "%s: %s" % (kind, str(exc)))
 PY
+```
+
+---
+
+# 第二十六轮 A（G5 attach_file / image_gen / email，Verdict: PASS（A 批））
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**（仅 A 批；整轮 R26 因 B 批 `hive-server-queens` 测试不稳定判 **FAIL**，见 `docs/verification/hive-server-queens-worker-control.md`）
+- Commit: `934c4f8`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/gen-integration-tools.py`、`docs/verification/` 均未提交）
+
+## 快照
+
+`HEAD = 934c4f8`，working tree 未提交。本轮 A 批新增 `attach_file.rs`、`image_gen.rs`、`email.rs`、私有 `pyjson.rs` 与三个 behaviour 测试；未新增第三方依赖（`Cargo.lock` 仅随 B 批加入 workspace 依赖）。
+
+## 第二十六轮 A 判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings` exit 0 |
+| V2 | PASS（A 批） | `cargo test -p hive-integrations` → **297 passed**（28 目标，0 failed/0 ignored；Attach File 6、Image Gen 11、Email 10）；`cargo test --workspace` → **3203 passed**（141 目标，exit 0）。整轮 V2 因 B 批 flaky 判 FAIL |
+| V3 | PASS | `hive-integrations`/`hive-server-queens`/`hive-senders` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 无 `unsafe`；新增 crate 代码无 unsafe（`hive-server-queens` 既有 `#![allow(clippy::result_large_err)]` 与本轮无关） |
+| V5 | PASS | `attach_file.rs`（TOOL-06）、`image_gen.rs`（TOOL-06）、`email.rs`（TOOL-04）、`pyjson.rs`（TOOL-03/06）顶部均有 `//! Trace:` + 上游路径 |
+| V6 | PASS | 三个工具与上游 `.py` 的行为对等（详见下）；差异均登记 REG-112/113/114 |
+| V7 | PASS | `gen-integration-tools.py --check` exit 0；`check-tool-coverage.py` → **97/910 actions (28/110 modules)** + PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS | `check-doc-counts.py` exit 0（297）；STATUS §7 的 `297`/`3203`/`97` 与实测一致；REG-112/113/114 文本真实 |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；断言具体（完整 JSON、请求 URL/头/体、MIME 结构）；latin-1 回退无直接用例（附注） |
+
+## V6 行为对等证据（对照上游三个 .py）
+
+**attach_file**（`attach_file_tool.py` + `utils/attachments.py`）：
+- 候选顺序：绝对路径 → `session_cwd` → `$HIVE_STORAGE_PATH` → 进程 CWD（`resolve_path`，`session_cwd` 空串忽略）与上游 `_resolve_path` 一致。
+- `MAX_PATHS = 10`、超限错误文本 `Too many paths: N provided, max 10 per call.` 逐字一致（测试 `validation_errors_match_upstream_shapes` 断言 11 路径）。
+- `max_bytes = max(1, int(max_bytes_mb * 1024 * 1024))`：Rust `as i64` 与 Python `int()` 同为向零截断并下限 1。
+- 8 KiB 预览：按字符截断（`chars().take(8192)` 对齐 Python 字符串切片），追加文本与上游 `TRUNCATION_NOTICE` 逐字一致（测试 `text_preview_is_capped_at_eight_kib`）。
+- latin-1 回退：UTF-8 失败时逐字节 `char::from(byte)`，等价 Python `decode("latin-1")`（无 replacement），代码正确但无直接非 UTF-8 用例。
+- 分类：`binary_preview`（pdf/png/jpg/jpeg/webp/gif）与 `TEXT_EXT_TO_MIME` 全表逐项核对无遗漏；未知扩展先嗅探前 4 KiB（无 NUL 且 UTF-8）再回落 blob。
+- 结果形状：`[{"type":"text","text":json.dumps(summary)}, ...blocks]`，entry 键序 `path,resolved,kind,mime,bytes,filename` 与 `pyjson`（`, `/`: `、ensure_ascii）一致；`blob` 不产生块。
+- R-016 加固：相对路径必须 canonicalize 在 base 内，`..`/symlink 逃逸被拒（REG-114，`relative_paths_cannot_escape_their_base_directory`）。
+
+**image_gen**（`image_gen_tool.py`）：
+- 请求体字段序 `model,prompt,size,quality,n,output_format[,image]` 与上游 dict 插入序一致；测试 `success_saves_base64_image_and_sends_upstream_request` 断言整串 `{"model":"gpt-image-2","prompt":...,"size":"1024x1024","quality":"low","n":1,"output_format":"png"}`（httpx `json=` 即 compact + `ensure_ascii=False`，Rust `serde_json` 同）。
+- `n` clamp `1..=4`；`quality != "low"` 强制 low；`output_format ∉ {png,jpeg,webp}` 回落 png；`HIVE_API_KEY` Bearer、225s 超时、`HIVE_LLM_BASE_URL`/默认代理、`/v1/images/generations` 一致。
+- 参考图：本地上限 10 MiB、总数 20 MiB、`http(s)` 先做公网地址校验再下载（follow redirects）、content-type 必须 `image/`、错误文本与上游一致。
+- `b64_json` 解码落盘 `image_gen_<ms>_<idx>.<ext>`；无 b64 时下载 `url`（扩展，REG-112）；summary 键序 `images,model,n,usage,next_step[,note]` 与首个内联预览一致。
+- 状态映射 402/401/403/429/400/其他 → `{"error":..., "status":...}` 文本逐字一致；Pillow 后处理未复刻（REG-112）。
+
+**email**（`email_tool.py`，Resend SDK 2.21.0 / Gmail REST）：
+- Resend：`https://api.resend.com/emails`，头 `Accept, Authorization, User-Agent: resend-python:2.21.0`（+ `Content-Type`），body 用 `json.dumps` 默认（`, `/`: `、ensure_ascii）——与 `requests(json=...)` 一致；`statusCode ∉ (None,200)` → `Resend API error: <message>`；content-type 非 JSON / JSON 解码失败文本与 SDK 一致（测试 `resend_errors_match_the_sdk_surface`）。
+- Gmail send：`/gmail/v1/users/me/messages/send`，URL-safe base64 `raw`，MIME multipart/alternative + text/html（ASCII 7bit / 非 ASCII utf-8 base64 76 列），401 → token/help，其他 → `Gmail API error (HTTP N): <text>`，成功 `success/provider/id/to/subject`。
+- reply：先 `GET .../messages/{id}?format=full`，线程信息取 `threadId`、`Message-ID`（含 `Message-Id` 回退）、Subject、From、Date、html/plain body；仅当 Message-ID 非空写 `In-Reply-To`/`References`；subject 加 `Re: `（不区分大小写判 `re:`）；引用块与 `html.escape` 的 `<pre>` 回退逐字一致；发送 body `{"raw":...,"threadId":...}`；成功含 `threadId`。
+- `EMAIL_OVERRIDE_TO`：收件人替换、去 CC/BCC、主题 `[TEST -> ...]` 前缀一致。
+- MIME 非字节级、`account` 别名未路由（统一 `google`）——REG-113。
+
+## 缺陷与缺口（A 批，均非阻断）
+
+1. **RESEND_API_URL 未生效**：Resend SDK 读取 `RESEND_API_URL`（默认 `https://api.resend.com`），Rust 硬编码 `https://api.resend.com/emails`；建议在 REG-113 补记（或支持该环境变量）。
+2. **latin-1 回退无用例**：实现等价 Python，但 behaviour 测试未覆盖非 UTF-8 文本文件（V9 附注）。
+3. **attach_file 列表元素投影**：上游 `str(p)`（Python repr，如 `{'a': 1}`）vs Rust JSON 字符串（`{"a":1}`），仅非字符串列表元素可见；建议记录。
+4. **image_gen SSRF 分类**：手写 RFC1918/loopback/link-local/文档网段，模块头已注明与 `ipaddress.is_global` 的罕见网段差异，但 REG-112 未提及；建议补记。
+5. **B 批阻断**（跨范围）：`hive-server-queens` 的 `os_signaller_kills_a_sigterm_ignoring_process_group` flaky，见另一报告。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations --test behaviour_attach_file -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_image_gen -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_email -- --nocapture
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
 ```

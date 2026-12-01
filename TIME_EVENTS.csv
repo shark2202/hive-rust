@@ -48,3 +48,7 @@ time,event,actor,detail
 2026-12-01T11:45:00,note,coordinator,"old verifier repeatedly API 400; launched fresh verifier instance for R24"
 2026-12-01T11:50:00,plan,coordinator,"GAP-03 design draft appended to MAP (WorkerControl trait, SSE frames, stop semantics)"
 2026-12-01T12:00:00,checkpoint,coordinator,"R24 fixes: wrapped RequestBlocked/IpBlocked/AgeRestricted/DataUnparsable + tests; 268/3156; R25 in progress"
+2026-12-01T12:15:00,done,coordinator,"R25 PASS; commit 934c4f8 pushed; parallel workers: attach/image/email (integrations) + GAP-03 worker control (server-queens)"
+2026-12-01T12:35:00,checkpoint,coordinator,"attach/image/email done: 297 tests, 97/910 (28 modules); waiting GAP-03 worker before serial gates/commit"
+2026-12-01T12:55:00,checkpoint,coordinator,"attach/image/email + GAP-03 wired: integrations 297, queens 52, workspace 3203, coverage 97/910; R26 in progress"
+2026-12-01T13:15:00,checkpoint,coordinator,"R26 A PASS; B flake fixed (readiness barrier + EPERM alive); queens 52x3, workspace 3203; R27 in progress"

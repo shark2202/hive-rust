@@ -12,6 +12,8 @@ use hive_home::Home;
 use hive_queen::{DefaultQueens, QueenResult};
 use hive_skills::BundledDirs;
 
+use crate::worker_control::WorkerControl;
+
 /// State handed to every route in this crate.
 ///
 /// Build one with [`GroupState::new`]. A host that serves the shipped queens
@@ -48,6 +50,7 @@ pub struct GroupState {
     bundled: Arc<OnceLock<Option<BundledDirs>>>,
     user_home: Option<Arc<PathBuf>>,
     sessions: Option<Arc<dyn QueenSessionRuntime>>,
+    worker_control: Option<Arc<dyn WorkerControl>>,
 }
 
 impl GroupState {
@@ -59,6 +62,7 @@ impl GroupState {
             bundled: Arc::new(OnceLock::new()),
             user_home: None,
             sessions: None,
+            worker_control: None,
         }
     }
 
@@ -76,6 +80,19 @@ impl GroupState {
 
     pub fn sessions(&self) -> Option<&Arc<dyn QueenSessionRuntime>> {
         self.sessions.as_ref()
+    }
+
+    /// Inject live worker control (list/stop/stop-all/stream).
+    ///
+    /// Without it those routes stay on the explicit `503` inventory path; with
+    /// it they serve the injected implementation (R-021).
+    pub fn with_worker_control(mut self, control: Arc<dyn WorkerControl>) -> Self {
+        self.worker_control = Some(control);
+        self
+    }
+
+    pub fn worker_control(&self) -> Option<&Arc<dyn WorkerControl>> {
+        self.worker_control.as_ref()
     }
 
     /// Load the shipped catalog from `dir` (`queen_defaults/*.yaml`).
@@ -137,6 +154,7 @@ impl std::fmt::Debug for GroupState {
             .debug_struct("GroupState")
             .field("home", &self.home.root)
             .field("defaults", &self.defaults.len())
+            .field("worker_control", &self.worker_control.is_some())
             .finish_non_exhaustive()
     }
 }

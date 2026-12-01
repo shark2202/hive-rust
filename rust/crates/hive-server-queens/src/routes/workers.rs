@@ -7,26 +7,38 @@
 //!
 //! Reads fall back to the on-disk run directory exactly like upstream's
 //! historical path: `meta.json`, `result.json` and the `conversations/parts/`
-//! transcript. The in-memory registry (live status, stop, stream, reap) needs
-//! the colony runtime and answers `503`.
+//! transcript. Live/in-memory operations (list merge, stop, stream, reap
+//! timeline) go through the injected [`crate::worker_control::WorkerControl`];
+//! without one they keep the explicit `503` inventory answer (R-021).
 
+use std::convert::Infallible;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+use std::time::{Duration, UNIX_EPOCH};
 
 use axum::Router;
+use axum::body::{Body, Bytes};
 use axum::extract::{Path as AxumPath, State};
+use axum::http::HeaderValue;
 use axum::response::Response;
 use axum::routing::{get, post};
+use futures::Stream;
 use hive_colony::{colony_id_for_session_dir, iter_queen_session_dirs};
+use hive_server::sse::{SseFrame, keepalive_frame};
 use hive_tasks::TaskStore;
 use serde_json::{Map, Value, json};
+use tokio::time::{Instant, Interval, interval_at};
 
 use crate::GroupState;
 use crate::util::{not_found, ok, unavailable, validate_path_segment, validate_worker_id};
+use crate::worker_control::{WorkerControlError, WorkerEventStream};
 
 const CONVERSATION_MAX_PARTS: usize = 2000;
 const CONVERSATION_CONTENT_CAP: usize = 20_000;
+/// Idle heartbeat cadence, matching the shared SSE transport.
+const WORKER_STREAM_HEARTBEAT: Duration = Duration::from_secs(15);
 
 /// Register the worker group.
 pub fn routes() -> Router<GroupState> {
@@ -34,11 +46,11 @@ pub fn routes() -> Router<GroupState> {
         .route("/api/sessions/{session_id}/workers", get(list_workers))
         .route(
             "/api/sessions/{session_id}/workers/stream",
-            get(runtime_stub),
+            get(stream_workers),
         )
         .route(
             "/api/sessions/{session_id}/workers/stop-all",
-            post(runtime_stub),
+            post(stop_all_workers),
         )
         .route(
             "/api/sessions/{session_id}/workers/{worker_id}",
@@ -50,17 +62,17 @@ pub fn routes() -> Router<GroupState> {
         )
         .route(
             "/api/sessions/{session_id}/workers/{worker_id}/stop",
-            post(runtime_stub),
+            post(stop_worker),
         )
         .route(
             "/api/sessions/{session_id}/workers/{worker_id}/reap-timeline",
-            get(runtime_stub),
+            get(reap_timeline),
         )
 }
 
-async fn runtime_stub() -> Response {
-    unavailable("colony runtime is not wired in this build; worker control needs the live runtime")
-}
+/// `503` reason used when no [`WorkerControl`] is injected (R-021).
+const WORKER_RUNTIME_REASON: &str =
+    "colony runtime is not wired in this build; worker control needs the live runtime";
 
 /// `GET /api/sessions/{session_id}/workers`: live registry first, then the
 /// colony and legacy on-disk worker trees (upstream merges both).
@@ -78,6 +90,15 @@ async fn list_workers(
 
     let mut workers: Vec<Value> = Vec::new();
     let mut known: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    // Live registry first (upstream merges `runtime.list_workers()` before the
+    // disk walks and suppresses duplicate ids).
+    if let Some(control) = state.worker_control() {
+        for summary in control.list_live(&session_id).await {
+            known.insert(summary.worker_id.clone());
+            workers.push(summary.to_value());
+        }
+    }
 
     // Current layout: <colony>/workers/<worker_id>/, filtered by meta.json's
     // queen_session_id so concurrent queen sessions don't see each other.
@@ -162,6 +183,167 @@ async fn list_workers(
     }
 
     ok(json!({ "workers": workers }))
+}
+
+/// `GET /api/sessions/{session_id}/workers/stream`: lifecycle SSE frames.
+///
+/// Frames are `worker.started` / `worker.output` / `worker.question` /
+/// `worker.completed` / `worker.failed`; [`SseFrame`] keeps the canonical
+/// `event` then `data` line order and compact JSON spelling from
+/// `contracts/sse-frames/`. Dropping the body (client disconnect) drops the
+/// [`WorkerEventStream`], which unsubscribes from the event bus.
+async fn stream_workers(
+    State(state): State<GroupState>,
+    AxumPath(session_id): AxumPath<String>,
+) -> Response {
+    if !validate_path_segment(&session_id) || session_dirs(&state, &session_id).is_empty() {
+        return session_not_found(&session_id);
+    }
+    let Some(control) = state.worker_control() else {
+        return unavailable(WORKER_RUNTIME_REASON);
+    };
+    let events = control.stream(&session_id);
+    worker_sse_response(events)
+}
+
+fn worker_sse_response(events: WorkerEventStream) -> Response {
+    let body = Body::from_stream(WorkerSseStream::new(events));
+    let mut response = Response::new(body);
+    let headers = response.headers_mut();
+    headers.insert(
+        axum::http::header::CONTENT_TYPE,
+        HeaderValue::from_static("text/event-stream"),
+    );
+    // Upstream routes_workers.py sends this exact cache directive.
+    headers.insert(
+        axum::http::header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache, no-transform"),
+    );
+    headers.insert(
+        axum::http::header::CONNECTION,
+        HeaderValue::from_static("keep-alive"),
+    );
+    headers.insert(
+        axum::http::HeaderName::from_static("x-accel-buffering"),
+        HeaderValue::from_static("no"),
+    );
+    response
+}
+
+/// One lifecycle frame per event plus an idle `: keepalive` comment.
+struct WorkerSseStream {
+    events: WorkerEventStream,
+    heartbeat: Interval,
+    finished: bool,
+}
+
+impl WorkerSseStream {
+    fn new(events: WorkerEventStream) -> Self {
+        Self {
+            events,
+            heartbeat: interval_at(
+                Instant::now() + WORKER_STREAM_HEARTBEAT,
+                WORKER_STREAM_HEARTBEAT,
+            ),
+            finished: false,
+        }
+    }
+}
+
+impl Stream for WorkerSseStream {
+    type Item = Result<Bytes, Infallible>;
+
+    fn poll_next(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        if this.finished {
+            return Poll::Ready(None);
+        }
+        match this.events.poll_recv(context) {
+            Poll::Ready(Some(event)) => {
+                let frame = SseFrame::event(event.event_name(), event.payload());
+                Poll::Ready(Some(Ok(frame.to_bytes())))
+            }
+            Poll::Ready(None) => {
+                this.finished = true;
+                Poll::Ready(None)
+            }
+            Poll::Pending => match this.heartbeat.poll_tick(context) {
+                Poll::Ready(_) => Poll::Ready(Some(Ok(keepalive_frame()))),
+                Poll::Pending => Poll::Pending,
+            },
+        }
+    }
+}
+
+/// `POST /api/sessions/{session_id}/workers/{worker_id}/stop`.
+async fn stop_worker(
+    State(state): State<GroupState>,
+    AxumPath((session_id, worker_id)): AxumPath<(String, String)>,
+) -> Response {
+    if !validate_path_segment(&session_id) || session_dirs(&state, &session_id).is_empty() {
+        return session_not_found(&session_id);
+    }
+    if !validate_worker_id(&worker_id) {
+        return worker_not_found(&worker_id);
+    }
+    let Some(control) = state.worker_control() else {
+        return unavailable(WORKER_RUNTIME_REASON);
+    };
+    match control.stop(&session_id, &worker_id).await {
+        Ok(outcome) if outcome.stopped => ok(json!({
+            "stopped": true,
+            "worker_id": worker_id,
+            "detail": outcome.to_detail_value(),
+        })),
+        Ok(outcome) => ok(json!({
+            "stopped": false,
+            "reason": outcome.reason.clone().unwrap_or_else(|| "Worker already terminated".to_string()),
+            "worker_id": worker_id,
+            "status": outcome.status,
+        })),
+        Err(WorkerControlError::NotFound(message)) => not_found(message),
+        Err(WorkerControlError::Unsupported(message)) => unavailable(message),
+        Err(WorkerControlError::Runtime(message)) => crate::util::json(
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            json!({"stopped": false, "error": message, "worker_id": worker_id}),
+        ),
+    }
+}
+
+/// `POST /api/sessions/{session_id}/workers/stop-all`.
+async fn stop_all_workers(
+    State(state): State<GroupState>,
+    AxumPath(session_id): AxumPath<String>,
+) -> Response {
+    if !validate_path_segment(&session_id) || session_dirs(&state, &session_id).is_empty() {
+        return session_not_found(&session_id);
+    }
+    let Some(control) = state.worker_control() else {
+        return unavailable(WORKER_RUNTIME_REASON);
+    };
+    ok(control.stop_all(&session_id).await.to_value())
+}
+
+/// `GET /api/sessions/{session_id}/workers/{worker_id}/reap-timeline`.
+async fn reap_timeline(
+    State(state): State<GroupState>,
+    AxumPath((session_id, worker_id)): AxumPath<(String, String)>,
+) -> Response {
+    if !validate_path_segment(&session_id) || session_dirs(&state, &session_id).is_empty() {
+        return session_not_found(&session_id);
+    }
+    if !validate_worker_id(&worker_id) {
+        return worker_not_found(&worker_id);
+    }
+    let Some(control) = state.worker_control() else {
+        return unavailable(WORKER_RUNTIME_REASON);
+    };
+    match control.reap_timeline(&session_id, &worker_id).await {
+        Ok(value) => ok(value),
+        Err(WorkerControlError::NotFound(message)) => not_found(message),
+        Err(WorkerControlError::Unsupported(message)) => unavailable(message),
+        Err(WorkerControlError::Runtime(message)) => crate::util::internal_with(message),
+    }
 }
 
 fn historical_worker(worker_id: &str, dir: &Path, meta: Option<&Value>) -> Value {
