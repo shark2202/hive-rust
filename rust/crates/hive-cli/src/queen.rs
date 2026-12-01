@@ -173,14 +173,16 @@ fn catalog_entry(
         "has_avatar".into(),
         Value::Bool(queen_has_avatar(&home.queens_dir(), queen_id)),
     );
-    if let Some(portrait) = profile.get("portrait").filter(|value| py_truthy(value)) {
-        entry.insert("portrait".into(), portrait.clone());
-    }
+    // Upstream order for on-disk profiles: id, name, title, has_avatar,
+    // custom, [portrait].
     if on_disk {
         entry.insert(
             "custom".into(),
             Value::Bool(!defaults().contains_key(queen_id)),
         );
+    }
+    if let Some(portrait) = profile.get("portrait").filter(|value| py_truthy(value)) {
+        entry.insert("portrait".into(), portrait.clone());
     }
     entry
 }

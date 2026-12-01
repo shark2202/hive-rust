@@ -1,0 +1,28 @@
+# 证据：MIG-01/06 真实 `~/.hive` CLI 对照（2026-12-01）
+
+环境：`HOME=/Users/mac`，真实 `~/.hive`（Python 生产数据）；Python 上游 `./hive`（仓库根）
+与 Rust `hive_rust/rust/target/debug/hive` 交替执行同一只读命令，stdout 逐字节 diff。
+
+| 命令 | 退出码（py/rs） | 结果 |
+| --- | --- | --- |
+| `hive queen list --json` | 0/0 | **逐字节一致**（修复 REG-121 键序后） |
+| `hive colony list --json` | 0/0 | **逐字节一致** |
+| `hive mcp list --json` | 0/0 | **逐字节一致** |
+| `hive session list --json` | 0/0 | 仅 `uptime_seconds` 浮点因采样时刻不同（REG-123）；其余逐字节一致 |
+| `hive skill list --json` | 0/0 | 归一化 `location` 后**逐字节一致**；195 个技能名/描述/顺序一致；20 个内置技能 `location` 指向 Rust 打包缓存（`~/.hive/cache/skills/bundled/...`），上游指向源码树（REG-124） |
+| `hive janitor status --json` | 2/2 | 参数错误输出一致 |
+
+修复：
+- `hive-cli::util::json_pretty` / `json_compact`：Python `ensure_ascii=True` 与非 ASCII
+  代理对转义；compact 使用 Python 默认分隔符（`, ` / `: `）。覆盖 queen/session/skill 等
+  全部 CLI JSON 输出。
+- `hive-cli::queen::catalog_entry`：`custom` 置于 `portrait` 之前，匹配上游键序。
+
+复跑：
+```sh
+cd /Users/mac/hive
+./hive queen list --json > /tmp/py.json
+hive_rust/rust/target/debug/hive queen list --json > /tmp/rs.json
+diff -q /tmp/py.json /tmp/rs.json
+# skill 列表：归一化 location 后比较
+```

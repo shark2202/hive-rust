@@ -146,9 +146,90 @@ pub fn truncate_chars(text: &str, limit: usize) -> String {
     text.chars().take(limit).collect()
 }
 
-/// `json.dumps(value, indent=2, ensure_ascii=False, default=str)`.
+/// `json.dumps(value, default=str)` with Python's default separators
+/// (`, ` / `: `) and `ensure_ascii=True` — byte-for-byte CLI parity.
+pub fn json_compact(value: &Value) -> String {
+    let text = serde_json::to_string(value).unwrap_or_else(|_| "null".to_string());
+    ensure_ascii(&space_separators(&text))
+}
+
+/// Insert Python's default spaces after `,` and `:` outside string literals.
+fn space_separators(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut in_string = false;
+    let mut escaped = false;
+    for ch in text.chars() {
+        if in_string {
+            out.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+        if ch == '"' {
+            in_string = true;
+            out.push(ch);
+            continue;
+        }
+        out.push(ch);
+        if ch == ',' || ch == ':' {
+            out.push(' ');
+        }
+    }
+    out
+}
+
+/// `json.dumps(value, indent=2, default=str)` with Python's default
+/// `ensure_ascii=True`: non-ASCII characters inside strings are escaped as
+/// lowercase `\uXXXX` (surrogate pairs for astral code points), so CLI output
+/// matches the upstream byte for byte (REG-122 / MIG-06).
 pub fn json_pretty(value: &Value) -> String {
-    serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string())
+    let text = serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string());
+    ensure_ascii(&text)
+}
+
+/// Escape non-ASCII characters inside JSON string literals
+/// (`json.dumps(..., ensure_ascii=True)`).
+fn ensure_ascii(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    for ch in text.chars() {
+        if !in_string {
+            if ch == '"' {
+                in_string = true;
+            }
+            out.push(ch);
+            continue;
+        }
+        if escaped {
+            out.push(ch);
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' => {
+                out.push(ch);
+                escaped = true;
+            }
+            '"' => {
+                out.push(ch);
+                in_string = false;
+            }
+            ch if (ch as u32) > 0x7F => {
+                let mut buffer = [0_u16; 2];
+                for unit in ch.encode_utf16(&mut buffer) {
+                    out.push_str(&format!("\\u{unit:04x}"));
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 /// Read a JSON object from disk; `None` on any error (Python's try/except).
@@ -218,5 +299,46 @@ pub fn parse_json_object(body: &str) -> Result<serde_json::Map<String, Value>, S
         Ok(Value::Object(map)) => Ok(map),
         Ok(_) => Err("response was not a JSON object".to_string()),
         Err(error) => Err(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod ensure_ascii_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn escapes_non_ascii_like_python() {
+        let value = json!({"queen_name": "小周", "emoji": "😀"});
+        let text = json_pretty(&value);
+        assert!(text.contains(r#"\u5c0f\u5468"#), "{text}");
+        assert!(text.contains(r#"\ud83d\ude00"#), "{text}");
+        assert!(!text.contains('小'), "{text}");
+    }
+
+    #[test]
+    fn leaves_ascii_and_escapes_intact() {
+        let value = json!({"a": "plain \"quote\" \\ slash"});
+        assert!(json_pretty(&value).contains(r#"plain \"quote\" \\ slash"#));
+    }
+}
+
+#[cfg(test)]
+mod json_compact_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn matches_python_default_separators_and_ascii() {
+        let value = json!({"skills": [{"name": "小周", "n": 1}, {"name": "b"}]});
+        assert_eq!(
+            json_compact(&value),
+            r#"{"skills": [{"name": "\u5c0f\u5468", "n": 1}, {"name": "b"}]}"#
+        );
+    }
+
+    #[test]
+    fn does_not_space_inside_strings() {
+        assert_eq!(json_compact(&json!({"a": "x,y:z"})), r#"{"a": "x,y:z"}"#);
     }
 }

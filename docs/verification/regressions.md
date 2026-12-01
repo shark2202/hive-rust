@@ -124,6 +124,7 @@
 | REG-118 | 2026-12-01 | Notion/Jira/Confluence/Trello 差异（另：`trello_move_card` 缺参曾发送 `PUT /cards/`，已补空值校验 + 测试）：`account` 不路由；成功体非 JSON 用 serde 文本；Trello 传输异常显式错误并脱敏（上游抛出）；Trello 凭据名兼容 `trello_key`/`trello_api_key`；缺参用本仓库错误对象 | 适配器/异常语义（R-011/R-018） | 记录性 |
 | REG-119 | 2026-12-01 | `HttpClient` 新增 `PUT`（Jira/Confluence/Trello 需要），纯增量 | 上游 PUT | 无行为影响 |
 | REG-120 | 2026-12-01 | Stripe 错误文本两处曾不符：非 JSON 响应应为 `Invalid response body from API: <raw> (HTTP response code was <status>)`（Rust 曾用 object+Debug 引号）；`{"error": {}}` 应渲染 `Request <id>: <empty message>`（Rust 曾回落 invalid response）。其余差异：传输失败统一 `Stripe request failed`；未发 UA 头；Idempotency-Key 形状生成；非对象 JSON 无 error 键仍用 repr；缺参返回本仓错误对象；不跟随重定向 | SDK 文本语义 | 已修（R31）：2xx 非 JSON 与错误非 JSON 都用 body 原文；error 对象缺 message 用字面 `<empty message>` 并保留 Request 前缀；新增测试 |
-| REG-121 | 2026-12-01 | 真实 `~/.hive` 对照：`hive queen list --json` 的 `custom` 字段键序与上游不同（上游在对象前部，Rust 在尾部） | 结构体字段顺序/插入顺序 | 待修：调整序列化顺序（JSON 语义等价，但 MIG 要求字节级可对照） |
-| REG-122 | 2026-12-01 | 真实 `~/.hive` 对照：`hive session list --json` 中非 ASCII（如 `小周`）上游输出 `小周`（json.dumps ensure_ascii），Rust 输出原字符 | serde_json 不做 ensure_ascii | 待修：CLI JSON 输出按 Python `ensure_ascii=True` 转义（MIG-06 字节对照） |
+| REG-121 | 2026-12-01 | 真实 `~/.hive` 对照：`hive queen list --json` 的 `custom` 字段键序与上游不同（上游在对象前部，Rust 在尾部） | 结构体字段顺序/插入顺序 | 已修：`catalog_entry` 将 `custom` 置于 `portrait` 前；真实 `~/.hive` 对照逐字节一致 |
+| REG-122 | 2026-12-01 | 真实 `~/.hive` 对照：`hive session list --json` 中非 ASCII（如 `小周`）上游输出 `小周`（json.dumps ensure_ascii），Rust 输出原字符 | serde_json 不做 ensure_ascii | 已修：`util::json_pretty`/`json_compact` 按 Python `ensure_ascii=True` 转义（含代理对）与默认分隔符；真实对照仅时间字段不同 |
 | REG-123 | 2026-12-01 | 对照预期：`uptime_seconds` 因两次采样时间不同而数值不同，非缺陷（仅记录） | 运行时量 | 记录性：对照测试需容忍时间字段或冻结时钟 |
+| REG-124 | 2026-12-01 | 20 个内置技能的 `location`：Rust 指向 `~/.hive/cache/skills/bundled/...`，上游指向源码包目录 | 独立二进制无源码树；内置技能打包进缓存 | 记录性（DELIVERY §3 已列）：技能集合/描述/顺序一致；路径值不可伪造为上游安装路径 |

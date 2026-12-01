@@ -99,7 +99,7 @@ fn user_skills_dir(home: &Home) -> PathBuf {
 }
 
 fn compact_json(value: &Value) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "null".to_string())
+    crate::util::json_compact(value)
 }
 
 fn json_error(error: &str) -> Output {
