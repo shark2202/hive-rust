@@ -320,4 +320,4 @@
 | MIG-06 | CLI 对齐 | GOAL MIG-06 | todo（CLI 契约已存在，需真实对照） |
 | MIG-07 | HTTP/SSE 兼容 | GOAL MIG-07 | todo（226/226 路由已覆盖，需前端/客户端对照） |
 | MIG-08 | 前端 dist 托管不变 | GOAL MIG-08 | 已修 REG-125（discover 三级候选；真实 `/` 200 字节一致），待 R33 复验 |
-| MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | todo |
+| MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | 部分：技能双跑通过（REG-127 已修）；session/colony/credentials 待做 |

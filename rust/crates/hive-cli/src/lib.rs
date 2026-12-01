@@ -293,17 +293,31 @@ pub fn hive_cred_command() -> Command {
         )
 }
 
+// Safe accessors: `get_one`/`get_flag` panic when the id is not defined for
+// this subcommand; `try_*` returns `None` instead (dispatch passes shared ids
+// such as `project-dir` to subcommands that may not declare them).
 fn flag<'a>(matches: &'a ArgMatches, id: &str) -> Option<&'a str> {
-    matches.get_one::<String>(id).map(String::as_str)
+    matches
+        .try_get_one::<String>(id)
+        .ok()
+        .flatten()
+        .map(String::as_str)
 }
 
 fn flag_bool(matches: &ArgMatches, id: &str) -> bool {
-    matches.get_flag(id)
+    matches
+        .try_get_one::<bool>(id)
+        .ok()
+        .flatten()
+        .copied()
+        .unwrap_or(false)
 }
 
 fn flag_many(matches: &ArgMatches, id: &str) -> Option<Vec<String>> {
     matches
-        .get_many::<String>(id)
+        .try_get_many::<String>(id)
+        .ok()
+        .flatten()
         .map(|values| values.cloned().collect())
 }
 
@@ -576,6 +590,7 @@ pub fn run_hive_cred(matches: &ArgMatches) -> Result<i32, CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clap::ArgAction;
     use clap::error::ErrorKind;
 
     fn find<'a>(mut command: &'a Command, path: &[&str]) -> Option<&'a Command> {
@@ -585,6 +600,16 @@ mod tests {
                 .find(|sub| sub.get_name() == *segment)?;
         }
         Some(command)
+    }
+
+    #[test]
+    fn flag_access_with_an_undefined_id_is_none() {
+        let command =
+            Command::new("t").arg(Arg::new("json").long("json").action(ArgAction::SetTrue));
+        let matches = command.try_get_matches_from(["t"]).unwrap();
+        assert_eq!(flag(&matches, "project-dir"), None);
+        assert!(!flag_bool(&matches, "project-dir"));
+        assert_eq!(flag_many(&matches, "project-dir"), None);
     }
 
     #[test]

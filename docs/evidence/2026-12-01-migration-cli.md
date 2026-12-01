@@ -42,3 +42,23 @@ uv run --no-project python scripts/migration-check.py \
 ```
 
 归一化规则：`uptime_seconds` 等时间值（REG-123）；内置技能 `location` 路径（REG-124）。
+
+## MIG-09 双向写入对照（HIVE_HOME 副本）
+
+```sh
+rsync -a --exclude cache --exclude lsp-servers ~/.hive/ /tmp/hive-mig/
+export HIVE_HOME=/tmp/hive-mig
+# Rust 写 → Python 读
+rust/hive skill fork hive.error-recovery --name mig-rust-fork --json --yes
+./hive skill list --json | jq ...   # 含 mig-rust-fork
+# Python 写 → Rust 读
+./hive skill fork hive.error-recovery --name mig-py-fork --json --yes
+rust/hive skill list --json | jq ...  # 含 mig-py-fork
+# Rust 删除 → Python 读
+rust/hive skill remove mig-py-fork --json
+rust/hive skill remove mig-rust-fork --json
+./hive skill list --json   # 两者均不存在
+```
+
+结果：双向可见、删除同步。修复 REG-127：`skill remove` 曾因 dispatch 访问未定义的
+`project-dir` 触发 clap panic（`hive-cli::flag*` 已改为 `try_get_*`，全命令安全）。

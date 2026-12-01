@@ -154,7 +154,7 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9）、`web_search_tool`（1）、`arxiv_tool`（2）、`port_scanner`（1）、`similarweb_tool`（29）、`news_tool`（7）、`web_scrape_tool`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1）、`bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5）、`prometheus_tool`（2）、`duckduckgo_tool`（3）、`youtube_transcript_tool`（2）、`attach_file_tool`（1）、`image_gen_tool`（1）、`email_tool`（2）、`linear_tool`（21）、`github_tool`（19）、`notion_tool`（13）、`jira_tool`（9）、`confluence_tool`（8）、`trello_tool`（12）、`stripe_tool`（54） |
 | 契约覆盖 | `check-tool-coverage.py` → `233/910 actions (35/110 modules ported)`，PASS |
 | crate 测试 | `cargo test -p hive-integrations` → **414 passed**（31 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 11 DuckDuckGo + 10 Email + 17 GitHub + 15 HTTP + 30 HuggingFace + 6 Attach File + 11 Image Gen + 15 Confluence + 10 Jira + 13 Linear + 18 News + 4 Port Scanner + 18 Notion + 11 Prometheus + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 25 Stripe + 5 Tech Stack + 19 Trello + 11 Web Scrape + 12 Web Search + 13 YouTube Transcript + 4 契约），0 ignored |
-| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3325 passed |
+| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3326 passed |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
 | 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910）→ **R14 PASS**（similarweb + GAP-01 reminders）→ R15–R17 FAIL → **R18 PASS**（162/3050）→ R19 FAIL → **R20 PASS**（182/3070）→ R21 FAIL → **R22 PASS**（233/3121）→ R23 FAIL → R24 FAIL → 已修 → **R25 PASS**（268/3156）→ attach/image/email + GAP-03 worker 控制已实现，待 R26 |
@@ -183,10 +183,10 @@ cd rust && cargo test -p hive-integrations
 | MIG-02 | 待做：`/api/config/*` 端点双跑对照（Python serve 启动需更长预热/看门狗，待专门 harness） |
 | MIG-03 | Fernet 双向黄金向量已有（`hive-credentials`：Python token 解密 + 固定 IV 加密逐字节一致）；4 后端互操作待端到端 |
 | MIG-04 | 待做：上游 DB 夹具打开/迁移对照 |
-| MIG-05 | 部分：CLI 读路径已对照（MIG-01）；写路径与 JSONL 格式待专门测试 |
+| MIG-05 | 部分：CLI 读路径已对照（MIG-01）；技能双向写入已对照（Rust fork→Python 可见、Python fork→Rust 可见、Rust remove→Python 消失）；其余 JSONL 格式待专门测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |
 | MIG-07 | 226/226 路由已覆盖（G3）；真实前端/客户端对照待做 |
 | MIG-08 | 已修 REG-125：`discover()` 候选为 cwd/frontend/dist → cwd/core/frontend/dist → 二进制侧；真实 `~/.hive` 下 `/` 返回 index.html **字节一致**，assets/SPA 200 |
-| MIG-09 | 待做：Python/Rust 交替读写双跑 |
+| MIG-09 | 已做技能双跑（副本）：双向写入可见、删除同步；修复 remove panic（REG-127）；session/colony/credentials 双跑待做 |
 
 复跑：`uv run --no-project python scripts/migration-check.py --python ../hive --rust rust/target/debug/hive`
