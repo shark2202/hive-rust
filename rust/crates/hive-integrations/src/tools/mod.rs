@@ -9,6 +9,7 @@ pub mod arxiv;
 pub mod attach_file;
 pub mod azure_sql;
 pub mod bigquery;
+pub mod cloudflare;
 pub mod confluence;
 pub mod csv;
 pub mod dns_security;
@@ -87,6 +88,7 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(trello::tools());
     tools.extend(stripe::tools());
     tools.extend(slack::tools());
+    tools.extend(cloudflare::tools());
     tools
 }
 
@@ -129,4 +131,5 @@ pub const PORTED_MODULES: &[&str] = &[
     "trello_tool",
     "stripe_tool",
     "slack_tool",
+    "cloudflare_tool",
 ];
