@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第四十轮
+- Date: 2026-11-30（第一轮）… 第四十一轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **FAIL**（第四十轮：pipedrive 13/redis 11/gmail 10/google_sheets 10/airtable 9（53 action、84 tests）契约/请求形状抽查一致；fmt/clippy、workspace **3647**、integrations **713**（清洁 R40 态）、coverage **484/910 (49/110)**（清洁 R40 态）、contracts、migration-check **7/7**、tracker/colony/credential/memory roundtrip、GAP-04 关闭仍成立、REG-143 更正均通过。但 **STATUS/MAP 的 MIG-09 仍写“session/colony/credentials 待做”**，与 GOAL ✅（技能/colony/会话/凭据/memory 双向通过）及四个 roundtrip 脚本不一致；另验收期间下一批未提交模块（asana/brevo/calcom/gitlab/greenhouse/pinecone）污染工作树，doc-counts 在当前树测到 754/538 而漂移（清洁 R40 为 713/484）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS、R40 FAIL。）
-- Commit: `3c21d29`（本轮 5 模块；验收期间 HEAD 到 `d68c39c`（checkpoint），工作树含下一批未提交模块）
+- Final Verdict: **PASS**（第四十一轮：R40 的 MIG-09/06 标记已同步——GOAL ✅、STATUS ✅、MAP ✅ 三处一致；asana/brevo/calcom/gitlab/greenhouse/pinecone（6×9=54 action、82 behaviour tests）契约与请求形状抽查一致，REG-148；workspace **3729 passed**、integrations **795**、coverage **538/910 (55/110)**（清洁 R41 态）、gen/credential-specs/contracts 静态检查、migration-check **7/7**、tracker/colony/credential/memory roundtrip 全绿。附注：收尾时下一批未提交改动（http.rs + aws_s3/shopify/vision/zoom）污染工作树，导致合并的 `check-contracts.sh`/`check-doc-counts.py` 在污染树无法编译；清洁 R41 的 795/538 与 STATUS 逐项核对一致。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS、R40 FAIL、R41 PASS。）
+- Commit: `3f18690`（本轮 6 模块；收尾时工作树含下一批未提交改动）
 
 ---
 
@@ -3263,6 +3263,95 @@ uv run --no-project python scripts/mig-colony-db-roundtrip.py
 uv run --no-project python scripts/mig-credential-roundtrip.py
 uv run --no-project python scripts/mig-memory-roundtrip.py
 ```
+
+---
+
+# 第四十一轮（MIG 标记同步 + asana/brevo/calcom/gitlab/greenhouse/pinecone，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `3f18690`（本轮 6 模块；收尾时工作树含下一批未提交改动）
+
+## 第四十一轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；clippy（integrations/senders/queens/cli/tracker/runtime/server-*/credentials/colony/loader）exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3729 passed**（173 目标；integrations **795**，含 6 模块 82 tests；2 个既有 doctest ignored） |
+| V3 | PASS | 6 个新模块无 `todo!`/`unimplemented!` |
+| V4 | PASS | 无 `unsafe`（`#![forbid(unsafe_code)]`） |
+| V5 | PASS | 6 模块均 `//! Trace: TOOL-04. Upstream:` |
+| V6 | PASS | 契约 6×9=54；请求形状/认证/分页/状态/投影抽查一致；REG-148 |
+| V7 | PASS | 清洁 R41 覆盖率 **538/910 (55/110)**；gen-integration-tools / gen-credential-specs `--check` exit 0；openapi 181/226、traceability 536/536 |
+| V8 | PASS（附注） | MIG-06/09 三处文本一致；STATUS 795/538 与清洁实测一致；合并 gate 受下一批未提交改动影响（附注） |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；测试断言具体 |
+
+## MIG 标记复核（三处一致）
+
+- GOAL.md:180 MIG-06 ✅“7 项 CLI 字节一致 + 其余命令契约测试”；STATUS.md:189 ✅ 同；MAP.md:324 ✅ migration-check 7/7 + 契约测试。
+- GOAL.md:183 MIG-09 ✅“技能、colony、会话、凭据、memory 双向通过；差异均已登记”；STATUS.md:192 ✅ 同；MAP.md:327 ✅“技能/colony/会话/凭据/memory（4 个 roundtrip 脚本）”。
+
+## 六个模块（54 action / 82 tests）
+
+| 模块 | 契约 | tests | 抽查要点 |
+| --- | --- | --- | --- |
+| asana | 9 | 14 | `https://app.asana.com/api/1.0` + Bearer；GET 状态映射，POST/PUT 包 `{"data":...}`；`limit` 1..=100 |
+| brevo | 9 | 13 | `https://api.brevo.com/v3` + `api-key`；401/403/404/429；`limit` 1..=1000 + offset |
+| calcom | 9 | 14 | `https://api.cal.com/v1`；`apiKey` 作为首个 query；状态表 + `Cal.com API error (HTTP N)` |
+| gitlab | 9 | 14 | 默认 `https://gitlab.com`（`GITLAB_URL` 覆盖）；`per_page` 1..=100；`GitLab API error N: <body[:500]>` |
+| greenhouse | 9 | 14 | `https://harvest.greenhouse.io/v1` + Basic `base64("<token>:")`；`per_page` 1..=500；200/201 |
+| pinecone | 9 | 13 | 控制面 `https://api.pinecone.io` + `2025-04`；数据面 `{index_host}`；`top_k` 1..=10000 |
+
+REG-148 记录的差异（非 JSON 成功体、GitLab 非整数 assignee、Cal.com message 非字符串、畸形响应回退、传输文本）符合 ADR-025。
+
+## MIG 复跑
+
+```
+migration-check: PASS (7/7)
+mig-tracker-roundtrip: PASS
+mig-colony-db-roundtrip: PASS
+mig-credential-roundtrip: PASS
+mig-memory-roundtrip: PASS
+```
+
+## 环境说明（合并 gate 受污染）
+
+收尾期间另一 worker 在未提交状态加入下一批改动（`http.rs` 修改 + `aws_s3/shopify/vision/zoom` 未跟踪），使 `check-contracts.sh` 内的 `cargo run --example dump-catalog` 编译失败（exit 101），`check-doc-counts.py` 因此报 “cargo test did not pass”。这不是 R41 产物问题，清洁 R41 证据：
+
+- workspace 日志（本轮运行未含下一批）：3729 passed；integrations 求和 = **795**（含 `behaviour.rs` 8）。
+- 覆盖率在污染前测得 **538/910 (55/110)**（与 STATUS 一致）。
+- `gen-integration-tools.py --check`、`gen-credential-specs.py --check` exit 0；openapi/cli-surface/traceability 检查通过。
+- STATUS.md:155/156 为 538/910、**795 passed**，与清洁实测一致。
+
+建议下一批提交后重跑 `bash scripts/check-contracts.sh` 与 `check-doc-counts.py` 取得完整 exit 0。
+
+## 缺陷与缺口（均非阻断）
+
+1. 环境：下一批未提交改动导致合并 gate 在污染树无法跑通（清洁 R41 等价证据已逐项核对）。
+2. 54 个 action 为契约测试 + behaviour 全量请求断言 + helper 抽查，未逐条复刻请求体。
+3. 收尾 HEAD 仍 `3f18690`，工作树含下一批未提交文件（`http.rs` M、`aws_s3/shopify/vision/zoom` 未跟踪）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-credentials -p hive-colony -p hive-loader --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations && cd ..
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+uv run --no-project python scripts/mig-colony-db-roundtrip.py
+uv run --no-project python scripts/mig-credential-roundtrip.py
+uv run --no-project python scripts/mig-memory-roundtrip.py
+```
+
 
 
 

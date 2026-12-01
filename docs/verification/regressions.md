@@ -152,3 +152,4 @@
 | REG-146 | 2026-12-01 | Redis：`rediss://`/`unix://` URL 拒绝（无 async TLS/Unix 传输），query 串忽略；传输错误文本为 Rust I/O；其余命令/超时/INFO 解析对齐 | 传输层/库差异 | 记录性（ADR-025）；RESP2 直连实现，无新依赖 |
 | REG-147 | 2026-12-01 | Pipedrive/Gmail/Google Sheets/Airtable：`account` 不路由；成功体非法 JSON 显式错误；Gmail MIME 非字节级（REG-086 类）；`created_after` ISO 常见形式 | 适配/库差异 | 记录性 |
 | REG-148 | 2026-12-01 | Asana/Brevo/Cal.com/GitLab/Greenhouse/Pinecone 差异：成功体非 JSON 显式错误；GitLab 非整数 assignee 显式错误；Cal.com message 非字符串表示；畸形响应回退默认；传输文本差异 | 适配/异常语义（ADR-025） | 记录性：请求形状/分页/投影/截断/脱敏已对齐 |
+| REG-149 | 2026-12-01 | Shopify/Vision/Zoom/S3/Calendar/Calendly 差异：凭据 adapter 优先/环境兜底；`account` 不路由；诊断文本/无效 JSON 显式错误；Meet requestId 随机形态；S3 XML 最小解析器；Calendar ISO 变体限制 | 适配/库差异（ADR-025） | 记录性：请求形状/SigV4/分页/投影/脱敏已对齐 |

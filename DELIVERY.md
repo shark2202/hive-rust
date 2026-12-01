@@ -59,7 +59,7 @@ rust-anything app replay . --build rust/target/debug/hive  # 1/1 (Rust)
 
 | 项 | 状态 |
 | --- | --- |
-| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**：契约 110 模块 / 910 action；已交付 55/110 模块、538/910 action（详见 STATUS §7），独立 verifier R39 PASS（GAP-04 已关闭）；另交付 GAP-05 `hive-senders`（56 tests）、GAP-01 任务提醒（hive-tasks 142 tests）、GAP-03 worker 控制（hive-server-queens 52 tests，注入式）；详见 `STATUS.md` §7、`MAP.md` P2 |
+| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**：契约 110 模块 / 910 action；已交付 61/110 模块、589/910 action（详见 STATUS §7），独立 verifier R39 PASS（GAP-04 已关闭）；另交付 GAP-05 `hive-senders`（56 tests）、GAP-01 任务提醒（hive-tasks 142 tests）、GAP-03 worker 控制（hive-server-queens 52 tests，注入式）；详见 `STATUS.md` §7、`MAP.md` P2 |
 | `core/frontend` dashboard 源码重写 | 不重写；由服务端托管外部 `frontend/dist` |
 | 真实 LLM/供应商端到端 | 测试用本地假服务；真实供应商需人工验收 |
 | 更多 `rust-anything app` 用例 | 目前只有可移植的 version；状态型用例需可移植夹具 |

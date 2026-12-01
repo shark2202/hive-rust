@@ -350,7 +350,7 @@ async fn request(
     let mut query = Vec::new();
     let mut body = None;
     match method {
-        HttpMethod::Get | HttpMethod::Delete => query = params,
+        HttpMethod::Get | HttpMethod::Delete | HttpMethod::Head => query = params,
         HttpMethod::Post => {
             headers.push(("Idempotency-Key".to_string(), idempotency_key()));
             headers.push((

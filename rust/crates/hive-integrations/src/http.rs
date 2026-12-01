@@ -31,6 +31,8 @@ pub enum HttpMethod {
     Patch,
     /// PUT (Jira/Confluence page updates, Trello card moves).
     Put,
+    /// HEAD (AWS S3 `s3_get_object_metadata`).
+    Head,
 }
 
 impl HttpMethod {
@@ -42,6 +44,7 @@ impl HttpMethod {
             Self::Delete => reqwest::Method::DELETE,
             Self::Patch => reqwest::Method::PATCH,
             Self::Put => reqwest::Method::PUT,
+            Self::Head => reqwest::Method::HEAD,
         }
     }
 
@@ -53,6 +56,7 @@ impl HttpMethod {
             Self::Delete => "DELETE",
             Self::Patch => "PATCH",
             Self::Put => "PUT",
+            Self::Head => "HEAD",
         }
     }
 }

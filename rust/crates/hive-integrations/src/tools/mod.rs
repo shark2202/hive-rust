@@ -10,10 +10,13 @@ pub mod arxiv;
 pub mod asana;
 pub mod attach_file;
 pub mod attio;
+pub mod aws_s3;
 pub mod azure_sql;
 pub mod bigquery;
 pub mod brevo;
 pub mod calcom;
+pub mod calendar;
+pub mod calendly;
 pub mod cloudflare;
 pub mod confluence;
 pub mod csv;
@@ -46,6 +49,7 @@ pub mod prometheus;
 pub mod redis;
 pub mod redshift;
 pub mod risk_scorer;
+pub mod shopify;
 pub mod similarweb;
 pub mod slack;
 pub mod snowflake;
@@ -56,10 +60,12 @@ pub mod tech_stack;
 pub mod telegram;
 pub mod time;
 pub mod trello;
+pub mod vision;
 pub mod web_scrape;
 pub mod web_search;
 pub mod wikipedia;
 pub mod youtube_transcript;
+pub mod zoom;
 
 mod pyjson;
 
@@ -125,6 +131,12 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(gitlab::tools());
     tools.extend(greenhouse::tools());
     tools.extend(pinecone::tools());
+    tools.extend(aws_s3::tools());
+    tools.extend(calendar::tools());
+    tools.extend(calendly::tools());
+    tools.extend(shopify::tools());
+    tools.extend(vision::tools());
+    tools.extend(zoom::tools());
     tools
 }
 
@@ -186,4 +198,10 @@ pub const PORTED_MODULES: &[&str] = &[
     "gitlab_tool",
     "greenhouse_tool",
     "pinecone_tool",
+    "aws_s3_tool",
+    "calendar_tool",
+    "calendly_tool",
+    "shopify_tool",
+    "vision_tool",
+    "zoom_tool",
 ];
