@@ -18,10 +18,6 @@ upstream `aden-hive` release with the `-rs.N` port revision (ADR-016).
     `openmeteo_tool.weather_get_current` / `weather_get_forecast`。
 - ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）。
 
-## [Unreleased]
-
-### Added
-
 - G5 `tools/` (Phase 2): 36/110 modules, 284/910 actions implemented in
   `hive-integrations` (time/wikipedia/openmeteo/risk/subdomain/csv/docker_hub/
   http_headers/tech_stack/huggingface/web_search/arxiv/port_scanner/dns/ssl/
