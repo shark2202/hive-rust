@@ -7,10 +7,13 @@
 
 pub mod airtable;
 pub mod arxiv;
+pub mod asana;
 pub mod attach_file;
 pub mod attio;
 pub mod azure_sql;
 pub mod bigquery;
+pub mod brevo;
+pub mod calcom;
 pub mod cloudflare;
 pub mod confluence;
 pub mod csv;
@@ -20,9 +23,11 @@ pub mod duckduckgo;
 pub mod email;
 pub mod freshdesk;
 pub mod github;
+pub mod gitlab;
 pub mod gmail;
 pub mod google_docs;
 pub mod google_sheets;
+pub mod greenhouse;
 pub mod http_headers;
 pub mod hubspot;
 pub mod huggingface;
@@ -34,6 +39,7 @@ pub mod microsoft_graph;
 pub mod news;
 pub mod notion;
 pub mod openmeteo;
+pub mod pinecone;
 pub mod pipedrive;
 pub mod port_scanner;
 pub mod prometheus;
@@ -113,6 +119,12 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(google_sheets::tools());
     tools.extend(pipedrive::tools());
     tools.extend(redis::tools());
+    tools.extend(asana::tools());
+    tools.extend(brevo::tools());
+    tools.extend(calcom::tools());
+    tools.extend(gitlab::tools());
+    tools.extend(greenhouse::tools());
+    tools.extend(pinecone::tools());
     tools
 }
 
@@ -168,4 +180,10 @@ pub const PORTED_MODULES: &[&str] = &[
     "google_sheets_tool",
     "pipedrive_tool",
     "redis_tool",
+    "asana_tool",
+    "brevo_tool",
+    "calcom_tool",
+    "gitlab_tool",
+    "greenhouse_tool",
+    "pinecone_tool",
 ];

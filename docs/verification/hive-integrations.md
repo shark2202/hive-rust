@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十九轮
+- Date: 2026-11-30（第一轮）… 第四十轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十九轮：GAP-04 关闭——`worker_profile_schema`（序列化字段集合==schema 8 属性、`required=["name"]`、可选省略）与 `worker_schema_contract`（build_meta 形状 worker.json 经 `hive_loader` 加载）均通过；凭据跨语言脚本 **PASS**（Rust POST→Python 解密 `slack/work`→Python 写 `hubspot/team`→Rust inspect/browse 可见）；telegram 13/google_docs 11/intercom 11/microsoft_graph 11（46 action、76 tests）契约/请求形状抽查一致，`send_bytes` 纯增量；workspace **3563 passed**、integrations **629**、coverage **431/910 (44/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check **7/7**、tracker/colony/credential roundtrip 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS。）
-- Commit: `7450568`（本轮基准；收尾时 HEAD `f2ba398` 仅 MAP/TIME/regressions（REG-143/144，worker/memory 磁盘格式），未触及本轮产物）
+- Final Verdict: **FAIL**（第四十轮：pipedrive 13/redis 11/gmail 10/google_sheets 10/airtable 9（53 action、84 tests）契约/请求形状抽查一致；fmt/clippy、workspace **3647**、integrations **713**（清洁 R40 态）、coverage **484/910 (49/110)**（清洁 R40 态）、contracts、migration-check **7/7**、tracker/colony/credential/memory roundtrip、GAP-04 关闭仍成立、REG-143 更正均通过。但 **STATUS/MAP 的 MIG-09 仍写“session/colony/credentials 待做”**，与 GOAL ✅（技能/colony/会话/凭据/memory 双向通过）及四个 roundtrip 脚本不一致；另验收期间下一批未提交模块（asana/brevo/calcom/gitlab/greenhouse/pinecone）污染工作树，doc-counts 在当前树测到 754/538 而漂移（清洁 R40 为 713/484）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS、R40 FAIL。）
+- Commit: `3c21d29`（本轮 5 模块；验收期间 HEAD 到 `d68c39c`（checkpoint），工作树含下一批未提交模块）
 
 ---
 
@@ -3174,6 +3174,96 @@ uv run --no-project python scripts/mig-credential-roundtrip.py
 cd rust && cargo test -p hive-colony --test worker_profile_schema \
   && cargo test -p hive-loader --test worker_schema_contract && cd ..
 ```
+
+---
+
+# 第四十轮（pipedrive/redis/gmail/google_sheets/airtable + MIG-09 复核，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**（仅 MIG-09 标记一致性未满足；模块/门禁/GAP-04 均 PASS）
+- Commit: `3c21d29`（本轮 5 模块；验收期间 HEAD 到 `d68c39c`（checkpoint），工作树含下一批未提交模块）
+
+## 第四十轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；clippy（integrations/senders/queens/cli/tracker/runtime/server-*/credentials/colony/loader）exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3647 passed**（167 目标；integrations **713**（含 behaviour.rs 8），本次运行未包含下一批模块；2 个既有 doctest ignored） |
+| V3 | PASS | 5 个新模块无 `todo!`/`unimplemented!` |
+| V4 | PASS | 无 `unsafe`（`#![forbid(unsafe_code)]`） |
+| V5 | PASS | 5 个模块均 `//! Trace: TOOL-04. Upstream:` |
+| V6 | PASS | 契约 13/11/10/10/9（53）；请求形状抽查一致；MIG 脚本通过；GAP-04 仍成立；REG-143 更正属实 |
+| V7 | PASS | 清洁 R40 态覆盖率 **484/910 (49/110)**（git archive 3c21d29）；contracts PASS（credential-specs up to date） |
+| V8 | **FAIL** | STATUS/MAP 的 MIG-09 仍写“session/colony/credentials 待做”，与 GOAL ✅ 及 roundtrip 脚本不一致；doc-counts 在当前污染工作树测到 754/538 而漂移（清洁 R40 为 713/484） |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；测试断言具体 |
+
+## 五个模块（53 action / 84 tests）
+
+- 契约：pipedrive **13**、redis **11**、gmail **10**、google_sheets **10**、airtable **9**；行为测试 18/18/20/14/14。
+- 请求形状抽查：
+  - Pipedrive：`PIPEDRIVE_DOMAIN`（默认 `https://api.pipedrive.com/v1`，补 scheme/去尾 `/`），每次请求 query 以 `api_token` 开头。
+  - Gmail：`https://gmail.googleapis.com/gmail/v1/users/me`；ASCII MIME 头序/`MIME-Version`/7bit|base64 逐字节，`raw` URL-safe base64。
+  - Google Sheets：`https://sheets.googleapis.com/v4/spreadsheets`；`values` 2-D JSON 字符串、`batchUpdate`、`values`/`valueInputOption` 顺序。
+  - Airtable：`https://api.airtable.com/v0` + Bearer；`records`/`typecast`、`maxRecords`/`offset`/`has_more`、`HTTP <status>: <body[:500]>`。
+  - Redis：RESP2 直接 `tokio::net::TcpStream`（无新依赖）、`socket_timeout=10s`、INFO 解析；`rediss://`/`unix://` 拒绝（REG-146）。
+- REG-142/146/147 差异（account 不路由、非 JSON、MIME 非字节级、Google 图片 scheme 哈希序、ISO 常见形式、Redis 传输文本）符合 ADR-025。
+
+## MIG 复跑
+
+```
+migration-check: PASS (7/7)
+mig-tracker-roundtrip: PASS
+mig-colony-db-roundtrip: PASS
+mig-credential-roundtrip: PASS
+mig-memory-roundtrip: PASS
+```
+
+## GAP-04 / REG-143 / MIG-09 复核
+
+- GAP-04 关闭仍成立：R40 workspace 日志中 `serialized_profile_fields_match_the_contract` 与 `build_meta_shape_loads_into_a_worker_definition` 均 **ok**；R39 结论不变。
+- REG-143 更正属实：`hive-colony::runtime::write_worker_meta` 写入 12 字段——`worker_id/queen_session_id/queen_name/colony_id/spawned_at/task[:500]/profile_name/batch_id(空→null)/batch_index/batch_size/worker_seq/goal(null)`，与上游 `_meta` 对应。
+- **MIG-09（FAIL）**：
+  - GOAL.md:183 标 ✅“技能、colony、会话、凭据、memory 双向通过；差异均已登记”。
+  - 证据/脚本：skills（migration-cli.md）、session（`session list --cold` + 会话双向证据）、colony（`mig-colony-db-roundtrip.py`）、credentials（`mig-credential-roundtrip.py`）、memory（`mig-memory-roundtrip.py`）——本轮四个脚本全部 PASS。
+  - 但 STATUS.md:192 仍为“session/colony/credentials 双跑待做”，MAP.md:326 为“部分…待做”。三处标记不一致，故该项 FAIL。
+
+## 环境说明（gate 污染）
+
+验收期间另一 worker 在未提交状态加入下一批模块（`asana/brevo/calcom/gitlab/greenhouse/pinecone`，`mod.rs` 已修改、源/测试未跟踪）。因此：
+
+- R40 workspace 运行未包含这些模块（其测试未出现在日志），**3647** 为清洁 R40 值；integrations 由日志求和 = 713（705 + `behaviour.rs` 8）。
+- 当前工作树覆盖率与 doc-counts 测到 **754 passed / 538/910 (55/110)**，故 `check-doc-counts.py` 以 exit 1 报漂移；这不属于 R40 产物。清洁 R40 覆盖率用 `git archive 3c21d29` 复算为 **484/910 (49/110)**。
+
+## 缺陷与缺口
+
+1. **阻断（V8）**：STATUS/MAP MIG-09 标记未随 GOAL/证据更新（仍写 session/colony/credentials 待做）——请同步为“技能/colony/会话/凭据/memory 双向通过”。
+2. 环境：下一批未提交模块导致 doc-counts 当前树漂移；待该批提交并更新 STATUS 后复跑 doc-counts（清洁 R40 值 713/484 已独立验证）。
+3. 53 个 action 为契约测试 + behaviour 全量请求断言 + helper 抽查，未逐条复刻请求体。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-credentials -p hive-colony -p hive-loader --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations && cd ..
+# 清洁 R40 覆盖率（若工作树被下一批污染）：
+#   rm -rf /tmp/r40-clean && mkdir -p /tmp/r40-clean
+#   git archive 3c21d29 | tar -x -C /tmp/r40-clean
+#   cd /tmp/r40-clean && uv run --no-project python scripts/check-tool-coverage.py
+
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+uv run --no-project python scripts/mig-colony-db-roundtrip.py
+uv run --no-project python scripts/mig-credential-roundtrip.py
+uv run --no-project python scripts/mig-memory-roundtrip.py
+```
+
 
 
 
