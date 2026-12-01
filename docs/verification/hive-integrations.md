@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十五轮
+- Date: 2026-11-30（第一轮）… 第三十六轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **FAIL**（第三十五轮：MIG-03 凭据目录迁移的 CLI 面通过——`hive-cred browse --json` 5,115 B 与 Python **sha256 相同**，`inspect` slack/cloudflare/airtable_pat 等一致，114 个名称全等，`gen-credential-specs.py --check`/contracts/coverage/doc-counts/migration-check/roundtrip 全绿；但**生成目录与 Python `CREDENTIAL_SPECS` 在 7 个字段上不一致**（freshdesk/freshdesk_domain 的 `tools` 17→[]、postgres/mattermost 的 `health_check_endpoint` None→""、postgres `health_check_method` None→"GET"、telegram `aden_provider_name` None→""），且验收期间新增的 `c81e0c3` 把目录接入 `/api/credentials/specs` 后，与 Python 有 **12 处字段差异**（2×freshdesk tools、10×`credential_group`），REG-130/证据/提交信息“字段值一致、字节差仅空白”不实。见文末「第三十五轮」。）
-- Commit: `c81e0c3`（验收期间 HEAD 从提交说明的 `f86afb7` 前进到 `c81e0c3`「serve upstream credential specs」；目录本身在 f86afb7）
+- Final Verdict: **PASS**（第三十六轮：`slack_tool` 51 action/71 tests（信封/error_code、upload 三步、DM、analysis/context/team stats、search 用户 token、脱敏）通过；凭据目录全字段修复——Python `CREDENTIAL_SPECS` vs 生成契约 **114/114、0 diff**，真实 `/api/credentials/specs` 115 行字段 **0 diff**；GAP-02 `agent_bridge` + queen chat 会话注册表（builtins + colony tracker）测试通过；MIG-07 九端点证据复核（skills 仅 REG-124 location、`/api/version` 为 REG-134 契约缺口）；workspace **3399 passed**、integrations **485**、coverage **284/910 (36/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check 5/5、roundtrip 全绿。附注：HTTP specs 的字节差还包含 ensure_ascii 转义与行序（前端自排序，非契约），"仅空白"措辞不精确。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS。）
+- Commit: `4a2eeae`（验收开始时干净；收尾时 HEAD 已前进到 `92dd6aa`，后续提交仅改 `hive-skills`（MIG-05/REG-124 checkout 路径）与 STATUS/evidence/regressions，未触及本轮 Slack/凭据/GAP-02/MIG-07 产物）
 
 ---
 
@@ -2817,6 +2817,97 @@ diff -q /tmp/py_browse.json /tmp/rs_browse.json
 
 # /api/credentials/specs 双跑（Python/Rust serve）后比较字段
 ```
+
+---
+
+# 第三十六轮（slack + 凭据目录全字段 + GAP-02 + MIG-07，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `4a2eeae`（验收开始时干净；收尾时 HEAD 已前进到 `92dd6aa`，后续提交仅改 `hive-skills`（MIG-05/REG-124 checkout 路径）与 STATUS/evidence/regressions，未触及本轮 Slack/凭据/GAP-02/MIG-07 产物）
+
+## 快照
+
+`slack.rs`（51 action，3077 行）+ `behaviour_slack.rs`（71）；凭据生成器修复（模块常量/Option/credential_group）；`hive-tracker::agent_bridge` + `hive-server-runtime` queen chat 会话注册表；MIG-07 九端点证据。REG-131..135。
+
+## 第三十六轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-server-global -p hive-server-browser -p hive-credentials --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3399 passed**（150 目标，exit 0；integrations **485**，Slack 71；2 个既有 doctest ignored） |
+| V3 | PASS | 相关 crate 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 相关 crate `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | `slack.rs`（TOOL-05）、`agent_bridge.rs`（GAP-02）、runtime（SRV-03/08）Trace 齐全 |
+| V6 | PASS | Slack 契约/流程/信封/脱敏一致；凭据 114/114 与端点 115 行字段 0 diff（序列化差异见附注） |
+| V7 | PASS | `gen-integration-tools.py --check` 0；覆盖率 **284/910 (36/110)** PASS；`check-contracts.sh` PASS（含 credential-specs `--check`） |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（485 passed / 284/910）；STATUS/MAP/REG-131..135 与实测一致；“字节仅空白”措辞不精确（附注） |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；测试断言完整 JSON/请求/错误码 |
+
+## Slack（51 action）
+
+- 契约 JSON `slack_tool` **51** 条；`behaviour_slack` 中注册测试 `tools.len()==51`；71 tests 全过。
+- 信封：非 200 → `{"error":"HTTP error <status>: <body>"}`；`ok` 非真 → `{"error","error_code"}`；8 条友好文本（invalid_auth/token_revoked/channel_not_found/not_in_channel/is_archived/msg_too_long/ratelimited/missing_scope(needed)）+ 未知 `Slack API error: <code>`；`search.messages` 的 `not_allowed_token_type` 提示与 help 逐字。
+- 多步流程：`upload_file` 三步（GET `files.getUploadURLExternal` filename+byte length → POST upload_url `application/octet-stream` 60s → POST `files.completeUploadExternal` `files[{id,title}]`/`channel_id`/`initial_comment`，失败文本与 `success/file` 投影一致）；`send_dm`（`conversations.open`→`chat.postMessage`，失败 "Failed to open DM channel"）；`get_messages_for_analysis`（history + 线程回复 skip parent + note）；`get_conversation_context`（users.info 缓存/real_name）；`get_team_stats`（team.info + users.list limit 1）；`search_messages` 使用用户 token；`trigger_workflow` 无头、非 200 文本。
+- 脱敏：bot/user token 与 workflow webhook URL 在传输错误中以 `[REDACTED]` 替换（测试 `slack_network_error_redacts_bot_token`、`slack_trigger_workflow_redacts_webhook_url`）。
+- REG-133 记录的差异（account 不路由、非 JSON/嵌套非对象、serde 文本、`SLACK_USER_TOKEN` 回退、trigger 头）属适配/库文本，结构化请求与错误码已对齐（ADR-025）。
+
+## 凭据目录全字段
+
+- Python `CREDENTIAL_SPECS` vs `contracts/credential-specs.json`：名称 **114/114**，16 字段 **0 diff**；freshdesk/freshdesk_domain `tools`=17、postgres endpoint/method=`None`、telegram provider=`None`、`credential_group` 均正确（R35 的 7 处已修）。
+- 真实双跑 `/api/credentials/specs`：两侧 200/115 行，`credential_id` 集合相同，**字段（含 available）0 diff**；字节 103,897 vs 99,944。
+- 附注：整 JSON 解析后 `specs` 数组**行序不同**（Python `CREDENTIAL_SPECS` 插入序 vs Rust 按名称排序）；排序后完全相等。前端 `core/frontend/src/pages/credentials.tsx:197` 会自行排序，属非契约顺序。字节差还包含 `ensure_ascii` 转义（Python `’` vs Rust 字面 `’`），REG-126 的原因描述已含 `ensure_ascii=True`，但“仅空白”不精确。
+
+## GAP-02
+
+`hive_tracker::agent_bridge::register_into` 把 tracker `Registry` 适配为 `hive_tools::ToolRegistry`（定义/参数/执行 JSON）；`hive-server-runtime` 的 `session_tool_registry` 为每次 queen chat 构建 builtins +（有 colony 时）`register_tracker_tools(..., "queen")` 并注入 `ToolExecutor`/`AgentLoop`（runtime lib.rs:202/324/328）。测试通过：`session_registry_has_builtins_and_colony_tracker_tools`（无 colony 无 tracker_sql、有 colony 有）与 `registers_tracker_tools_and_executes_through_the_runtime`（名称/schema 对等、无绑定执行返回 error）。REG-132 如实注明 worker 路径与其他入口待接。
+
+## MIG-07 九端点
+
+证据表（health/sessions/queens/colonies/config×3/skills/version）：我复核 `/api/skills` 两侧 195/195 同名同序、仅 20 个内置 `location`（REG-124）；`/api/version` Python 为 SPA HTML、Rust 为 JSON（REG-134，openapi 契约缺口，前端不调用）；config/health 语义一致（REG-126 空白/转义）。REG-135 文本真实。
+
+## 缺陷与缺口（均非阻断）
+
+1. **序列化措辞：** 端点字节差并非“仅空白”，还包含 `ensure_ascii` 转义与 specs 行序（前端自排序）；建议修正 REG-126/证据措辞，或生成时保留上游顺序。
+2. **GAP-02 部分：** worker 路径与其他 queen 入口未接（REG-132 已注明）。
+3. **`/api/version`：** 上游无该路由（SPA fallback），Rust 按 openapi 返回 JSON；REG-134/135 已登记，前端不调用。
+4. **流程：** 验收后期另一 worker 开始修改工作树（STATUS/regressions/hive-skills），本轮结论锚定 `4a2eeae`。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-server-global -p hive-server-browser -p hive-credentials --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-tool-coverage.py
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+
+# 凭据全字段（0 diff）
+cd /Users/mac/hive && /Users/mac/hive/.venv/bin/python - <<'PY'
+import sys, json, dataclasses
+sys.path.insert(0, '/Users/mac/hive/tools/src')
+from aden_tools.credentials import CREDENTIAL_SPECS
+d=json.load(open('/Users/mac/hive/hive_rust/contracts/credential-specs.json'))
+by={e['name']:e for e in d['specs']}
+fields=[f.name for f in dataclasses.fields(CREDENTIAL_SPECS['slack'])]
+print("names_equal", set(CREDENTIAL_SPECS)==set(by))
+print("diffs", sum(1 for n,s in CREDENTIAL_SPECS.items() for f in fields if getattr(s,f)!=by[n].get(f)))
+PY
+
+# /api/credentials/specs 双跑后按名称比较字段（0 diff；行序/转义差异见 REG-126）
+# 启动 Python/Rust serve 后：
+# curl -s localhost:PY/api/credentials/specs > /tmp/py_specs.json
+# curl -s localhost:RS/api/credentials/specs > /tmp/rs_specs.json
+```
+
 
 
 

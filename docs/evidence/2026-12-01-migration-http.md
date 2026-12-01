@@ -19,7 +19,7 @@ dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets
 
 - Python 200，115 行；Rust（ADR-026 目录注入后）200，115 行。
 - 修复后：115 行、id 集合一致、**全字段 0 diff**（freshdesk tools 17、credential_group 10 行、None 语义均对齐）。
-- 字节差异仅 JSON 空白（REG-126），语义一致。
+- 字节差异来自空白、非 ASCII 转义与 specs 行序（前端自行排序）；同集合/同字段/同值（REG-126）。
 
 ## MIG-07：核心端点九项对照（2026-12-01）
 
