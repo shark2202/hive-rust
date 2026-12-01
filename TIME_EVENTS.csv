@@ -81,3 +81,4 @@ time,event,actor,detail
 2026-12-01T19:19:00,checkpoint,coordinator,"telegram/google_docs/intercom/graph 431/910 wired; tests 76; worker finishing clippy fix"
 2026-12-01T19:22:00,checkpoint,coordinator,"R38 fixes: GAP-04 schema tests + credential roundtrip; telegram batch 431/910 committed; worker: pipedrive/redis/gmail/sheets/airtable; R39 in progress"
 2026-12-01T19:36:00,checkpoint,coordinator,"R39 PASS; GAP-04 closed; next batch pipedrive/redis/gmail/sheets/airtable in progress"
+2026-12-01T19:50:00,checkpoint,coordinator,"batch pipedrive/redis/gmail/sheets/airtable committed (484/910, 713 tests); next batch asana/brevo/calcom/gitlab/greenhouse/pinecone; R40 in progress"
