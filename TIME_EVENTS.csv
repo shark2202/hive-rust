@@ -75,3 +75,4 @@ time,event,actor,detail
 2026-12-01T17:54:00,checkpoint,coordinator,"CP7 ledger; workers: local credentials, freshdesk/attio/hubspot"
 2026-12-01T17:56:00,goal,coordinator,"ADR-027: migration acceptance via rerunnable scripts + real-HOME comparison"
 2026-12-01T17:57:00,note,coordinator,"修正：此前误写 18:00-20:20 的未来时间戳，已按真实时钟归位；此后只记实测时间"
+2026-12-01T18:55:00,checkpoint,coordinator,"GAP-03 default injection (200); freshdesk/attio/hubspot + local credentials committed; R38 in progress"
