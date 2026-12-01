@@ -312,7 +312,7 @@
 
 | ID | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
-| MIG-01 | 同一 `HIVE_HOME` 启动与读取 | GOAL MIG-01 | 初查（真实 `~/.hive`）：colony list 逐字节一致；queen 键序差（REG-121）、session 非 ASCII 转义差（REG-122）→ 已修（REG-121/122）：queen/session/colony/mcp 真实对照逐字节一致；skill 除 20 个内置 `location`（REG-124）外一致；evidence: docs/evidence/2026-12-01-migration-cli.md；待 R32 独立复验 |
+| MIG-01 | 同一 `HIVE_HOME` 启动与读取 | GOAL MIG-01 | 初查（真实 `~/.hive`）：colony list 逐字节一致；queen 键序差（REG-121）、session 非 ASCII 转义差（REG-122）→ 已修（REG-121/122）：queen/session/colony/mcp 真实对照逐字节一致；skill 除 20 个内置 `location`（REG-124）外一致；evidence: docs/evidence/2026-12-01-migration-cli.md；`scripts/migration-check.py` 5/5 PASS；待 R32 独立复验 |
 | MIG-02 | 配置兼容与保留未知键 | GOAL MIG-02 | todo |
 | MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | todo（`hive-credentials` 已有 Fernet 向量，需双向互操作） |
 | MIG-04 | SQLite schema/迁移互操作 | GOAL MIG-04 | todo |

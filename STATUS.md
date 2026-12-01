@@ -169,5 +169,6 @@ cd /Users/mac/hive/hive_rust
 uv run --no-project python scripts/gen-integration-tools.py --check
 uv run --no-project python scripts/check-tool-coverage.py
 uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python ../hive --rust rust/target/debug/hive
 cd rust && cargo test -p hive-integrations
 ```

@@ -26,3 +26,19 @@ hive_rust/rust/target/debug/hive queen list --json > /tmp/rs.json
 diff -q /tmp/py.json /tmp/rs.json
 # skill 列表：归一化 location 后比较
 ```
+
+## 自动化对照（`scripts/migration-check.py`）
+
+```sh
+cd /Users/mac/hive/hive_rust
+uv run --no-project python scripts/migration-check.py \
+  --python /Users/mac/hive/hive --rust rust/target/debug/hive
+# PASS hive queen list --json
+# PASS hive colony list --json
+# PASS hive mcp list --json
+# PASS hive session list --json
+# PASS hive skill list --json
+# migration-check: PASS (5/5)
+```
+
+归一化规则：`uptime_seconds` 等时间值（REG-123）；内置技能 `location` 路径（REG-124）。
