@@ -10,7 +10,7 @@
 | `/api/config/models` | 200 | 200 | 同上 |
 | `/api/config/rate-limits` | 200 | 200 | 同上 |
 | `/api/health` | 200 JSON | 200 JSON | 字段一致（Python 多 `?`/时间字段；同为 JSON 语义） |
-| `/`（dashboard） | **200**（`core/frontend/dist/index.html`） | **404** | **不一致**：Rust `discover()` 未查 `core/frontend/dist` → REG-125，需修复（MIG-08） |
+| `/`（dashboard） | 200（`core/frontend/dist/index.html`） | **200**（修复 REG-125 后） | **字节一致**（sha256 相同，450 B）；assets 与 SPA 路由均 200 |
 
 说明：HTTP JSON 的空白/转义差异不影响前端（JSON 解析语义一致），按 REG-126 记录；
-dashboard 404 属真实兼容缺口，必须修复后才能关闭 MIG-08。
+dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets/SPA 200 → MIG-08 关闭。
