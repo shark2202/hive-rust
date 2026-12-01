@@ -8,6 +8,7 @@
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use axum::Router;
 use hive_home::Home;
@@ -86,7 +87,12 @@ pub fn build_app_with_state(state: AppState) -> Router {
     let queens = hive_server_queens::router().with_state(
         hive_server_queens::GroupState::new(home.clone())
             .with_defaults(defaults)
-            .with_sessions(runtime.clone()),
+            .with_sessions(runtime.clone())
+            // GAP-03: disk-backed worker control (pid/pgid workers); in-process
+            // workers still answer Unsupported until the runtime injects its own.
+            .with_worker_control(Arc::new(
+                hive_server_queens::worker_control::DiskWorkerControl::new(home.clone()),
+            )),
     );
     // ADR-026: the generated upstream credential catalog is available, so the
     // specs endpoint serves 114 rows instead of upstream's missing-import 500.

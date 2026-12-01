@@ -114,7 +114,7 @@
 | REG-108 | 2026-12-01 | arxiv 下载目录固定 `temp_dir/arxiv_papers`，跨进程/重复运行会复用旧文件；上游为 per-process `TemporaryDirectory` | 简化实现 | 已修：目录名含进程 id（`arxiv_papers_<pid>`），与上游生命周期语义一致 |
 | REG-109 | 2026-12-01 | 契约生成器把常量默认值输出为 `{"__python__": "NAME"}`，模型可见 schema 默认值与 FastMCP（求值后）不同 | AST 只做 literal_eval，未解析模块常量 | 已修：`module_constants` 解析顶层常量并回填；prometheus `timeout` 默认 5；契约已重新生成 |
 | REG-110 | 2026-12-01 | worker SSE 事件形态：上游 `handle_live_workers_stream` 仅发 2s `snapshot`；Rust 按 GAP-03 草案发 started/output/question/completed/failed 五类生命周期事件（快照由 `GET /workers` 的 live 合并提供） | 设计选择（ADR-024） | 记录性：如需逐帧兼容，可增加 `snapshot` 帧或改回上游形态 |
-| REG-111 | 2026-12-01 | 默认 `DiskWorkerControl` 只能停止磁盘记录 pid/pgid 的进程；`hive-colony` 的进程内 worker 无 pid → 返回 503 Unsupported；queued 取消与浏览器 reap 未实现 | 运行时 worker 为进程内任务 | 记录性/后续：需注入 runtime-backed `WorkerControl`（RT-24）；stop 的 `detail` 形状属运行时差异 |
+| REG-111 | 2026-12-01 | 默认 `DiskWorkerControl` 只能停止磁盘记录 pid/pgid 的进程（server-app 已注入，list/stream/stop-all 实测 200；无 pid 的进程内 worker 仍 503）；`hive-colony` 的进程内 worker 无 pid → 返回 503 Unsupported；queued 取消与浏览器 reap 未实现 | 运行时 worker 为进程内任务 | 记录性/后续：需注入 runtime-backed `WorkerControl`（RT-24）；stop 的 `detail` 形状属运行时差异 |
 | REG-112 | 2026-12-01 | image_gen 未复刻 Pillow 后处理（去噪/锐化/去 C2PA）；URL 响应下载为扩展（优先 b64_json） | 无图像编解码依赖（R-023） | 记录性（另：image_gen 的 SSRF 网段分类为近似） |
 | REG-113 | 2026-12-01 | email MIME 与 Python `email` 非字节级一致（boundary/折行/charset）；`account` 别名路由未实现（统一 `google` 凭据）；`EMAIL_OVERRIDE_TO` 无进程环境测试 | 库差异/测试隔离 | 记录性（另：Resend SDK 的 `RESEND_API_URL` 覆盖未支持） |
 | REG-114 | 2026-12-01 | attach_file 对相对路径的 `..`/符号链接逃逸做拒绝（R-016 加固），上游相对路径允许但绝对路径行为一致 | 安全加固 | 记录性：加固不改变合法输入结果 |

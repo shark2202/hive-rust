@@ -159,7 +159,7 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
 | 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910）→ **R14 PASS**（similarweb + GAP-01 reminders）→ R15–R17 FAIL → **R18 PASS**（162/3050）→ R19 FAIL → **R20 PASS**（182/3070）→ R21 FAIL → **R22 PASS**（233/3121）→ R23 FAIL → R24 FAIL → 已修 → **R25 PASS**（268/3156）→ attach/image/email + GAP-03 worker 控制已实现，待 R26 |
-| GAP-03 worker 控制 | `WorkerControl` trait + `DiskWorkerControl`（SIGTERM→5s→SIGKILL、SSE 五类事件、Drop 退订）；未注入仍 503；`hive-server-queens` 52 tests；进程内 worker 取消待 runtime 注入（REG-111） |
+| GAP-03 worker 控制 | `WorkerControl` trait + `DiskWorkerControl`（SIGTERM→5s→SIGKILL、SSE 五类事件、Drop 退订）；**server-app 默认注入**（workers list/stream/stop-all 实测 200）；进程内 worker 取消待 runtime 注入（REG-111） |
 
 已记录决策：ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）、ADR-020（`csv` 固定依赖）。
 
