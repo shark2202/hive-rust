@@ -184,7 +184,7 @@ cd rust && cargo test -p hive-integrations
 | MIG-02 | 端点语义一致（REG-126 按 ADR-025）；**未知键保存保留**已由 `config_preserve` 测试证明（read-modify-write 全量 Map） |
 | MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；本地加密后端已端到端（真实 `~/.hive` 的 inspect 一致）；aden/remote 后端依赖云，离线不可验，待人工 |
 | MIG-04 | ✅ 双向：Python 建 `tracker.db`（v3）→ Rust 打开校验并写入 → Python 读回（`scripts/mig-tracker-roundtrip.py` PASS）；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
-| MIG-05 | 部分：CLI 读路径（MIG-01）、技能双向写/删、colony metadata 双向读写与 delete、**内置技能 location checkout 对齐（skill list 字节一致）**；session/worker/memory JSONL 待专门测试 |
+| MIG-05 | 部分：CLI 读路径、技能双向写/删、colony metadata 双向读写与 delete、内置技能 location、**冷会话列表（含浮点精度，REG-136）** 已逐字节对照；worker/memory JSONL 待测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |
 | MIG-07 | 226/226 路由已覆盖（G3）；config/health 与 dashboard 实跑对照通过（REG-126 空白按 ADR-025）；真实客户端（非浏览器）实跑待做 |
 | MIG-08 | 已修 REG-125：`discover()` 候选为 cwd/frontend/dist → cwd/core/frontend/dist → 二进制侧；真实 `~/.hive` 下 `/` 返回 index.html **字节一致**，assets/SPA 200 |

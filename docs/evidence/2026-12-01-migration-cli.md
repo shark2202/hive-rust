@@ -91,3 +91,11 @@ rust/target/debug/hive colony delete mig-colony -y
 ```
 
 结论：colony `metadata.json` 双向读写一致；`delete` 后两侧列表同步。`--json` 差异确认与上游一致（上游 delete 无该参数）。
+
+## MIG-05/09：冷会话列表与浮点精度（2026-12-01）
+
+- 用 Python `/api/sessions` 在临时 `HIVE_HOME` 创建会话，磁盘写入
+  `queens/<queen>/sessions/<id>/…`。
+- Python 与 Rust `session list --cold --json` 对比：初版仅 `last_active_at`
+  末位不同（`.8419685` vs `.8419683`）——`serde_json` 默认浮点解析存在 1 ULP 误差。
+- 启用 `serde_json` 的 `float_roundtrip` 后两侧**逐字节一致**（REG-136）。

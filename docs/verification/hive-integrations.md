@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十六轮
+- Date: 2026-11-30（第一轮）… 第三十七轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十六轮：`slack_tool` 51 action/71 tests（信封/error_code、upload 三步、DM、analysis/context/team stats、search 用户 token、脱敏）通过；凭据目录全字段修复——Python `CREDENTIAL_SPECS` vs 生成契约 **114/114、0 diff**，真实 `/api/credentials/specs` 115 行字段 **0 diff**；GAP-02 `agent_bridge` + queen chat 会话注册表（builtins + colony tracker）测试通过；MIG-07 九端点证据复核（skills 仅 REG-124 location、`/api/version` 为 REG-134 契约缺口）；workspace **3399 passed**、integrations **485**、coverage **284/910 (36/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check 5/5、roundtrip 全绿。附注：HTTP specs 的字节差还包含 ensure_ascii 转义与行序（前端自排序，非契约），"仅空白"措辞不精确。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS。）
-- Commit: `4a2eeae`（验收开始时干净；收尾时 HEAD 已前进到 `92dd6aa`，后续提交仅改 `hive-skills`（MIG-05/REG-124 checkout 路径）与 STATUS/evidence/regressions，未触及本轮 Slack/凭据/GAP-02/MIG-07 产物）
+- Final Verdict: **PASS**（第三十七轮：内置技能 checkout `location` 对齐——从 `/Users/mac/hive` 运行 Python 与 Rust `skill list --json` 均 159,181 B、**sha256 相同**；Rust serve 的 `/api/skills` 与 Python **字段 0 diff**（含 location，原始字节差仅 REG-126 空白/ensure_ascii）；REG-124/126 文本已修正且与实现一致；workspace **3399 passed**、coverage 284/910 (36/110)、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check 5/5 全绿。附注：REG-130 仍残留“字节差仅 JSON 空白”旧措辞；`checkout_location` 无单独单测（由真实字节对照覆盖）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS。）
+- Commit: `3e989f8`（working tree 干净；R36 后两处改动：`fc283b2` checkout location、后续 REG-126 文档修正）
 
 ---
 
@@ -2907,6 +2907,82 @@ PY
 # curl -s localhost:PY/api/credentials/specs > /tmp/py_specs.json
 # curl -s localhost:RS/api/credentials/specs > /tmp/rs_specs.json
 ```
+
+---
+
+# 第三十七轮（内置技能 checkout location + REG-126 措辞修复，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `3e989f8`（working tree 干净；R36 后改动为 `fc283b2` checkout location 与后续 REG-126 文档修正）
+
+## 快照
+
+`hive-skills::bundled::checkout_location`（在 `cwd/core/framework/skills` 或 `../core/...` 存在时，把内置技能 `location` 映射到源码树）与 `discovery` 重写；REG-124/126 文本修正。验收从 `/Users/mac/hive`（checkout 根，`core/framework/skills` 存在）执行，`HIVE_HOME=/Users/mac/.hive`。
+
+## 第三十七轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-skills -p hive-credentials --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3399 passed**（150 目标，exit 0；2 个既有 doctest ignored） |
+| V3 | PASS | `hive-skills` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | `#![forbid(unsafe_code)]`；仅有 `is_unsafe_relative_path` 等标识符，无 `unsafe` 代码 |
+| V5 | PASS | `bundled.rs` 顶部 `//! Trace: DATA-07. Upstream: framework/skills/_default_skills/ ...` |
+| V6 | PASS | checkout `skill list --json` 逐字节一致；`/api/skills` 字段 0 diff |
+| V7 | PASS | 覆盖率 **284/910 actions (36/110 modules)** PASS；`check-contracts.sh` PASS（含 credential-specs `--check`） |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（485 passed / 284/910）；REG-124/126 已修正且与实现一致；附注：REG-130 仍残留旧“仅空白”措辞 |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；`checkout_location` 无单独单测，由真实字节对照覆盖 |
+
+## 核验结果
+
+**CLI（逐字节一致）。** 在 `/Users/mac/hive` 上：
+
+```sh
+HIVE_HOME=/Users/mac/.hive ./hive skill list --json                 # Python
+HIVE_HOME=/Users/mac/.hive hive_rust/rust/target/debug/hive skill list --json
+```
+
+两侧均 **159,181 B**，sha256 均为 `068980ec8756617cd4e1030f4ef083cf4e34b7c15deb7c85f9524d81b23d2cc7`，`diff` 无输出。实现：`checkout_location` 从缓存根剥离相对路径，依次尝试 `core/framework/skills/<rel>`、`../core/framework/skills/<rel>`，存在则 `canonicalize`；`discovery` 仅对 framework/preset 内置技能改写；独立二进制（无源码树）仍回落缓存路径（REG-124 已注明）。
+
+**`/api/skills`（字段 0 diff）。** 同一 checkout 根下并行启动 Python/Rust serve：两侧 200，解析 JSON `semantic_equal = True`（含全部 `location`；无任何字段/顺序差异）。原始字节 247,815 vs 190,306 的差异为默认分隔符与 `ensure_ascii`（REG-126 修正后的措辞已覆盖：分隔符、`ensure_ascii`、数组顺序），字段/值/集合一致。
+
+**REG 文本。**
+- REG-124：已修（checkout 场景），`discovery` 报告 `cwd/core/framework/skills`；独立二进制仍用缓存——与本轮实测一致。
+- REG-126：已改为“默认分隔符、`ensure_ascii` 转义、数组顺序（如 specs 行序）”，并注明 JSON 语义一致、前端自排序、如需字节级一致需自定义序列化——与 R36/R37 观测一致。
+- 附注：REG-130 仍写“字节差仅 JSON 空白（REG-126）”，与修正后的 REG-126 不一致（措辞残留，非行为问题）。
+
+## 缺陷与缺口（均非阻断）
+
+1. **REG-130 措辞残留**：仍称“字节差仅 JSON 空白”，应同步为 REG-126 的新表述（分隔符/ensure_ascii/行序）。
+2. **无单独单测**：`checkout_location`/discovery 重写由真实 checkout 字节对照与 `/api/skills` 字段对照覆盖；建议补一个 `checkout_location` 的定向单测（临时目录 + 源树/无源树两种情形）。
+3. **独立二进制**：无源码树时仍报告缓存路径（REG-124 记录，属部署形态差异）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-skills -p hive-credentials --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+
+# checkout skill list 字节一致
+cd /Users/mac/hive
+HIVE_HOME=/Users/mac/.hive ./hive skill list --json > /tmp/py_skill.json
+HIVE_HOME=/Users/mac/.hive hive_rust/rust/target/debug/hive skill list --json > /tmp/rs_skill.json
+diff -q /tmp/py_skill.json /tmp/rs_skill.json
+shasum -a 256 /tmp/py_skill.json /tmp/rs_skill.json
+
+# /api/skills 字段对照（同一 cwd=/Users/mac/hive 启动两侧 serve 后解析比较）
+```
+
 
 
 
