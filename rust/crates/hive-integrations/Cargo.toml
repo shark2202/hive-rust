@@ -10,7 +10,7 @@ repository.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["rt", "time", "macros"] }
+tokio = { workspace = true, features = ["rt", "time", "macros", "net", "io-util"] }
 async-trait.workspace = true
 chrono.workspace = true
 chrono-tz = "0.10"

@@ -2,7 +2,7 @@
 
 - Date: 2026-11-30（第一轮）… 第三十九轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十九轮：GAP-04 关闭——`worker_profile_schema`（序列化字段集合==schema 8 属性、``required=["name"]``、可选省略）与 `worker_schema_contract`（build_meta 形状 worker.json 经 `hive_loader` 加载）均通过；凭据跨语言脚本 **PASS**（Rust POST→Python 解密 `slack/work`→Python 写 `hubspot/team`→Rust inspect/browse 可见）；telegram 13/google_docs 11/intercom 11/microsoft_graph 11（46 action、76 tests）契约/请求形状抽查一致，`send_bytes` 纯增量；workspace **3563 passed**、integrations **629**、coverage **431/910 (44/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check **7/7**、tracker/colony/credential roundtrip 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS。）
+- Final Verdict: **PASS**（第三十九轮：GAP-04 关闭——`worker_profile_schema`（序列化字段集合==schema 8 属性、`required=["name"]`、可选省略）与 `worker_schema_contract`（build_meta 形状 worker.json 经 `hive_loader` 加载）均通过；凭据跨语言脚本 **PASS**（Rust POST→Python 解密 `slack/work`→Python 写 `hubspot/team`→Rust inspect/browse 可见）；telegram 13/google_docs 11/intercom 11/microsoft_graph 11（46 action、76 tests）契约/请求形状抽查一致，`send_bytes` 纯增量；workspace **3563 passed**、integrations **629**、coverage **431/910 (44/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check **7/7**、tracker/colony/credential roundtrip 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL、R39 PASS。）
 - Commit: `7450568`（本轮基准；收尾时 HEAD `f2ba398` 仅 MAP/TIME/regressions（REG-143/144，worker/memory 磁盘格式），未触及本轮产物）
 
 ---
@@ -3088,6 +3088,93 @@ diff -u /Users/mac/hive/core/framework/host/worker_profiles.py \
 cd /Users/mac/hive/hive_rust/rust && cargo test -p hive-colony metadata
 cd .. && cargo test -p hive-server-queens colony_tools_index_and_worker_profiles
 ```
+
+---
+
+# 第三十九轮（GAP-04 关闭 + 凭据跨语言 + telegram/google_docs/intercom/graph，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `7450568`（本轮基准；收尾 HEAD `f2ba398` 仅 MAP/TIME/regressions（REG-143/144），未触及本轮产物）
+
+## 第三十九轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-credentials -p hive-colony -p hive-loader --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3563 passed**（162 目标，exit 0；integrations **629**；telegram 17、google_docs 19、intercom 21、microsoft_graph 19 = 76；2 个既有 doctest ignored） |
+| V3 | PASS | 新模块/脚本无 `todo!`/`unimplemented!` |
+| V4 | PASS | 相关 crate `#![forbid(unsafe_code)]`，无 unsafe |
+| V5 | PASS | 四个新模块均 `//! Trace: TOOL-08. Upstream:`；schema 测试有 GAP-04 Trace |
+| V6 | PASS | 契约 13/11/11/11（46）、请求形状抽查一致；凭据跨语言 PASS |
+| V7 | PASS | 覆盖率 **431/910 (44/110)** PASS；`check-contracts.sh` PASS（credential-specs `--check` up to date） |
+| V8 | PASS | `check-doc-counts.py` PASS（629 passed / 431/910）；REG-142 与实现一致 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；schema/behaviour 断言具体 |
+| GAP-04 | **PASS（可关闭）** | 两个 schema 契约测试通过（见下） |
+
+## GAP-04 独立结论：**可关闭**
+
+- `hive-colony/tests/worker_profile_schema.rs`（通过）：加载 `contracts/worker-profile.schema.json`；全字段 `WorkerProfile` 序列化键集合与 schema 的 8 个 properties **完全相等**；`required == ["name"]`；仅有 name 时 `concurrency_hint/prompt_override/tool_filter/browser_profile` 均省略。
+- `hive-loader/tests/worker_schema_contract.rs`（通过）：加载 `contracts/worker.schema.json`；`build_meta` 形状的 `worker.json`（name/description/system_prompt/tools/goal/loop_config 等）经 `load_worker_definition` 加载成功，`worker_name/tools/system_prompt/goal` 正确。
+- 配合 R38 的字段级 diff（8/8 字段、默认值、序列化省略、validate/spec path/list/upsert/delete 对等），MAP 路径已改为 `framework/agents/queen/worker_definition.py`；queen 定义由既有 `hive-queen` verifier PASS 覆盖。
+- 残余（非阻断）：R38 记录的边界 coercion（显式 null/非字符串 `str(None)` vs `""`、integrations key/alias trim）仍建议登记为记录性差异；不影响有效 `to_dict` 数据。
+- **结论：GAP-04 可关闭。**
+
+## 凭据跨语言（`scripts/mig-credential-roundtrip.py`）
+
+```
+python decrypt ok: slack/work
+python wrote: hubspot team
+mig-credential-roundtrip: PASS
+```
+
+流程：Rust `POST /api/credentials/local`（临时 HOME）写 `slack/work` → 共享 `secrets/credential_key` 的 Python `EncryptedFileStorage.load('slack/work')` 解密并校验 `SLACK_BOT_TOKEN=xoxb-rust` → Python `LocalCredentialRegistry` 写 `hubspot/team` → Rust `hive-cred inspect hubspot --json` 与 `browse --json` 均可见。存储 ID 分隔符 `/` 与 Python 文件名 `_` 转换一致。
+
+## 新 SaaS 模块（46 action / 76 tests）
+
+- 契约：telegram **13**、google_docs **11**、intercom **11**、microsoft_graph **11**；行为测试 17/19/21/19。
+- 请求形状抽查：Telegram `POST https://api.telegram.org/bot<token>/<method>`（JSON，`Content-Type: application/json`）；Google Docs `https://docs.googleapis.com/v1` + Drive v3（comments/export），export 用 `send_bytes` 返回 `content_base64/size_bytes`；Intercom `https://api.intercom.io` + `Authorization: Bearer` + `Intercom-Version: 2.11`；Graph `https://graph.microsoft.com/v1.0` + Bearer，OneDrive download 仅带 `Authorization`、60s、`send_bytes`。
+- `HttpClient::send_bytes` 为纯增量（trait 默认复用 `send` 转 UTF-8 + `ReqwestClient` 保留原始字节；未改 `send/get/delete`）。
+- REG-142 记录的差异（account 不路由、非 JSON 显式错误、Google 图片 scheme 哈希序、ISO 解析、畸形嵌套回退、文本下载有损 UTF-8）符合 ADR-025。
+
+## MIG 复跑
+
+```
+migration-check: PASS (7/7)
+mig-tracker-roundtrip: PASS
+mig-colony-db-roundtrip: PASS
+mig-credential-roundtrip: PASS
+```
+
+## 缺陷与缺口（均非阻断）
+
+1. GAP-04 边界 coercion 建议补 REG 记录（不影响有效数据）。
+2. 46 个 action 为契约测试+behaviour 全量请求断言+helper 抽查，未逐条复刻请求体。
+3. 收尾 HEAD `f2ba398` 新增 REG-143/144（worker/memory 磁盘格式），属后续轮次。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-credentials -p hive-colony -p hive-loader --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+uv run --no-project python scripts/mig-colony-db-roundtrip.py
+uv run --no-project python scripts/mig-credential-roundtrip.py
+
+# GAP-04 schema contract tests
+cd rust && cargo test -p hive-colony --test worker_profile_schema \
+  && cargo test -p hive-loader --test worker_schema_contract && cd ..
+```
+
 
 
 

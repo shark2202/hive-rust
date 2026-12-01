@@ -5,6 +5,7 @@
 //! functions as [`RegisteredTool`]s. The registry is explicit (ADR-006): a new
 //! module is added here and nowhere else.
 
+pub mod airtable;
 pub mod arxiv;
 pub mod attach_file;
 pub mod attio;
@@ -19,7 +20,9 @@ pub mod duckduckgo;
 pub mod email;
 pub mod freshdesk;
 pub mod github;
+pub mod gmail;
 pub mod google_docs;
+pub mod google_sheets;
 pub mod http_headers;
 pub mod hubspot;
 pub mod huggingface;
@@ -31,8 +34,10 @@ pub mod microsoft_graph;
 pub mod news;
 pub mod notion;
 pub mod openmeteo;
+pub mod pipedrive;
 pub mod port_scanner;
 pub mod prometheus;
+pub mod redis;
 pub mod redshift;
 pub mod risk_scorer;
 pub mod similarweb;
@@ -103,6 +108,11 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(google_docs::tools());
     tools.extend(intercom::tools());
     tools.extend(microsoft_graph::tools());
+    tools.extend(airtable::tools());
+    tools.extend(gmail::tools());
+    tools.extend(google_sheets::tools());
+    tools.extend(pipedrive::tools());
+    tools.extend(redis::tools());
     tools
 }
 
@@ -153,4 +163,9 @@ pub const PORTED_MODULES: &[&str] = &[
     "google_docs_tool",
     "intercom_tool",
     "microsoft_graph_tool",
+    "airtable_tool",
+    "gmail_tool",
+    "google_sheets_tool",
+    "pipedrive_tool",
+    "redis_tool",
 ];

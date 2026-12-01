@@ -7,7 +7,9 @@ use std::path::Path;
 use hive_memory::log::{WriteOptions, history, write};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let dir = std::env::args().nth(1).ok_or("usage: memory_log_roundtrip <dir>")?;
+    let dir = std::env::args()
+        .nth(1)
+        .ok_or("usage: memory_log_roundtrip <dir>")?;
     let dir = Path::new(&dir);
 
     let entries = history(dir, None);
