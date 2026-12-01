@@ -316,7 +316,7 @@
 | MIG-02 | 配置兼容与保留未知键 | GOAL MIG-02 | 已对照 config 端点语义（REG-126 空白按 ADR-025）；未知键保留待专门测试 |
 | MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | Fernet 双向向量已过；凭据目录 114 specs 已生成并接入 browse/inspect（真实逐字节一致，ADR-026）；本地加密后端已端到端；aden/remote 待人工（云） |
 | MIG-04 | SQLite schema/迁移互操作 | GOAL MIG-04 | ✅ tracker.db 双向互操作（Python→Rust→Python）PASS；其余 DB（sessions/colony）待做 |
-| MIG-05 | 磁盘格式对等 | GOAL MIG-05 | todo |
+| MIG-05 | 磁盘格式对等 | GOAL MIG-05 | 技能双向写/删、colony metadata 双向读写与 delete 已对照；session/worker/memory JSONL 待做 |
 | MIG-06 | CLI 对齐 | GOAL MIG-06 | 真实 `~/.hive` 5 条 --json 命令字节一致（R32 PASS）；`hive-cred browse/inspect` 一致；其余命令待逐一对照 |
 | MIG-07 | HTTP/SSE 兼容 | GOAL MIG-07 | todo（226/226 路由已覆盖，需前端/客户端对照） |
 | MIG-08 | 前端 `dist` 托管不变 | GOAL MIG-08 | 已修并实测（R33）：`/` 200 且与 `core/frontend/dist/index.html` 字节一致，assets/SPA 200；本地文档已同步 |

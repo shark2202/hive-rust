@@ -76,3 +76,18 @@ rust/hive skill remove mig-rust-fork --json
   ```
 - 本地加密后端（真实 `~/.hive/credentials` 实际使用）：`inspect` 读取同一存储与上游一致；
 - 仍待：aden/remote 等云后端（离线不可验，需人工）。
+
+## MIG-05：colony 元数据双跑（2026-12-01）
+
+```sh
+HIVE_HOME=/tmp/mig-colony
+# Python 写
+uv run --project /Users/mac/hive python -c "from framework.host.colony_metadata import update_colony_metadata; update_colony_metadata('mig-colony', {...})"
+# Rust 读
+rust/target/debug/hive colony info mig-colony --json   # 与 Python 输出逐字节一致
+# Rust 删（上游同无 --json）
+rust/target/debug/hive colony delete mig-colony -y
+./hive colony list --json   # [] ；Rust list 亦 []
+```
+
+结论：colony `metadata.json` 双向读写一致；`delete` 后两侧列表同步。`--json` 差异确认与上游一致（上游 delete 无该参数）。
