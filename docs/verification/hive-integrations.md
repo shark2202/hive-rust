@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十二轮
+- Date: 2026-11-30（第一轮）… 第三十三轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十二轮：MIG-01/06 CLI 字节对等——`json_pretty`/`json_compact` 按 Python `ensure_ascii`/默认分隔符转义，`catalog_entry` 将 `custom` 置于 `portrait` 前；`scripts/migration-check.py` **PASS 5/5（exit 0）**；真实 `~/.hive` 抽查 `queen`/`colony`/`mcp` 逐字节一致，`session` 仅 `uptime_seconds`、`skill` 仅 20 个内置 `location`（REG-123/124）不同且归一化后逐字节一致；workspace **3324 passed**，fmt/clippy/coverage 233/910 (35/110)/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS。）
-- Commit: `ce7e049`（working tree 干净且已推送；MIG 改动位于该提交及其后推送）
+- Final Verdict: **FAIL**（第三十三轮：MIG-08 功能已修并实测通过——从 `/Users/mac/hive` 启动 Rust `serve`，`/` 200 且与 `core/frontend/dist/index.html` **sha256 相同**、assets 200、SPA 路由 200；`migration-check` 5/5；config 五端点语义一致（REG-126 空白差异确认）；workspace **3325 passed**、coverage 233/910 (35/110)、contracts/doc-counts 全绿。但提交 `c59a166` 新增的证据文件 `docs/evidence/2026-12-01-migration-http.md` 仍记录 Rust `/` = **404** 且“必须修复后才能关闭 MIG-08”，与修复相反；STATUS/MAP 的 MIG-02/08 状态亦不一致。审计：MIG-03 Fernet 双向向量已独立证实、4 后端未端到端；MIG-04 无跨实现 DB 夹具、未验证；MIG-05 部分格式有测试、JSONL/worker/colony/tracker/memory 未覆盖。见文末「第三十三轮」。）
+- Commit: `c59a166`（working tree 干净）
 
 ---
 
@@ -2513,5 +2513,127 @@ uv run --no-project python scripts/check-tool-coverage.py
 bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 ```
+
+---
+
+# 第三十三轮（MIG-08 dashboard 托管 + MIG-02/07 证据 + MIG-03/04/05 审计，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**
+- Commit: `c59a166`（working tree 干净）
+
+## 快照
+
+验收 MIG-08 `FrontendDist::discover()` 候选修复、MIG-02/07 HTTP 对照证据，并独立审计 MIG-03/04/05 现有证据。二进制度由当前源码 `cargo build -p hive-app --bin hive` 重建（45.91s，目标 15:10）。上游 Python 为 `/Users/mac/hive` 仓库（wrapper `./hive`），HIVE_HOME=`/Users/mac/.hive`。
+
+## 第三十三轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3325 passed**（148 目标，exit 0；较 R32 +1，为 `discover_checks_cwd_then_checkout_and_binary_layouts`；2 个既有 doctest ignored） |
+| V3 | PASS | `hive-server`/`hive-server-app`/`hive-server-browser`/`hive-cli` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 上述 crate 均 `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | `static_files.rs` 顶部 `//! Trace: SRV-02, SRV-12. Parity: framework/server/app.py::...` |
+| V6 | PASS | 真实 `~/.hive` Rust serve：`/` 200 字节一致、assets 200、SPA 200；`migration-check` 5/5；config 五端点语义一致（REG-126） |
+| V7 | PASS | 覆盖率 `233/910 actions (35/110 modules)` PASS；`check-contracts.sh` exit 0 |
+| V8 | **FAIL** | `check-doc-counts.py` PASS（414）；但 `docs/evidence/2026-12-01-migration-http.md`（`c59a166` 新增）仍写 Rust `/`=404/“必须修复”，与修复相反；STATUS MIG-02“待做”、MAP MIG-02/08 状态不一致 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；`discover` 用例断言 checkout/primary/binary 三种布局 |
+
+## MIG-08 实测（从 `/Users/mac/hive` 启动）
+
+```sh
+cd /Users/mac/hive && HIVE_HOME=/Users/mac/.hive \
+  /Users/mac/hive/hive_rust/rust/target/debug/hive serve --host 127.0.0.1 --port 18883
+```
+
+| 请求 | 结果 |
+| --- | --- |
+| `GET /` | **200**，450 B，sha256 `d31b0f0e3c6962eb71a2445bbcd1d12fcb9c4268c3634d1a1ac863478f024631`，与 `/Users/mac/hive/core/frontend/dist/index.html` **完全相同** |
+| `GET /assets/_baseUniq-D5PQA7Vy.js` | **200**，8497 B，与 dist 文件等长 |
+| `GET /colonies/not-a-real-route` | **200**，sha256 与 index.html 相同（SPA fallback） |
+
+`discover_with` 候选顺序为 `cwd/frontend/dist` → `cwd/core/frontend/dist` → `exe/frontend/dist` → `exe/../frontend/dist` → `exe/../core/frontend/dist`；`discover_checks_cwd_then_checkout_and_binary_layouts` 覆盖 checkout、primary 优先级、binary-adjacent。功能修复 **PASS**。
+
+## MIG-02/07 对照
+
+`migration-check.py`：**PASS 5/5，exit 0**（queen/colony/mcp/session/skill）。
+独立双跑（Python `./hive serve` 与 Rust，端口 18882/18883）比较：`/api/config/features`、`/api/config/llm`、`/api/config/models`、`/api/config/rate-limits`、`/api/health` 五端点 **JSON 语义相等**；原始字节差异仅为空白（Python `{"features": {` vs Rust `{"features":{`），与 REG-126 一致。MIG-02（语义/未知键保留）在本轮抽查范围内可信；MIG-07 仍为“226 路由已覆盖、真实前端/客户端对照待做”（STATUS 如实）。
+
+## MIG-03/04/05 审计结论（不看声明，仅据代码/测试/实测）
+
+**MIG-03（Fernet/存储后端）：部分可信。**
+- `hive-credentials`（87 tests）含真实双向向量：`decrypts_python_golden_token`（Python 生成的 token → Rust 解密）与 `encrypts_python_fixed_iv_vector_byte_for_byte`（固定 IV/timestamp）。我独立用 Python `cryptography` 验证：`PYTHON_TOKEN` 解密为 `python-token-payload`；用 AES-CBC+HMAC-SHA256+PKCS7 重建的固定 IV token **与常量逐字节相同**，解密为 `golden-payload`。Fernet 双向互操作 **已证实**。
+- `key_storage.rs` 覆盖 env/文件/shell config/desktop 门控等单元行为。
+- 缺口：GOAL MIG-03 还要求“4 种存储后端可读、密钥引导路径一致”，无跨实现端到端测试；STATUS“4 后端互操作待端到端”属实。状态：**Fernet 核心 PASS，MIG-03 整体 PARTIAL**。
+
+**MIG-04（SQLite schema/迁移）：未验证（NOT VERIFIED）。**
+- 代码层面 `hive-tracker` 的 `BOOTSTRAP_SCHEMA`、`SCHEMA_VERSION=3`、四条 PRAGMA、`CHANGE_LOG_MAX=10000` 与上游 `core/framework/host/tracker_db.py` 结构一致（我逐项比对 DDL/列/约束/索引）。
+- 测试（139 passed）有 `ensure_creates_fresh_schema_v3`、`ensure_is_idempotent`、`ensure_preserves_queen_tables`、`migration_from_v2_backfills_change_triggers`（测试名对齐上游 `test_tracker_db.py`），但 DB 均由 Rust 创建或合成 SQL 构造。
+- `hive-storage` 不含 SQLite（`global-db` 为 HTTP 客户端，`rusqlite` 刻意不是依赖）。
+- 缺口：**没有**“用 Python 生成的 `tracker.db` 夹具打开后 schema 不变”或“Rust 写入可被上游读取”的跨实现测试。因此协调方所称“上游 schema 对照测试”只到测试意图/DDL 对齐层；GOAL MIG-04 未被验证。STATUS“待做”、MAP“todo”准确。
+
+**MIG-05（磁盘格式）：部分可信（PARTIAL）。**
+- 有实际格式测试：`hive-session::state::upstream_fixture_round_trips`（Python `SessionState.model_dump()` 形状回环）；`hive-tasks` 的 `tasks.json` 精确格式（2 空格缩进、无尾换行、0600）与 `reminder_state.json` 精确字符串；`hive-skills` parser/writer/models 与枚举字符串。
+- CLI 读路径经 MIG-01 5 命令真实对照。
+- 缺口：worker/colony/tracker/memory 文件路径与 JSONL 写格式没有跨实现对照；STATUS“写路径与 JSONL 格式待专门测试”准确。状态：**PARTIAL**。
+
+## 缺陷与缺口
+
+1. **阻断（V8）：证据文件与修复相反。** `docs/evidence/2026-12-01-migration-http.md` 由修复提交 `c59a166` 新增，但表格第 13 行仍写 Rust `/`=**404**、说明“必须修复后才能关闭 MIG-08”；未记录修复后的 200/字节一致/assets/SPA。请更新该文件（或补一节“修复后”）后再验收。
+2. **文档状态不一致：** STATUS.md:183 MIG-02“待做”与本轮证据（config 五端点语义一致）不符；MAP.md:316/321/322 的 MIG-02/07/08 状态（todo / 待 R33）亦需收口更新。
+3. **MIG-04 需要真正的跨实现夹具测试**：Python 创建的 tracker.db（v3，含 `_tracker_*` 与用户表）→ Rust `ensure_tracker_db` 打开后 schema/`user_version`/数据不变；Rust 写入后 Python 可读。当前仅有 Rust 自建/合成 v2 测试。
+4. **MIG-03** 需补 4 存储后端的端到端互操作；**MIG-05** 需补 worker/colony/tracker/memory 与 JSONL 写格式对照。以上不阻断 MIG-08，但阻断 MIG-03/04/05 的 GOAL 关闭。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/migration-check.py \
+  --python /Users/mac/hive/hive --rust rust/target/debug/hive
+
+# MIG-08 实测
+cd /Users/mac/hive/hive_rust/rust && cargo build -p hive-app --bin hive && cd /Users/mac/hive
+HIVE_HOME=/Users/mac/.hive /Users/mac/hive/hive_rust/rust/target/debug/hive serve --host 127.0.0.1 --port 18883 &
+sleep 2
+curl -s -o /tmp/rs_index.html -w '%{http_code}\n' http://127.0.0.1:18883/
+shasum -a 256 /tmp/rs_index.html /Users/mac/hive/core/frontend/dist/index.html
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18883/assets/_baseUniq-D5PQA7Vy.js
+curl -s -o /tmp/rs_spa.html -w '%{http_code}\n' http://127.0.0.1:18883/colonies/not-a-real-route
+shasum -a 256 /tmp/rs_spa.html
+
+# MIG-03 Fernet 独立复核
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+import base64, hmac, hashlib, struct
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+KEY="AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+TOKEN="gAAAAABq_D7giOz2HXg32Gm5vMm3gaLNvM_iOrdHsDme0fe1NF3lnq-X4Ud6PEFa1iJsocMfE2JyvBiDmfX1WNmlutuXPEUD_QVgioLZOrxRrQsjG9O6XB0="
+FIXED="gAAAAABlU_EAAAECAwQFBgcICQoLDA0OD0AbwU_X0hb-Ze1suB3Wjac86ZymWWf-Onx57whALqhfeC8JYjZrwIZdaNcH9kbuBQ=="
+f=Fernet(KEY.encode()); print(f.decrypt(TOKEN.encode()), f.decrypt(FIXED.encode()))
+raw=base64.urlsafe_b64decode(KEY); signing,enc=raw[:16],raw[16:]
+iv=bytes(range(16)); ts=1_700_000_000; plain=b"golden-payload"
+pad=16-len(plain)%16; pt=plain+bytes([pad])*pad
+ct=Cipher(algorithms.AES(enc), modes.CBC(iv)).encryptor().update(pt)
+body=bytes([0x80])+struct.pack(">Q",ts)+iv+ct
+print(base64.urlsafe_b64encode(body+hmac.new(signing,body,hashlib.sha256).digest()).decode()==FIXED)
+PY
+
+# MIG-03/04/05 定向测试
+cd rust && cargo test -p hive-credentials && cargo test -p hive-storage \
+  && cargo test -p hive-tracker && cargo test -p hive-session \
+  && cargo test -p hive-tasks && cargo test -p hive-skills && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+```
+
 
 

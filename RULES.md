@@ -44,3 +44,9 @@
   `docs/verification/regressions.md`；同一缺陷复现视为流程失败。
 - **R-034** `STATUS.md` 必须区分“worker 证据候选”与“独立验收 PASS”；未验收项不得写“已完成”。
 - **R-035** verifier 不改实现，实现方不改验收报告；两者由不同执行者完成。
+
+## 用户决定（2026-12-01）
+
+- **R-036** 因语言差异，`hive`（Python）与 `hive_rust` 的日志/诊断/库异常文本**不要求逐字一致**；
+  结构化契约（HTTP JSON 字段值、CLI --json、磁盘格式、SQLite、Fernet、SSE 帧）仍须对等。
+  见 ADR-025。

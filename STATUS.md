@@ -185,7 +185,7 @@ cd rust && cargo test -p hive-integrations
 | MIG-04 | 待做：上游 DB 夹具打开/迁移对照 |
 | MIG-05 | 部分：CLI 读路径已对照（MIG-01）；技能双向写入已对照（Rust fork→Python 可见、Python fork→Rust 可见、Rust remove→Python 消失）；其余 JSONL 格式待专门测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |
-| MIG-07 | 226/226 路由已覆盖（G3）；真实前端/客户端对照待做 |
+| MIG-07 | 226/226 路由已覆盖（G3）；JSON 语义对照通过（空白差异按 ADR-025 不阻塞）；真实前端/客户端实跑待做 |
 | MIG-08 | 已修 REG-125：`discover()` 候选为 cwd/frontend/dist → cwd/core/frontend/dist → 二进制侧；真实 `~/.hive` 下 `/` 返回 index.html **字节一致**，assets/SPA 200 |
 | MIG-09 | 已做技能双跑（副本）：双向写入可见、删除同步；修复 remove panic（REG-127）；session/colony/credentials 双跑待做 |
 
