@@ -25,9 +25,25 @@ include!("assets_manifest.rs");
 /// `cwd/core/framework/skills/<rel>` (or `../core/...`) exists, report that
 /// path so a migrating checkout matches upstream byte for byte (MIG-05).
 pub fn checkout_location(bundled_root: &Path, location: &Path) -> Option<PathBuf> {
+    checkout_location_in(
+        bundled_root,
+        location,
+        &[
+            Path::new("core/framework/skills"),
+            Path::new("../core/framework/skills"),
+        ],
+    )
+}
+
+/// [`checkout_location`] with explicit candidate roots (tests avoid cwd).
+pub fn checkout_location_in(
+    bundled_root: &Path,
+    location: &Path,
+    bases: &[&Path],
+) -> Option<PathBuf> {
     let relative = location.strip_prefix(bundled_root).ok()?;
-    for base in ["core/framework/skills", "../core/framework/skills"] {
-        let candidate = Path::new(base).join(relative);
+    for base in bases {
+        let candidate = base.join(relative);
         if candidate.is_file() {
             return candidate.canonicalize().ok();
         }
@@ -130,5 +146,35 @@ mod tests {
         let text =
             fs::read_to_string(dirs.default_skills.join("browser-automation/SKILL.md")).unwrap();
         assert!(text.contains("GCU Browser Automation"));
+    }
+}
+
+#[cfg(test)]
+mod checkout_tests {
+    use super::*;
+
+    #[test]
+    fn prefers_existing_checkout_source() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let bundled = temp.path().join("cache/skills/bundled");
+        let source = temp.path().join("core/framework/skills");
+        std::fs::create_dir_all(source.join("_default_skills/demo")).expect("source dir");
+        std::fs::write(source.join("_default_skills/demo/SKILL.md"), "x").expect("skill");
+        let location = bundled.join("_default_skills/demo/SKILL.md");
+
+        let found =
+            checkout_location_in(&bundled, &location, &[source.as_path()]).expect("checkout path");
+        assert!(found.ends_with("_default_skills/demo/SKILL.md"));
+
+        let missing = checkout_location_in(
+            &bundled,
+            &bundled.join("_default_skills/other/SKILL.md"),
+            &[source.as_path()],
+        );
+        assert!(missing.is_none());
+        assert!(
+            checkout_location_in(&bundled, &location, &[temp.path().join("nope").as_path()])
+                .is_none()
+        );
     }
 }
