@@ -290,7 +290,7 @@
 | GAP-01 | 任务提醒 `reminders.py`（604 行，5 个 ReminderPoint、`reminder_state.json` 持久化、drift 触发） | `framework/tasks/reminders.py` | 5 个 ReminderPoint 各有黄金用例；`reminder_state.json` 字段/格式对等；drift 文本逐字一致；`is_task_turn`/`fingerprint_tasks` 单测 | DATA-06、RT-05 | 已实现，待 R14 独立验收（`hive-tasks` 142 tests；全工作区 2964 passed） |
 | GAP-02 | Reaper/Janitor 之外的 tracker 工具接线（`tracker_tools.py`、`queen_lifecycle_tools.py` 936 行） | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 每个工具在 AgentLoop/Queen 上可调用；schema 与 `contracts/tool-definitions.json` 一致；错误路径有测试 | RT-07、DATA-05 | todo |
 | GAP-03 | Worker 实时控制（`workers/stream`、`stop`、`stop-all`、reap） | `routes_colony_workers.py`、`host/` | SSE 帧与上游对齐；停止语义（进程组/清理）有集成测试；未注入保持 503 与 `UNIMPLEMENTED` 清单，注入后由 runtime 决定清单 | RT-11、SRV-04 | 已实现（ADR-024）：注入式 `WorkerControl` + `DiskWorkerControl`；SSE 五类事件；未注入仍 503；进程内 worker 取消与 queued/reap 待 runtime 注入（REG-111）；**R27 PASS** |
-| GAP-04 | Worker profile / Queen 定义全量（`worker_definition.py`、`agents/queen/` 剩余） | `framework/host/worker_definition.py`、`framework/agents/queen/` | 字段/默认值/schema 对等；`worker-profile.schema.json` 契约测试 | DATA-01、RT-10 | todo |
+| GAP-04 | Worker profile / Queen 定义全量（`worker_definition.py`、`agents/queen/` 剩余） | `framework/host/worker_definition.py`、`framework/agents/queen/` | 字段/默认值/schema 对等；`worker-profile.schema.json` 契约测试 | DATA-01、RT-10 | 字段级 diff（2026-12-01）：8 个字段（name/task/skill_name/integrations/concurrency_hint/prompt_override/tool_filter/browser_profile）及序列化省略规则一致；`worker_definition` 在 `hive-loader`；`hive-queen` 已 verifier PASS。结论：已实现，待独立 verifier 审计确认后关闭 |
 | GAP-05 | G5 `senders/**`（provider/registry/rotation/sendlog/threads） | `tools/src/aden_tools/senders/` | 每个 sender 有契约测试；轮换/发件日志落盘格式对等；不访问公网 | TOOL-07 | 已实现（`hive-senders` 56 tests），待 R15 独立验收 |
 
 > 完成顺序：GAP-01 → GAP-02 → GAP-03 → GAP-04 → GAP-05（依赖从内到外）。
@@ -307,3 +307,17 @@
   eventbus 事件；`stop-all` 复用同一路径。
 - **判据**：帧类型/顺序 golden 用例；stop 后进程组消失（集成测试）；503 清单移除对应
   条目；`cargo test --workspace` 无回归；独立 verifier PASS。
+
+## MIG — 用户迁移验收（对齐 GOAL §6）
+
+| ID | 任务 | 判据 | 状态 |
+| --- | --- | --- | --- |
+| MIG-01 | 同一 `HIVE_HOME` 启动与读取 | GOAL MIG-01 | 初查（真实 `~/.hive`）：colony list 逐字节一致；queen 键序差（REG-121）、session 非 ASCII 转义差（REG-122）→ 修复计划：`hive-cli::util::json_pretty` 增加 Python `ensure_ascii` 转义（REG-122）；`queen.rs::catalog_entry` 将 `custom` 移到 `portrait` 之前（REG-121） |
+| MIG-02 | 配置兼容与保留未知键 | GOAL MIG-02 | todo |
+| MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | todo（`hive-credentials` 已有 Fernet 向量，需双向互操作） |
+| MIG-04 | SQLite schema/迁移互操作 | GOAL MIG-04 | todo |
+| MIG-05 | 磁盘格式对等 | GOAL MIG-05 | todo |
+| MIG-06 | CLI 对齐 | GOAL MIG-06 | todo（CLI 契约已存在，需真实对照） |
+| MIG-07 | HTTP/SSE 兼容 | GOAL MIG-07 | todo（226/226 路由已覆盖，需前端/客户端对照） |
+| MIG-08 | 前端 dist 托管不变 | GOAL MIG-08 | todo |
+| MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | todo |

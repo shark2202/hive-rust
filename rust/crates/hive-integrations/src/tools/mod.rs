@@ -31,6 +31,7 @@ pub mod risk_scorer;
 pub mod similarweb;
 pub mod snowflake;
 pub mod ssl_tls;
+pub mod stripe;
 pub mod subdomain;
 pub mod tech_stack;
 pub mod time;
@@ -83,6 +84,7 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(jira::tools());
     tools.extend(confluence::tools());
     tools.extend(trello::tools());
+    tools.extend(stripe::tools());
     tools
 }
 
@@ -123,4 +125,5 @@ pub const PORTED_MODULES: &[&str] = &[
     "jira_tool",
     "confluence_tool",
     "trello_tool",
+    "stripe_tool",
 ];

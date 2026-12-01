@@ -56,3 +56,8 @@ time,event,actor,detail
 2026-12-01T13:50:00,checkpoint,coordinator,"linear+github wired: 327 tests, 137/910 (30 modules), workspace 3233; R28 in progress"
 2026-12-01T14:05:00,done,coordinator,"R28 PASS; commit c0ebd9f pushed; worker: notion/jira/confluence/trello (42 actions, target 179/910, 34 modules)"
 2026-12-01T14:30:00,checkpoint,coordinator,"notion/jira/confluence/trello wired: 388 tests, 179/910 (34 modules), workspace 3294; R29 in progress"
+2026-12-01T14:50:00,note,coordinator,"GAP-04 初查：worker_profiles/worker_definition 已有实现，待字段级审计；stripe worker running"
+2026-12-01T15:15:00,checkpoint,coordinator,"stripe(54)+trello fix wired: 413 tests, 233/910 (35 modules), workspace 3319; R30 in progress"
+2026-12-01T15:25:00,note,coordinator,"GAP-04 field diff matches upstream (8 fields + serialization); queued for verifier audit in next round"
+2026-12-01T15:40:00,goal,coordinator,"用户明确目标：rust-anything 重写、无痛无损迁移、前端不变；GOAL §6 与 MAP MIG-01..09 已落盘"
+2026-12-01T15:50:00,checkpoint,coordinator,"MIG-01 real ~/.hive comparison: colony identical; queen key order + session ensure_ascii diffs (REG-121/122) queued"

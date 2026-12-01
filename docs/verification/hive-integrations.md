@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十九轮
+- Date: 2026-11-30（第一轮）… 第三十一轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十九轮：`notion_tool` 13 + `jira_tool` 9 + `confluence_tool` 8 + `trello_tool` 12 action 接入——Notion 版本头/page_size/块投影、Jira Basic auth/ADF/`/search/jql`/204、Confluence base_url/v2/CQL/截断、Trello key/token 顺序/省略/limit/desc/响应包装均与上游一致；`cargo test -p hive-integrations` **388 passed**、workspace **3294 passed**、覆盖率 **179/910 (34/110)**、fmt/clippy/gen/contracts/doc-counts 全绿；REG-118/119 文本基本真实（见附注）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS。）
-- Commit: `c0ebd9f`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+- Final Verdict: **PASS**（第三十一轮：R30 的 Stripe 错误文本两处已修——非 JSON 响应逐字为 `Invalid response body from API: <raw body> (HTTP response code was <status>)`（200/500 实测一致），`{"error": {}}`/空 message 为 `Request <request-id>: <empty message>`；测试与 REG-120 已更新；`cargo test -p hive-integrations` **414 passed**、workspace **3320 passed**、覆盖率 **233/910 (35/110)**、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS。）
+- Commit: `b6c9f92`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
 
 ---
 
@@ -2260,3 +2260,180 @@ uv run --no-project python scripts/check-tool-coverage.py
 bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 ```
+
+---
+
+# 第三十轮（G5 stripe_tool + trello 缺参修复，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**
+- Commit: `b6c9f92`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+
+## 快照
+
+新增 `src/tools/stripe.rs`（54 action，2892 行）与 `tests/behaviour_stripe.rs`（24 用例）；`trello_move_card` 空 `card_id`/`list_id` 返回错误对象且不发请求（R29 非阻断项修复），`behaviour_trello.rs` +1（19）；REG-120 记录差异。上游对照：`stripe_tool.py`（2772 行，驱动 stripe-python **14.3.0**，API 版本 `2026-01-28.clover`）。
+
+## 第三十轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test -p hive-integrations` → **413 passed**（35 目标，0 failed / 0 ignored；Stripe 24、Trello 19）；`cargo test --workspace` → **3319 passed**（148 目标，exit 0；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`） |
+| V3 | PASS | 全 `rust/crates` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | `stripe.rs`（TOOL-04）、`trello.rs`（TOOL-06）均有 `//! Trace:` + 上游路径 |
+| V6 | **FAIL** | 54 action 的 method/path/编码/头/分页/校验/投影与上游一致；但非 JSON 响应与缺/空 `error.message` 的错误文本与 stripe 14.3.0 不一致（见下） |
+| V7 | PASS | `gen --check` exit 0；覆盖率 **233/910 actions (35/110 modules)** PASS；`check-contracts.sh` exit 0 |
+| V8 | **FAIL（附注）** | `check-doc-counts.py` PASS（413）；STATUS §7 的 `413`/`3319`/`233` 一致；REG-120 存在，但“错误 message 均与上游一致”过度声明 |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；请求/投影断言具体；但 `stripe_invalid_json_responses_are_reported` 固化了与上游不符的错误文本（见缺陷） |
+
+## V6 证据
+
+**通过部分（与上游一致）。**
+- **请求方法/路径**：54 action 的 method 与 v1 路径逐项核对一致（customers/subscriptions/payment_intents/charges/refunds/invoices/invoiceitems/products/prices/payment_links/coupons/balance/balance_transactions/webhook_endpoints/payment_methods/disputes/events/checkout/sessions），含 `confirm|cancel|finalize|pay|void|detach|capture` 与 DELETE（取消订阅、删除 coupon/invoice item）。
+- **编码/头**：`Authorization: Bearer`、`Stripe-Version: 2026-01-28.clover`（与 SDK `_ApiVersion.CURRENT` 一致）、POST `Content-Type: application/x-www-form-urlencoded`、每个 POST 生成 UUIDv4 形状 `Idempotency-Key`（SDK `_api_requestor.py:521` 自动生成）、80s（SDK `_http_client.py` 默认）；GET/DELETE 参数走 query，POST 走 form body。
+- **form 展开**：`_api_encode` 语义一致——`None` 跳过、数组 `key[i]`、对象 `key[sub]`、布尔 `true/false`、`urlencode` 后恢复字面 `[`/`]`（SDK `_api_requestor.py:603-607` 同）；`metadata[k]`、`items[0][price]`、`line_items[0][price]` 逐字一致；`percent_off` 的 `str(float)`（`20.0`）一致。
+- **分页/校验**：全部 list action `limit = min(limit, 100)`（默认 10）、`starting_after` 仅 truthy 才发送；各 wrapper 的 ID 前缀校验、`amount/unit_amount/quantity`、3 字母 currency、coupon 互斥与 duration、checkout `line_items_json`/mode/customer 前缀等校验文本逐字一致；`create_checkout_session` 上游参数确为 `line_items_json: str`（非 list）。
+- **投影**：14 个 `_format_*` 与 Rust 字段集/顺序逐项一致（customer/subscription/payment_intent/charge/refund/invoice/invoice_item/product/price/payment_link/coupon/balance/balance_transaction/webhook_endpoint/payment_method/dispute/event/checkout_session/delete）；`has_more` 在列表键之前。
+- **多请求语义**：`update_subscription` 先 GET 取 `items.data[0].id` 再 POST；`cancel_subscription(at_period_end)` 走 POST `cancel_at_period_end=true`，否则 DELETE；`update_subscription` 无 items 时返回 `Subscription has no items to update`；`get_subscription_status` 空列表返回 `no_subscription`；`get_customer_by_email` 先 list 再取首个。
+- **正常错误路径**：HTTP 错误取 `error.message`，有 `request-id` 时前缀 `Request <id>: `（与 `StripeError.__str__` 一致）；`[REDACTED]` 脱敏。
+
+**失败部分（逐字实测，stripe-python 14.3.0）。**
+- 非 JSON 响应：SDK `_interpret_response` 构造 `StripeResponse` 时 `json.loads` 失败，抛 `APIError("Invalid response body from API: %s (HTTP response code was %d)")`。实测：
+  - 200 `plain text` → `Invalid response body from API: plain text (HTTP response code was 200)`
+  - 500 `oops`（带 `request-id`）→ `Invalid response body from API: oops (HTTP response code was 500)`（**无** `Request …` 前缀）
+  - Rust（`stripe.rs:266-270`）→ `Invalid response object from API: "plain text" (HTTP response code was 200)` / `… "oops" …`（“object” vs “body”，Rust Debug 双引号 vs `%s` 原样）。
+- JSON 错误体缺/空 `message`：SDK 构造 `StripeError(message=None)`，实测 `{"error": {}}` + `request-id: req_abc` → `Request req_abc: <empty message>`；Rust（`stripe.rs:302` 起，message 为 None 时回落 `invalid_response`）→ `Invalid response object from API: "{\"error\": {}}" (HTTP response code was 500)`。
+- 测试 `stripe_invalid_json_responses_are_reported`（`behaviour_stripe.rs:1420,1437`）固化了上述错误文本。
+
+## Trello 修复核验
+
+`handler_move_card` 现对空 `card_id`/`list_id` 返回 `{"error": "card_id is required"}` / `{"error": "list_id is required"}`，且不发送请求；新用例 `move_card_requires_card_and_list_ids` 断言两种空值 + `mock.requests().is_empty()`；Trello 测试 18→19。R29 非阻断项已闭合。
+
+## 缺陷与缺口
+
+1. **阻断（V6）：Stripe 非 JSON 响应的错误文本不符。** 上游 `Invalid response body from API: <raw> (HTTP response code was N)`（无引号、词为 `body`），Rust 为 `Invalid response object from API: "<raw>" (HTTP response code was N)`；模块头（`stripe.rs:26`）与测试均按 Rust 文本描述。REG-120 只登记了“非 JSON body repr 用 Rust Debug”（引号差异），未登记 `object`/`body` 与 `%s` 原样输出的差异。建议改为上游文本，或扩展 REG-120 明确记录。
+2. **阻断（V6）：缺/空 `error.message` 的错误文本不符。** 上游返回 `<empty message>`（有 `request-id` 时加 `Request <id>: ` 前缀），Rust 回落 `Invalid response object from API: …`。建议在 `stripe_error_body` 中把缺失/空 message 映射为 `<empty message>` 并保留 request 前缀，或登记 REG-120。
+3. **V8：** REG-120 的“错误 message 均与上游一致”与上述两点矛盾；其余登记项（传输失败统一/未发 User-Agent/Idempotency 形状/缺参错误对象/不跟随重定向）属实。
+4. **附注：** SDK 对 `error` 为字符串的 OAuth 错误走 OAuth 专用异常、对非 2xx JSON 无 `error` 键用 Python `%r`（单引号）——Rust 分别按 message 字符串/`invalid_response` 处理；后者 repr 差异已在 REG-120。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations --test behaviour_stripe -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_trello -- --nocapture
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 上游 stripe-python 14.3.0 错误文本实测
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+from stripe._api_requestor import _APIRequestor
+r = _APIRequestor._global_instance()
+for name, body, code, headers in [
+    ("nonjson-200", "plain text", 200, {}),
+    ("nonjson-500", "oops", 500, {"request-id": "req_abc"}),
+    ("json-no-error-500", '{"type":"x"}', 500, {"request-id": "req_abc"}),
+    ("json-error-empty-obj-500", '{"error": {}}', 500, {"request-id": "req_abc"}),
+    ("json-error-msg-401", '{"error": {"message": "Invalid API Key provided."}}', 401, {"request-id": "req_123"}),
+]:
+    try:
+        r._interpret_response(body, code, headers, "V1")
+    except Exception as e:
+        print(name, "->", repr(str(e)))
+PY
+```
+
+---
+
+# 第三十一轮（Stripe 错误文本修复复验，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `b6c9f92`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+
+## 快照
+
+复验 R30 的两处 Stripe 错误文本修复：`invalid_response_body`（非 JSON 原文、无引号、`body` 措辞，2xx 解析失败与错误路径共用）、`<empty message>`（保留 `Request <id>: ` 前缀）、测试期望更新、REG-120 重写。上游为锁定版 stripe-python **14.3.0**（`api_version=2026-01-28.clover`）。其余 54 action 行为本轮未变。
+
+## 第三十一轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test -p hive-integrations` → **414 passed**（35 目标，0 failed / 0 ignored；Stripe 25、Trello 19）；`cargo test --workspace` → **3320 passed**（148 目标，exit 0；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`） |
+| V3 | PASS | 全 `rust/crates` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | `stripe.rs` 顶部 `//! Trace: TOOL-04. Upstream:` + 上游路径 |
+| V6 | PASS | 两类错误文本与 SDK 14.3.0 逐字一致（见下）；正常 `error.message` + Request 前缀、投影/编码/校验不变 |
+| V7 | PASS | `gen --check` exit 0；覆盖率 **233/910 actions (35/110 modules)** PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（414）；STATUS §7 的 `414`/`3320`/`233` 一致；REG-120 已重写，包含修复历史与 `已修（R31）`，不再过度声明；附注：模块头仍残留旧措辞 |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；新增 `empty_error_message_uses_the_library_placeholder`，`stripe_invalid_json_responses_are_reported` 期望改为上游文本 |
+
+## V6 证据（stripe-python 14.3.0 实测 vs Rust）
+
+用 `/Users/mac/hive/.venv/bin/python` 直接调用 `_APIRequestor._interpret_response` 测量，Rust 值由 `stripe.rs` 的分支/格式串与通过测试的输出核对：
+
+| 响应 | SDK 14.3.0 输出 | Rust 输出 | 结果 |
+| --- | --- | --- | --- |
+| 200 `plain text` | `Invalid response body from API: plain text (HTTP response code was 200)` | 同左（`invalid_response_body`，`stripe.rs:266-271`） | 逐字一致 |
+| 500 `oops` + `request-id` | `Invalid response body from API: oops (HTTP response code was 500)`（无 Request 前缀） | 同左 | 逐字一致 |
+| `{"error": {}}` + `req_abc` | `Request req_abc: <empty message>` | 同左（`<empty message>` + request 前缀） | 逐字一致 |
+| `{"error": {"message": ""}}` + `req_abc` | `Request req_abc: <empty message>` | 同左 | 逐字一致 |
+| `{"error": {"message": "Invalid API Key provided."}}` + `req_123` | `Request req_123: Invalid API Key provided.` | 同左 | 逐字一致 |
+| `{"type":"x"}`（JSON 无 `error`） | `Invalid response object from API: '{"type":"x"}' (HTTP response code was 500)`（Python `%r`） | `Invalid response object from API: "{\"type\":\"x\"}" ...`（Rust Debug） | repr 差异，REG-120 已登记 |
+
+`interpret_response` 现按上游分流：2xx 解析失败与非 JSON 错误体 → `invalid_response_body`（原文）；JSON 无 `error` 键 → `invalid_response`（repr，已登记）；错误对象缺/空 `message` → `<empty message>`；有 `request-id` 时统一前缀 `Request <id>: `。
+
+## 缺陷与缺口（均非阻断）
+
+1. **模块头残留旧措辞（V8 附注）：** `stripe.rs:24-26` 仍写“a successful response that is not JSON becomes ... `Invalid response object from API`”，与已修代码（`Invalid response body from API`）不符；建议同步该行源码注释。
+2. **未登记的极端边界：** SDK 对 `{"error": "<string>", "error_description": ...}`（OAuth 形态）抛专用 OAuth 异常、str 为 description（带 Request 前缀），Rust 把 `error` 字符串当 message；54 个 v1 action 不产生该形态，REG-120 未登记。另 `{"error": null}` 上游会抛未捕获 `AttributeError`，Rust 回落 repr invalid-response——均为退化边界。
+3. REG-120 现文本真实（已修历史、body 原文、`<empty message>`、repr 差异、UA/重定向/Idempotency/缺参差异）；其余门禁与 STATUS 数字一致。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations --test behaviour_stripe -- --nocapture
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# stripe 14.3.0 错误文本实测（非 JSON 200/500、{"error":{}} + request-id）
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+from stripe._api_requestor import _APIRequestor
+r = _APIRequestor._global_instance()
+for name, body, code, headers in [
+    ("nonjson-200", "plain text", 200, {}),
+    ("nonjson-500", "oops", 500, {"request-id": "req_abc"}),
+    ("json-error-empty-obj-500", '{"error": {}}', 500, {"request-id": "req_abc"}),
+    ("json-error-empty-msg-500", '{"error": {"message": ""}}', 500, {"request-id": "req_abc"}),
+    ("json-error-msg-401", '{"error": {"message": "Invalid API Key provided."}}', 401, {"request-id": "req_123"}),
+]:
+    try:
+        r._interpret_response(body, code, headers, "V1")
+    except Exception as e:
+        print(name, "->", repr(str(e)))
+PY
+```
+

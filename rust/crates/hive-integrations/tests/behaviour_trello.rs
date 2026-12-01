@@ -745,3 +745,24 @@ async fn trello_transport_errors_redact_the_secret_query_values() {
     assert!(!error.contains(TOKEN), "leaked token: {error}");
     assert_eq!(error.matches("[REDACTED]").count(), 2, "{error}");
 }
+
+#[tokio::test]
+async fn move_card_requires_card_and_list_ids() {
+    let mock = Arc::new(MockHttpClient::new());
+    let ctx = context(mock.clone());
+    let value = tool("trello_move_card")
+        .call(
+            args(&[("card_id", json!("")), ("list_id", json!("l1"))]),
+            &ctx,
+        )
+        .await;
+    assert_eq!(value, json!({"error": "card_id is required"}));
+    let value = tool("trello_move_card")
+        .call(
+            args(&[("card_id", json!("c1")), ("list_id", json!(""))]),
+            &ctx,
+        )
+        .await;
+    assert_eq!(value, json!({"error": "list_id is required"}));
+    assert!(mock.requests().is_empty());
+}

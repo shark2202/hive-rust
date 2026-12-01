@@ -379,7 +379,13 @@ fn handler_move_card(args: Map<String, Value>, ctx: &ToolContext) -> ToolFuture 
             return auth_error();
         };
         let card_id = required_str(&args, "card_id").unwrap_or_default();
+        if card_id.is_empty() {
+            return error_object("card_id is required");
+        }
         let list_id = required_str(&args, "list_id").unwrap_or_default();
+        if list_id.is_empty() {
+            return error_object("list_id is required");
+        }
         request(
             &ctx,
             &api_key,
