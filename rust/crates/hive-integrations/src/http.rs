@@ -27,6 +27,8 @@ pub enum HttpMethod {
     Post,
     /// DELETE.
     Delete,
+    /// PATCH (GitHub `update_issue`: `PATCH /repos/{owner}/{repo}/issues/{n}`).
+    Patch,
 }
 
 impl HttpMethod {
@@ -36,6 +38,7 @@ impl HttpMethod {
             Self::Get => reqwest::Method::GET,
             Self::Post => reqwest::Method::POST,
             Self::Delete => reqwest::Method::DELETE,
+            Self::Patch => reqwest::Method::PATCH,
         }
     }
 
@@ -45,6 +48,7 @@ impl HttpMethod {
             Self::Get => "GET",
             Self::Post => "POST",
             Self::Delete => "DELETE",
+            Self::Patch => "PATCH",
         }
     }
 }
@@ -165,6 +169,24 @@ impl HttpRequest {
     ) -> Self {
         Self {
             method: HttpMethod::Post,
+            url: url.into(),
+            query: Vec::new(),
+            headers: pair_list(headers),
+            body: Some(body.into()),
+            timeout,
+            follow_redirects: false,
+        }
+    }
+
+    /// PATCH request with a JSON body.
+    pub fn patch(
+        url: impl Into<String>,
+        headers: &[(&str, String)],
+        body: impl Into<String>,
+        timeout: Duration,
+    ) -> Self {
+        Self {
+            method: HttpMethod::Patch,
             url: url.into(),
             query: Vec::new(),
             headers: pair_list(headers),

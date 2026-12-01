@@ -14,9 +14,11 @@ pub mod dns_security;
 pub mod docker_hub;
 pub mod duckduckgo;
 pub mod email;
+pub mod github;
 pub mod http_headers;
 pub mod huggingface;
 pub mod image_gen;
+pub mod linear;
 pub mod news;
 pub mod openmeteo;
 pub mod port_scanner;
@@ -71,6 +73,8 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(attach_file::tools());
     tools.extend(image_gen::tools());
     tools.extend(email::tools());
+    tools.extend(linear::tools());
+    tools.extend(github::tools());
     tools
 }
 
@@ -105,4 +109,6 @@ pub const PORTED_MODULES: &[&str] = &[
     "attach_file_tool",
     "image_gen_tool",
     "email_tool",
+    "linear_tool",
+    "github_tool",
 ];

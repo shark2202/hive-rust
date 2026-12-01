@@ -119,3 +119,5 @@
 | REG-113 | 2026-12-01 | email MIME 与 Python `email` 非字节级一致（boundary/折行/charset）；`account` 别名路由未实现（统一 `google` 凭据）；`EMAIL_OVERRIDE_TO` 无进程环境测试 | 库差异/测试隔离 | 记录性（另：Resend SDK 的 `RESEND_API_URL` 覆盖未支持） |
 | REG-114 | 2026-12-01 | attach_file 对相对路径的 `..`/符号链接逃逸做拒绝（R-016 加固），上游相对路径允许但绝对路径行为一致 | 安全加固 | 记录性：加固不改变合法输入结果 |
 | REG-115 | 2026-12-01 | 进程组测试 `os_signaller_kills_a_sigterm_ignoring_process_group` 不确定（SIGTERM 可能在 `trap`/`sleep` 就绪前到达；zombie 组的 `kill -0` 返回 EPERM 被当作已死，跳过 KILL） | 测试竞态 + `alive()` 只看退出码 | 已修：测试加就绪文件屏障（trap + touch）后再 stop；`alive()` 将 EPERM 视为存活、仅 ESRCH 为死；连续 5 次定向 + 3 轮全量稳定通过 |
+| REG-116 | 2026-12-01 | Linear/GitHub 差异：`account` 别名不路由（统一 adapter 键）；路径参数非法由 R-011 返回 `{"error"}`（上游抛未捕获 ValueError）；成功体非法 JSON 返回显式错误（上游抛异常）；GraphQL error 无 message 时用紧凑 JSON 文本 | 凭据适配器/异常语义 | 记录性（ADR-003）：正常响应与错误码路径等价 |
+| REG-117 | 2026-12-01 | `HttpClient` 新增 `PATCH`（GitHub update_issue 必需），纯增量 | 上游 PATCH | 无行为影响：GET/POST/DELETE 不变 |

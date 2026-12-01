@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十七轮
+- Date: 2026-11-30（第一轮）… 第二十八轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十七轮：A 批 G5 `attach_file`/`image_gen`/`email` 已在 R26 PASS（本轮未重验）；B 批 R26 阻断（`os_signaller_kills_a_sigterm_ignoring_process_group` 不确定）已修并复验——测试就绪屏障 + `alive()` 区分 EPERM + MAP/REG 更新；`cargo test -p hive-server-queens` 全量 5/5、定向 5/5 稳定通过，integrations **297 passed**、workspace **3203 passed**、覆盖率 **97/910 (28/110)**、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS。）
-- Commit: `934c4f8`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-server-queens/`、`contracts/integration-tools.json`、`scripts/*.py`、`docs/verification/` 均未提交）
+- Final Verdict: **PASS**（第二十八轮：`linear_tool` 21 action + `github_tool` 19 action 接入——21 段 GraphQL 文本与上游逐字节一致、变量省略规则/输入字段 truthiness/错误拼接/投影一致；GitHub 各 REST action 的 query 顺序、`per_page`≤100、`page`≥1、状态码字典、路径校验、email 两步流程一致；`cargo test -p hive-integrations` **327 passed**、workspace **3233 passed**、覆盖率 **137/910 (30/110)**、fmt/clippy/gen/contracts/doc-counts 全绿；REG-116/117 文本真实。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS。）
+- Commit: `afc2a4a`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
 
 ---
 
@@ -2083,4 +2083,97 @@ uv run --no-project python scripts/gen-integration-tools.py --check
 uv run --no-project python scripts/check-tool-coverage.py
 bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
+```
+
+---
+
+# 第二十八轮（G5 linear_tool / github_tool，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `afc2a4a`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+
+## 快照
+
+新增 `src/tools/linear.rs`（21 action）、`src/tools/github.rs`（19 action）、`tests/behaviour_linear.rs`（13）、`tests/behaviour_github.rs`（17）；`HttpClient` 新增 `PATCH`（`update_issue`，纯增量，REG-117）；凭据 `linear`/`LINEAR_API_KEY`、`github`/`GITHUB_TOKEN`；REG-116 记录差异。上游对照：`linear_tool.py`（1410 行）、`github_tool.py`（1231 行）与 `credentials/{linear,github}.py`。
+
+## 第二十八轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test -p hive-integrations` → **327 passed**（30 目标，0 failed / 0 ignored；Linear 13、GitHub 17）；`cargo test --workspace` → **3233 passed**（143 目标，exit 0；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`，与本轮无关） |
+| V3 | PASS | 三个 crate 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`，无 `unsafe`（queens 既有 clippy allow 无关） |
+| V5 | PASS | `linear.rs`/`github.rs` 顶部均有 `//! Trace: TOOL-05. Upstream:` + 上游路径 |
+| V6 | PASS | 21 段 GraphQL 逐字节一致；Linear 变量/输入/错误/投影一致；GitHub 19 action 的 query 顺序、夹取、状态码、路径校验、email 两步一致（详见下） |
+| V7 | PASS | `gen --check` exit 0；覆盖率 **137/910 actions (30/110 modules)** PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS | `check-doc-counts.py` PASS（327）；STATUS §7 的 `327`/`3233`/`137` 与实测一致；REG-116/117 存在且文本真实 |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；表驱动断言 method/URL/query 顺序/headers/timeout/redirect/body 与返回 JSON；附注见下 |
+
+## V6 行为对等证据
+
+**Linear（21 action）。**
+- **GraphQL 文本逐字节**：用 Python `ast` 提取上游 21 个 `_LinearClient` 方法内的三引号 `query`/`mutation` 字面量，与 `linear.rs` 的 21 个 `pub const ... r#"..."#` 全串比较：**21/21 EXACT**（`ALL_EXACT=True`；长度 e.g. `ISSUE_CREATE=561`、`ISSUE_GET=599`、`ISSUE_SEARCH=767`、`VIEWER=503`，其余同法）。每个 handler 使用的 const 与其 action 一一对应。
+- **变量省略**：`_execute_query` 的 `if variables:` 等价为 `Null`/空对象不写 `variables` 键；`labels_list` 无 team 时省略（测试 `labels_list_without_a_team_omits_the_variables_key`）；`search` 空 filter 只发 `{"first": limit}`（测试 `search_omits_an_empty_filter_and_reports_empty_pages`）；无参 action（teams/users/viewer）payload 仅 `query`。
+- **输入字段**：`create_issue` 用 truthiness（空值丢弃），`update_issue`/`update_project` 用 `is not None`（空串/空数组保留）——测试 `create_issue_drops_empty_optional_values_but_update_keeps_them`；输入字典键序（title/teamId/description/assigneeId/priority/labelIds/projectId/stateId 等）与上游插入序一致。
+- **错误**：401/403/429 文本逐字；其他 `>=400` 取 JSON `message` 否则原文；GraphQL `errors` 以 `"; "` 拼接（无 `message` 时回落紧凑 JSON，REG-116）；成功体非法 JSON 显式报错；超时/网络错误文本一致；`result.get("<field>", result)` 投影与 `"error"` 短路一致。
+
+**GitHub（19 action）。**
+- **Query 顺序/夹取**：`list_repos`(visibility,sort,per_page)、`search_repos`(q,per_page[,sort])、`list_issues`/`list_pull_requests`(state,per_page,page)、`list_stargazers`(per_page,page)、`list_commits`(per_page,sha,author,since,until)、`list_workflow_runs`(per_page,branch,status)、`search_code`(q,per_page)、`list_branches`(per_page) 与上游一致；`per_page=min(limit,100)`、`page=max(1,page)`；默认 limit 30（workflow runs 20）、page 1。测试表覆盖 `per_page=100`、`page=0→1` 等。
+- **状态码字典**：401/403/404/422（`Validation error: <message>`，非 JSON 回落 `Validation failed`）/其他 `GitHub API error (HTTP N): <detail>`；成功 `{"success": true, "data": ...}`，不可解码成功体 `data: {}`。
+- **路径校验**：`_sanitize_path_param` 对 `owner`/`repo`/`username`/`branch` 拒绝 `/` 与 `..`，错误文本 `Invalid <name>: cannot contain '/' or '..'`；上游抛 `ValueError`，端口返回 `{"error": ...}`（REG-116）。
+- **Payload**：`create_issue`（title+truthy body/labels/assignees）、`update_issue`（title/state truthy，body/labels `is not None`，PATCH）、`create_pull_request`（title/head/base/draft+truthy body）、`create_release`（tag_name/draft/prerelease+truthy name/body/target_commitish）键序与字段规则一致；body 采用 httpx `json=` 的 compact + `ensure_ascii=False` 拼写。
+- **Email 两步流程**：先 `GET /users/{username}`（经 `_handle_response`，`{"success","data"}` 信封）再 `GET /users/{username}/events/public?per_page=30`；profile 邮件分支因上游信封嵌套而实际上不可达，端口按原样复现（测试断言仅 commit 邮件）；PushEvent commit 作者过滤 `@` 且排除 `noreply`（大小写不敏感）、按首次出现顺序去重并更新 source；profile 4xx/5xx 与 events 非 200 不中断；events 不可解码返回显式错误（REG-116）。
+- **凭据/头/脱敏**：缺凭据文本与上游逐字（含 help）；Linear `Authorization: <key>` + JSON 头，GitHub `Bearer <token>` + `Accept: application/vnd.github+json` + `X-GitHub-Api-Version: 2022-11-28`；30s 超时；GitHub 传输错误含 `Authorization`/`Bearer` 时返回 `Network error occurred`（R-018，测试覆盖）。
+- **PATCH**：`HttpMethod::Patch` 为纯增量，GET/POST/DELETE 未改（REG-117）。
+
+## 缺陷与缺口（均非阻断）
+
+1. **Linear 传输错误未脱敏**：与上游 `linear_tool.py` 一致（上游无 `_sanitize_error_message`），但 GitHub 路径有 R-018 脱敏；若 R-018 被解释为全局要求，建议 Linear 也加同款判断。
+2. **缺少必填参数**：端口返回 `{"error": "<name> is required"}`，上游 FastMCP 在进入函数前以协议校验错误拒绝；与既有移植一致，REG-116 未单列该框架级差异。
+3. **退化 JSON 边界**：成功体为合法非对象 JSON（数组/标量）时，上游 `data.get` 会抛异常，端口可能返回原值；属 ADR-003 边界，未在 REG-116 显式登记（正常对象/错误码/非法 JSON 路径已登记并覆盖）。
+4. REG-116/117 文本真实；`account` 别名不路由（测试 `the_account_parameter_is_accepted_without_changing_the_credential`）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations --test behaviour_linear -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_github -- --nocapture
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 21 段 GraphQL 逐字节比对（Python ast vs Rust raw string）
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+import ast, re, json
+py = open("/Users/mac/hive/tools/src/aden_tools/tools/linear_tool/linear_tool.py", encoding="utf-8").read()
+tree = ast.parse(py); ops = {}
+for node in ast.walk(tree):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Assign) and len(sub.targets)==1 and isinstance(sub.value, ast.Constant) and isinstance(sub.value.value, str):
+                t = sub.targets[0]
+                if isinstance(t, ast.Name) and sub.value.value.lstrip().startswith(("query ","mutation ")):
+                    ops[node.name] = sub.value.value
+rs = open("/Users/mac/hive/hive_rust/rust/crates/hive-integrations/src/tools/linear.rs", encoding="utf-8").read()
+consts = dict(re.findall(r'pub const (\w+): &str = r#"(.*?)"#;', rs, re.S))
+m = {"create_issue":"ISSUE_CREATE","get_issue":"ISSUE_GET","update_issue":"ISSUE_UPDATE","delete_issue":"ISSUE_DELETE",
+ "search_issues":"ISSUE_SEARCH","add_comment":"COMMENT_CREATE","create_project":"PROJECT_CREATE","get_project":"PROJECT_GET",
+ "update_project":"PROJECT_UPDATE","list_projects":"PROJECT_LIST","list_teams":"TEAMS_LIST","get_team":"TEAM_GET",
+ "get_workflow_states":"WORKFLOW_STATES_GET","create_label":"LABEL_CREATE","list_labels":"LABELS_LIST",
+ "list_cycles":"CYCLES_LIST","list_issue_comments":"ISSUE_COMMENTS_LIST","create_issue_relation":"ISSUE_RELATION_CREATE",
+ "list_users":"USERS_LIST","get_user":"USER_GET","get_viewer":"VIEWER"}
+print("ALL_EXACT=", all(ops[f] == consts[c] for f, c in m.items()), len(ops), len(consts))
+PY
 ```

@@ -52,3 +52,5 @@ time,event,actor,detail
 2026-12-01T12:35:00,checkpoint,coordinator,"attach/image/email done: 297 tests, 97/910 (28 modules); waiting GAP-03 worker before serial gates/commit"
 2026-12-01T12:55:00,checkpoint,coordinator,"attach/image/email + GAP-03 wired: integrations 297, queens 52, workspace 3203, coverage 97/910; R26 in progress"
 2026-12-01T13:15:00,checkpoint,coordinator,"R26 A PASS; B flake fixed (readiness barrier + EPERM alive); queens 52x3, workspace 3203; R27 in progress"
+2026-12-01T13:30:00,done,coordinator,"R27 PASS; commit afc2a4a pushed; next worker: linear(21)+github(19)"
+2026-12-01T13:50:00,checkpoint,coordinator,"linear+github wired: 327 tests, 137/910 (30 modules), workspace 3233; R28 in progress"
