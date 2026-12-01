@@ -172,15 +172,15 @@
 
 | ID | 判据 | 通过条件 | 状态 |
 | --- | --- | --- | --- |
-| MIG-01 | 同一 `HIVE_HOME` 直接可用 | 用真实/夹具 `~/.hive` 启动 Rust `hive`：配置、凭据、技能、会话、colony、tracker 全部可读；无迁移脚本也能工作 | 待验收 |
-| MIG-02 | 配置兼容 | `config.json/json5`、环境变量、默认值键集与上游一致；未知键保留；保存不丢字段 | 待验收 |
-| MIG-03 | 凭据兼容 | Fernet 密文逐字节互操作（双向）；4 种存储后端可读；密钥引导路径一致 | 待验收 |
-| MIG-04 | 数据库兼容 | SQLite schema/版本/迁移与上游一致：打开上游 DB 不改 schema；新写入可被上游读取 | 待验收 |
-| MIG-05 | 磁盘格式兼容 | 会话/worker/colony/tracker/任务/技能/记忆文件路径与 JSON/JSONL 格式对等（ADR 允许的键序/空白差异除外） | 待验收 |
-| MIG-06 | CLI 兼容 | `hive`/`hive-cred` 子命令、参数、默认值、退出码对齐；脚本可直接替换二进制 | 待验收 |
-| MIG-07 | HTTP/SSE 兼容 | OpenAPI 226/226 操作、状态码/错误信封/SSE 帧与上游一致；现有前端与客户端无需改动 | 待验收 |
-| MIG-08 | 前端不变 | Rust 服务端托管既有 `frontend/dist`（外部构建产物），路由/静态行为与上游一致，不重写前端 | 待验收 |
-| MIG-09 | 双跑对照 | 同一 `HIVE_HOME` 副本：Python 与 Rust 交替读写后数据仍可被对方读取；差异清单为 0 或已登记 | 待验收 |
+| MIG-01 | 同一 `HIVE_HOME` 直接可用 | 用真实/夹具 `~/.hive` 启动 Rust `hive`：配置、凭据、技能、会话、colony、tracker 全部可读；无迁移脚本也能工作 | ✅ R32：migration-check 7/7（真实 HOME 字节对照） |
+| MIG-02 | 配置兼容 | `config.json/json5`、环境变量、默认值键集与上游一致；未知键保留；保存不丢字段 | ✅ 端点语义一致；未知键保留测试通过 |
+| MIG-03 | 凭据兼容 | Fernet 密文逐字节互操作（双向）；4 种存储后端可读；密钥引导路径一致 | 🟡 Fernet 双向、目录 114 specs、本地注册表写读双向通过；aden/remote 云端待人工 |
+| MIG-04 | 数据库兼容 | SQLite schema/版本/迁移与上游一致：打开上游 DB 不改 schema；新写入可被上游读取 | ✅ tracker.db 与 colony.db 双向脚本 PASS |
+| MIG-05 | 磁盘格式兼容 | 会话/worker/colony/tracker/任务/技能/记忆文件路径与 JSON/JSONL 格式对等（ADR 允许的键序/空白差异除外） | 🟡 技能/colony/会话（含 meta.json、浮点精度）已对照；worker/memory JSONL 待测 |
+| MIG-06 | CLI 兼容 | `hive`/`hive-cred` 子命令、参数、默认值、退出码对齐；脚本可直接替换二进制 | ✅ 7 项 CLI 字节一致 + 其余命令契约测试 |
+| MIG-07 | HTTP/SSE 兼容 | OpenAPI 226/226 操作、状态码/错误信封/SSE 帧与上游一致；现有前端与客户端无需改动 | 🟡 九端点 + dashboard 对照通过；真实 LLM SSE 端到端待人工 |
+| MIG-08 | 前端不变 | Rust 服务端托管既有 `frontend/dist`（外部构建产物），路由/静态行为与上游一致，不重写前端 | ✅ `/` 200 且 index 字节一致，assets/SPA 200 |
+| MIG-09 | 双跑对照 | 同一 `HIVE_HOME` 副本：Python 与 Rust 交替读写后数据仍可被对方读取；差异清单为 0 或已登记 | 🟡 技能、colony、会话、凭据双向通过；剩余差异均已登记 |
 
 验收方式：独立 verifier 用上游真实夹具与本地进程执行 MIG-01..09，逐条给命令/输出证据；
 任何一条未通过，`DELIVERY.md` 只能写“部分可迁移”，不得写“无痛无损”。
