@@ -78,3 +78,4 @@ time,event,actor,detail
 2026-12-01T18:55:00,checkpoint,coordinator,"GAP-03 default injection (200); freshdesk/attio/hubspot + local credentials committed; R38 in progress"
 2026-12-01T19:00:00,checkpoint,coordinator,"migration scripts re-run 7/7 + tracker + colony PASS; worker: telegram/google_docs/intercom/graph; R38 pending"
 2026-12-01T19:15:00,checkpoint,coordinator,"GAP-04 schema tests + credential roundtrip PASS; telegram/google_docs/intercom/graph tests in progress"
+2026-12-01T19:19:00,checkpoint,coordinator,"telegram/google_docs/intercom/graph 431/910 wired; tests 76; worker finishing clippy fix"
