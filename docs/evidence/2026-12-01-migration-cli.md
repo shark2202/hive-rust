@@ -112,3 +112,13 @@ rust/target/debug/hive colony delete mig-colony -y
 `scripts/migration-check.py` 现覆盖：`queen/colony/mcp/session list`、
 `session list --cold`、`skill list`、`hive-cred browse`（自动解析两套二进制）。
 实测 `migration-check: PASS (7/7)`。
+
+## MIG-03：本地凭据面板写入（2026-12-01）
+
+- Rust `POST /api/credentials/local {"credential_id":"slack","account":"work","keys":{"SLACK_BOT_TOKEN":"xoxb-test"}}`
+  → 201；文件 `credentials/credentials/slack_work.enc` 与 `metadata/index.json` 落盘。
+- Rust `hive-cred inspect slack --json` 可见 account（provider/alias/source/status）。
+- Python（共享 `secrets/credential_key`）`EncryptedFileStorage.load("slack/work")` 成功解密，
+  读到 `SLACK_BOT_TOKEN=xoxb-test`。
+- Python 面板写入（health check 失败时 status=failed）→ Rust `hive-cred inspect/browse` 读取一致。
+- 注：健康检查器（aden_tools）未注入时 Rust 以 status=unknown 保存（REG-141）。

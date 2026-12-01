@@ -11,6 +11,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
 use hive_credentials::CredentialStore;
 use hive_credentials::catalog::{CredentialSpec, NamedSpec};
+use hive_credentials::storage::CredentialStorage;
 use hive_foundation::observability::RecentLogs;
 use hive_home::Home;
 use hive_maintenance::{RetentionConfig, SafetyContext};
@@ -695,20 +696,103 @@ async fn credential_specs_shape_with_registry() {
     assert_eq!(specs[1]["accounts"], json!([]));
 }
 
+/// Open the encrypted store the local-credential routes wrote to, using the
+/// same key resolution the server/CLI use (state key, else the persisted file).
+fn local_storage(
+    home: &Home,
+    state: &GroupState,
+) -> hive_credentials::storage::EncryptedFileStorage {
+    let key = state
+        .credential_key()
+        .map(str::to_string)
+        .or_else(|| {
+            let mut env = hive_credentials::key_storage::EnvVars::default();
+            hive_credentials::key_storage::KeyStorage::new(home.clone())
+                .load_credential_key(&mut env)
+        })
+        .expect("local credential save must resolve or persist a Fernet key");
+    hive_credentials::storage::EncryptedFileStorage::new(
+        Some(home.credentials_dir()),
+        Some(key.as_str()),
+    )
+    .unwrap()
+}
+
 #[tokio::test]
-async fn local_credential_and_form_paths_fail_explicitly() {
+async fn local_credential_routes_persist_and_delete() {
     let (_dir, state) = fixture(json!({}));
-    let (status, _) = call(
+    let home = state.home().clone();
+
+    let (status, body) = call(
         &state,
         "POST",
         "/api/credentials/local",
-        Some(json!({"credential_id": "x", "keys": {"api_key": "v"}})),
+        Some(json!({
+            "credential_id": "brave_search",
+            "account": "work",
+            "keys": {"api_key": "BSA-secret", "cse_id": "cx-1"}
+        })),
     )
     .await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        body,
+        json!({
+            "saved": "brave_search/work",
+            "status": "active",
+            "identity": {},
+            "valid": null,
+            "message": null
+        })
+    );
+    assert!(!text(&body).contains("BSA-secret"));
 
-    let (status, _) = call(&state, "DELETE", "/api/credentials/local/x/default", None).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    // Upstream layout: base_path/credentials/<sanitized id>.enc and a
+    // secret-free metadata index keyed by the unsanitized storage id.
+    let encrypted = home
+        .credentials_dir()
+        .join("credentials")
+        .join("brave_search_work.enc");
+    assert!(encrypted.is_file(), "missing {}", encrypted.display());
+    let index = std::fs::read_to_string(home.credentials_dir().join("metadata").join("index.json"))
+        .unwrap();
+    assert!(index.contains("brave_search/work"));
+    assert!(!index.contains("BSA-secret"));
+
+    // The object is a normal CredentialObject with the local marker keys.
+    let stored = local_storage(&home, &state)
+        .load("brave_search/work")
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.get_key("api_key"), Some("BSA-secret"));
+    assert_eq!(stored.get_key("_alias"), Some("work"));
+    assert_eq!(stored.get_key("_integration_type"), Some("brave_search"));
+    assert_eq!(stored.get_key("_status"), Some("active"));
+    assert_eq!(stored.get_key("cse_id"), Some("cx-1"));
+
+    let (status, body) = call(
+        &state,
+        "DELETE",
+        "/api/credentials/local/brave_search/work",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"deleted": true}));
+    assert!(!encrypted.exists());
+
+    let (status, body) = call(
+        &state,
+        "DELETE",
+        "/api/credentials/local/brave_search/work",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        body,
+        json!({"error": "Local account 'brave_search/work' not found"})
+    );
 
     let (status, _) = call(
         &state,
@@ -718,6 +802,132 @@ async fn local_credential_and_form_paths_fail_explicitly() {
     )
     .await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
+async fn local_credential_validation_matches_upstream() {
+    let (_dir, state) = fixture(json!({}));
+    let cases = [
+        (
+            json!({"keys": {"api_key": "v"}}),
+            "a valid credential_id is required",
+        ),
+        (
+            json!({"credential_id": "a b", "keys": {"api_key": "v"}}),
+            "a valid credential_id is required",
+        ),
+        (
+            json!({"credential_id": "a/b", "keys": {"api_key": "v"}}),
+            "a valid credential_id is required",
+        ),
+        (
+            json!({"credential_id": "a\\b", "keys": {"api_key": "v"}}),
+            "a valid credential_id is required",
+        ),
+        (
+            json!({"credential_id": "x", "account": "a b", "keys": {"api_key": "v"}}),
+            "account alias must not contain spaces or slashes",
+        ),
+        (
+            json!({"credential_id": "x", "account": "a/b", "keys": {"api_key": "v"}}),
+            "account alias must not contain spaces or slashes",
+        ),
+        (json!({"credential_id": "x"}), "non-empty keys are required"),
+        (
+            json!({"credential_id": "x", "keys": {}}),
+            "non-empty keys are required",
+        ),
+        (
+            json!({"credential_id": "x", "keys": []}),
+            "non-empty keys are required",
+        ),
+        (
+            json!({"credential_id": "x", "keys": {"api_key": "   "}}),
+            "no non-empty values provided",
+        ),
+    ];
+    for (body, expected) in cases {
+        let (status, response) = call(&state, "POST", "/api/credentials/local", Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "response: {response}");
+        assert_eq!(response, json!({"error": expected}));
+    }
+
+    let (status, _, bytes) = call_raw(
+        &state,
+        "POST",
+        "/api/credentials/local",
+        Some("application/json"),
+        b"{".to_vec(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap(),
+        json!({"error": "Invalid JSON body"})
+    );
+
+    // A non-object JSON body keeps the Go reference's explicit 400.
+    let (status, body) = call(&state, "POST", "/api/credentials/local", Some(json!([1]))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({"error": "Invalid JSON body"}));
+}
+
+#[tokio::test]
+async fn local_credential_primary_key_and_extra_fields() {
+    let (_dir, state) = fixture(json!({}));
+    let home = state.home().clone();
+
+    // Empty api_key is dropped; `password` wins the primary-key hints and is
+    // ALSO kept under its real name, like upstream's `extra` dict.
+    let (status, body) = call(
+        &state,
+        "POST",
+        "/api/credentials/local",
+        Some(json!({
+            "credential_id": "google_custom_search",
+            "account": "",
+            "keys": {"username": "acme", "password": "p-123", "api_key": "  "}
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "response: {body}");
+    assert_eq!(body["saved"], "google_custom_search/default");
+    assert_eq!(body["status"], "active");
+
+    let stored = local_storage(&home, &state)
+        .load("google_custom_search/default")
+        .unwrap()
+        .unwrap();
+    let names: Vec<&String> = stored.keys.names().collect();
+    assert_eq!(
+        names,
+        [
+            "api_key",
+            "_alias",
+            "_integration_type",
+            "_status",
+            "username",
+            "password"
+        ]
+    );
+    assert_eq!(stored.get_key("api_key"), Some("p-123"));
+    assert_eq!(stored.get_key("password"), Some("p-123"));
+    assert_eq!(stored.get_key("username"), Some("acme"));
+
+    // Python `str(value)` for non-string JSON fields.
+    let (status, _) = call(
+        &state,
+        "POST",
+        "/api/credentials/local",
+        Some(json!({"credential_id": "numeric", "keys": {"api_key": 123}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let stored = local_storage(&home, &state)
+        .load("numeric/default")
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.get_key("api_key"), Some("123"));
 }
 
 #[tokio::test]

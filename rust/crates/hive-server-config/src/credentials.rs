@@ -17,9 +17,11 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use hive_credentials::catalog::NamedSpec;
+use hive_credentials::key_storage::{EnvVars, KeyStorage};
+use hive_credentials::local::LocalCredentialRegistry;
 use hive_credentials::storage::{CompositeStorage, EncryptedFileStorage, EnvSource, EnvVarStorage};
 use hive_credentials::{CredentialError, CredentialObject, CredentialStore};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::config::validate_provider_key;
 use crate::py;
@@ -429,56 +431,179 @@ pub async fn check_agent(State(_state): State<GroupState>, body: Bytes) -> Respo
     )
 }
 
+/// Build the local-account registry over `<home>/credentials`.
+///
+/// The Fernet key is the one [`GroupState`] resolved at startup (process env >
+/// `<home>/secrets/credential_key`). A fresh `HIVE_HOME` has neither: generate
+/// and persist one before the encrypted store resolves its key, matching the
+/// upstream server startup bootstrap, so a later `hive-cred` process under the
+/// same home can decrypt what this request stored.
+fn local_registry(state: &GroupState) -> Result<LocalCredentialRegistry, CredentialError> {
+    let key_store = KeyStorage::new(state.home().clone());
+    let mut env = EnvVars::default();
+    let key = match state.credential_key() {
+        Some(key) => key.to_string(),
+        None => match key_store.load_credential_key(&mut env) {
+            Some(key) => key,
+            None => key_store.generate_and_save_credential_key(&mut env)?.0,
+        },
+    };
+    let storage =
+        EncryptedFileStorage::new(Some(state.home().credentials_dir()), Some(key.as_str()))?;
+    Ok(LocalCredentialRegistry::new(storage))
+}
+
+/// `str(body.get("account", "") or "default").strip() or "default"`.
+fn local_account_alias(value: Option<&Value>) -> String {
+    let alias = match value {
+        Some(value) if py::truthy(value) => py::py_str(value).trim().to_string(),
+        _ => String::new(),
+    };
+    if alias.is_empty() {
+        "default".to_string()
+    } else {
+        alias
+    }
+}
+
+/// `{str(k): str(v) for k, v in keys.items() if str(v).strip()}` in request
+/// order. Keys are stored under their real names so multi-field credentials
+/// survive.
+fn normalize_local_keys(keys: &Map<String, Value>) -> Vec<(String, String)> {
+    keys.iter()
+        .filter_map(|(name, value)| {
+            let text = py::py_str(value);
+            (!text.trim().is_empty()).then_some((name.clone(), text))
+        })
+        .collect()
+}
+
+/// `_PRIMARY_KEY_HINTS`, in upstream order.
+const PRIMARY_KEY_HINTS: [&str; 7] = [
+    "api_key",
+    "token",
+    "access_token",
+    "password",
+    "secret",
+    "value",
+    "key",
+];
+
+/// Split normalized fields into the primary secret and the extra fields.
+///
+/// The first hint name present supplies `api_key`; otherwise the first
+/// submitted field does (request order is preserved). Every field except
+/// `api_key` is also stored under its real name, matching
+/// `_save_local_credential`'s `extra` dict.
+fn split_local_keys(keys: &[(String, String)]) -> (String, Vec<(String, String)>) {
+    let primary_name = PRIMARY_KEY_HINTS
+        .iter()
+        .find(|hint| keys.iter().any(|(name, _)| name.as_str() == **hint))
+        .map(|hint| (**hint).to_string())
+        .or_else(|| keys.first().map(|(name, _)| name.clone()))
+        .unwrap_or_default();
+    let primary = keys
+        .iter()
+        .find(|(name, _)| name.as_str() == primary_name.as_str())
+        .map(|(_, value)| value.clone())
+        .unwrap_or_default();
+    let extra = keys
+        .iter()
+        .filter(|(name, _)| name.as_str() != "api_key")
+        .cloned()
+        .collect();
+    (primary, extra)
+}
+
 /// Parity: `handle_save_local_credential`.
-pub async fn save_local(State(_state): State<GroupState>, body: Bytes) -> Response {
+pub async fn save_local(State(state): State<GroupState>, body: Bytes) -> Response {
     let Some(value) = parse_json(&body) else {
         return bad_request("Invalid JSON body");
     };
     let Value::Object(body) = value else {
         return bad_request("Invalid JSON body");
     };
-    let credential_id = body
-        .get("credential_id")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .trim()
-        .to_string();
+
+    let credential_id = py::trimmed_str(body.get("credential_id"));
+    let account = local_account_alias(body.get("account"));
+
     if credential_id.is_empty() || credential_id.contains([' ', '/', '\\']) {
         return bad_request("a valid credential_id is required");
     }
-    let account = body.get("account").map(py::py_str).unwrap_or_default();
-    let account = {
-        let trimmed = account.trim();
-        if trimmed.is_empty() {
-            "default".to_string()
-        } else {
-            trimmed.to_string()
-        }
-    };
     if account.contains([' ', '/', '\\']) {
         return bad_request("account alias must not contain spaces or slashes");
     }
-    match body.get("keys") {
-        Some(Value::Object(keys)) if !keys.is_empty() => {}
+    let keys = match body.get("keys") {
+        Some(Value::Object(keys)) if !keys.is_empty() => keys,
         _ => return bad_request("non-empty keys are required"),
+    };
+    let normalized = normalize_local_keys(keys);
+    if normalized.is_empty() {
+        return bad_request("no non-empty values provided");
     }
-    crate::responses::error(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "Failed to store credential: local credential registry is not ported",
+    let (primary, extra) = split_local_keys(&normalized);
+
+    // HEALTH_CHECKERS live in the unported aden_tools runtime, so upstream's
+    // `credential_id in HEALTH_CHECKERS` is False and no check runs.
+    let run_health_check = false;
+    let registry = match local_registry(&state) {
+        Ok(registry) => registry,
+        Err(error) => {
+            return crate::responses::error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Failed to store credential: {error}"),
+            );
+        }
+    };
+    let info =
+        match registry.save_account(&credential_id, &account, &primary, run_health_check, &extra) {
+            Ok(info) => info,
+            Err(error) => {
+                return crate::responses::error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("Failed to store credential: {error}"),
+                );
+            }
+        };
+
+    publish(&state, true, &credential_id);
+    json_response(
+        StatusCode::CREATED,
+        json!({
+            "saved": format!("{credential_id}/{account}"),
+            "status": info.status,
+            "identity": info.identity.to_dict(),
+            "valid": Value::Null,
+            "message": Value::Null,
+        }),
     )
 }
 
 /// Parity: `handle_delete_local_credential`.
 pub async fn delete_local(
-    State(_state): State<GroupState>,
+    State(state): State<GroupState>,
     Path((credential_id, alias)): Path<(String, String)>,
 ) -> Response {
-    crate::responses::error(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        format!(
-            "Failed to delete credential: local credential registry is not ported ({credential_id}/{alias})"
+    let registry = match local_registry(&state) {
+        Ok(registry) => registry,
+        Err(error) => {
+            return crate::responses::error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Failed to delete credential: {error}"),
+            );
+        }
+    };
+    match registry.delete_account(&credential_id, &alias) {
+        Ok(true) => {
+            publish(&state, false, &credential_id);
+            json_response(StatusCode::OK, json!({"deleted": true}))
+        }
+        Ok(false) => not_found(format!("Local account '{credential_id}/{alias}' not found")),
+        Err(error) => crate::responses::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete credential: {error}"),
         ),
-    )
+    }
 }
 
 /// Parity: `handle_credential_form`.

@@ -7,6 +7,7 @@
 
 pub mod arxiv;
 pub mod attach_file;
+pub mod attio;
 pub mod azure_sql;
 pub mod bigquery;
 pub mod cloudflare;
@@ -16,8 +17,10 @@ pub mod dns_security;
 pub mod docker_hub;
 pub mod duckduckgo;
 pub mod email;
+pub mod freshdesk;
 pub mod github;
 pub mod http_headers;
+pub mod hubspot;
 pub mod huggingface;
 pub mod image_gen;
 pub mod jira;
@@ -89,6 +92,9 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(stripe::tools());
     tools.extend(slack::tools());
     tools.extend(cloudflare::tools());
+    tools.extend(freshdesk::tools());
+    tools.extend(attio::tools());
+    tools.extend(hubspot::tools());
     tools
 }
 
@@ -132,4 +138,7 @@ pub const PORTED_MODULES: &[&str] = &[
     "stripe_tool",
     "slack_tool",
     "cloudflare_tool",
+    "freshdesk_tool",
+    "attio_tool",
+    "hubspot_tool",
 ];

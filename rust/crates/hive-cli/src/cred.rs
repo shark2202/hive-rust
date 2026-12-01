@@ -62,15 +62,30 @@ impl Adapter {
             let Ok(Some(credential)) = self.store.get_credential(&id, false) else {
                 continue;
             };
+            // Local accounts key by their logical credential id (`provider` in
+            // upstream's `to_account_dict`), read from `_integration_type`.
+            // Plain un-aliased store entries fall back to the storage id.
             let provider = credential
-                .provider_id
-                .clone()
-                .filter(|value| !value.is_empty())
+                .provider_type()
+                .map(str::to_string)
+                .or_else(|| {
+                    credential
+                        .provider_id
+                        .clone()
+                        .filter(|value| !value.is_empty())
+                })
                 .unwrap_or_else(|| id.clone());
+            let status = match credential.get_key("_status") {
+                Some(status) => status.to_string(),
+                // `_to_account_info` defaults to "unknown"; raw store entries
+                // (no local markers) keep the historical "active" label.
+                None if credential.provider_type().is_some() => "unknown".to_string(),
+                None => "active".to_string(),
+            };
             let identity = credential.identity().to_dict();
             let mut account = Account::new();
-            account.insert("provider".into(), Value::String(provider));
-            account.insert("credential_id".into(), Value::String(id.clone()));
+            account.insert("provider".into(), Value::String(provider.clone()));
+            account.insert("credential_id".into(), Value::String(provider));
             account.insert(
                 "alias".into(),
                 Value::String(credential.alias().unwrap_or("default").to_string()),
@@ -84,7 +99,7 @@ impl Adapter {
                 },
             );
             account.insert("source".into(), Value::String("local".into()));
-            account.insert("status".into(), Value::String("active".into()));
+            account.insert("status".into(), Value::String(status));
             accounts.push(account);
         }
         accounts
@@ -445,6 +460,18 @@ mod tests {
         adapter.store.save_credential(&credential).unwrap();
     }
 
+    /// The object shape `LocalCredentialRegistry::save_account` writes:
+    /// storage id `{credential_id}/{alias}` plus the local marker keys.
+    fn save_local_credential(home: &Home, id: &str, alias: &str, key: &str, value: &str) {
+        let adapter = Adapter::open(home).unwrap();
+        let mut credential = CredentialObject::new(format!("{id}/{alias}"));
+        credential.set_key(key, value.to_string(), None, None);
+        credential.set_key("_alias", alias.to_string(), None, None);
+        credential.set_key("_integration_type", id.to_string(), None, None);
+        credential.set_key("_status", "active".to_string(), None, None);
+        adapter.store.save_credential(&credential).unwrap();
+    }
+
     #[test]
     fn token_prints_only_the_value() {
         let (_dir, home) = home();
@@ -550,6 +577,43 @@ mod tests {
         assert_eq!(connectable.len(), 40);
         assert_eq!(connectable[0]["credential_id"], "airtable_pat");
         assert_eq!(parsed["connectable_truncated"], 73);
+    }
+
+    // Parity: local/registry.py accounts key by logical credential id, so
+    // `inspect <credential_id>` and `token --account` find them.
+    #[test]
+    fn local_accounts_use_logical_provider_and_status() {
+        let (_dir, home) = home();
+        save_local_credential(&home, "brave_search", "work", "api_key", "work-secret");
+        save_local_credential(
+            &home,
+            "brave_search",
+            "personal",
+            "api_key",
+            "personal-secret",
+        );
+
+        let output = browse(&home, None, true).unwrap();
+        let parsed: Value = serde_json::from_str(output.stdout.trim()).unwrap();
+        let connected = parsed["connected"].as_array().unwrap();
+        assert_eq!(connected.len(), 2);
+        for account in connected {
+            assert_eq!(account["provider"], "brave_search");
+            assert_eq!(account["source"], "local");
+            assert_eq!(account["status"], "active");
+        }
+        assert!(connected.iter().any(|account| account["alias"] == "work"));
+
+        let output = inspect(&home, "brave_search", "work", true).unwrap();
+        let parsed: Value = serde_json::from_str(output.stdout.trim()).unwrap();
+        assert_eq!(parsed["accounts"].as_array().unwrap().len(), 1);
+        assert_eq!(parsed["accounts"][0]["provider"], "brave_search");
+        assert_eq!(parsed["accounts"][0]["alias"], "work");
+        assert_eq!(parsed["accounts"][0]["source"], "local");
+
+        let output = token(&home, "brave_search", "work", "", true).unwrap();
+        let parsed: Value = serde_json::from_str(output.stdout.trim()).unwrap();
+        assert_eq!(parsed["value"], "work-secret");
     }
 
     #[test]

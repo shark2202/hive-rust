@@ -9,8 +9,9 @@
 //! timestamp, 16-byte IV, AES-128-CBC + PKCS7, HMAC-SHA256, padded
 //! URL-safe base64).
 //!
-//! Deliberately out of scope here (DATA-11): `oauth2/`, `local/`, `aden/`,
-//! the `hive-cred` CLI, interactive setup and shell-config writers.
+//! The named local-account registry lives in [`local`] (DATA-11 / REG-137,
+//! `framework/credentials/local/`). Deliberately out of scope here: `oauth2/`,
+//! `aden/`, the `hive-cred` CLI, interactive setup and shell-config writers.
 
 #![forbid(unsafe_code)]
 
@@ -19,6 +20,7 @@ pub mod catalog;
 pub mod errors;
 pub mod fernet;
 pub mod key_storage;
+pub mod local;
 pub mod models;
 pub mod provider;
 pub mod shell;
@@ -30,6 +32,7 @@ pub mod validation;
 
 pub use errors::CredentialError;
 pub use fernet::{Fernet, FernetError};
+pub use local::{LocalAccountInfo, LocalCredentialRegistry};
 pub use models::{
     CredentialIdentity, CredentialKey, CredentialKeys, CredentialObject, CredentialType,
     CredentialUsageSpec, SecretString, utc_now,
