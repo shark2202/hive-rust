@@ -138,3 +138,13 @@ Python `LocalCredentialRegistry.save_account`（hubspot/team）→ Rust
 `hive_memory::log::history` 读到 Python 条目并 `write` 新条目（author=queen）→
 Python 读回 frontmatter `author: queen` 与 `log.jsonl` 新条目。实测
 `mig-memory-roundtrip: PASS`。
+
+## 发布二进制（darwin/arm64，2026-12-01）
+
+`cargo build --release -p hive-app` exit 0：
+
+- `rust/target/release/hive` 15 MB，Mach-O arm64，`--version` → `hive 1.0.15`
+- `rust/target/release/hive-cred` 1.4 MB
+- sha256（hive 前 20 位）：`1c260508ce615432939e`
+
+REL-04 仅完成 darwin/arm64；linux/windows 与 GitHub Release 仍待 CI（token 需 `workflow` scope）。
