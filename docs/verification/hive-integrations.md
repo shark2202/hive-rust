@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十八轮
+- Date: 2026-11-30（第一轮）… 第二十九轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十八轮：`linear_tool` 21 action + `github_tool` 19 action 接入——21 段 GraphQL 文本与上游逐字节一致、变量省略规则/输入字段 truthiness/错误拼接/投影一致；GitHub 各 REST action 的 query 顺序、`per_page`≤100、`page`≥1、状态码字典、路径校验、email 两步流程一致；`cargo test -p hive-integrations` **327 passed**、workspace **3233 passed**、覆盖率 **137/910 (30/110)**、fmt/clippy/gen/contracts/doc-counts 全绿；REG-116/117 文本真实。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS。）
-- Commit: `afc2a4a`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+- Final Verdict: **PASS**（第二十九轮：`notion_tool` 13 + `jira_tool` 9 + `confluence_tool` 8 + `trello_tool` 12 action 接入——Notion 版本头/page_size/块投影、Jira Basic auth/ADF/`/search/jql`/204、Confluence base_url/v2/CQL/截断、Trello key/token 顺序/省略/limit/desc/响应包装均与上游一致；`cargo test -p hive-integrations` **388 passed**、workspace **3294 passed**、覆盖率 **179/910 (34/110)**、fmt/clippy/gen/contracts/doc-counts 全绿；REG-118/119 文本基本真实（见附注）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS。）
+- Commit: `c0ebd9f`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
 
 ---
 
@@ -2176,4 +2176,87 @@ m = {"create_issue":"ISSUE_CREATE","get_issue":"ISSUE_GET","update_issue":"ISSUE
  "list_users":"USERS_LIST","get_user":"USER_GET","get_viewer":"VIEWER"}
 print("ALL_EXACT=", all(ops[f] == consts[c] for f, c in m.items()), len(ops), len(consts))
 PY
+```
+
+---
+
+# 第二十九轮（G5 notion / jira / confluence / trello，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `c0ebd9f`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`docs/verification/` 均未提交）
+
+## 快照
+
+新增 `src/tools/notion.rs`（13）、`jira.rs`（9）、`confluence.rs`（8）、`trello.rs`（12）与 4 个 behaviour 测试（61 用例：Notion 18、Jira 10、Confluence 15、Trello 18）；`HttpClient` 新增 `PUT`（纯增量，REG-119）；REG-118 记录差异。上游对照：`notion_tool.py`（844 行）、`jira_tool.py`（516）、`confluence_tool.py`（446）、`trello_tool.py`+`trello_client.py`（376+229）。
+
+## 第二十九轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test -p hive-integrations` → **388 passed**（34 目标，0 failed / 0 ignored；Notion 18、Jira 10、Confluence 15、Trello 18）；`cargo test --workspace` → **3294 passed**（147 目标，exit 0；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`，与本轮无关） |
+| V3 | PASS | 全 `rust/crates` 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`，无 `unsafe`（queens 既有 clippy allow 无关） |
+| V5 | PASS | 四个新模块顶部均有 `//! Trace: TOOL-06. Upstream:` + 上游路径 |
+| V6 | PASS | 四个工具与上游行为对等（详见下）；差异登记 REG-118/119 |
+| V7 | PASS | `gen --check` exit 0；覆盖率 **179/910 actions (34/110 modules)** PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（388）；STATUS §7 的 `388`/`3294`/`179` 与实测一致；REG-118/119 存在且主体真实（附注：REG-118 “缺参用本仓库错误对象”对 `trello_move_card` 不成立） |
+| V9 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；断言具体（整 JSON、method/URL/query/headers/body）；`move_card` 缺参路径无直接用例（附注） |
+
+## V6 行为对等证据
+
+**Notion（13）。**
+- 头 `Authorization: Bearer <token>`、`Notion-Version: 2022-06-28`、`Content-Type: application/json`；`https://api.notion.com/v1`；30s。
+- `page_size = max(1, min(x, 100))`：search 默认 20、query_database 50、block children 50（测试 250→100、0→1、500→100）；search body 键序 `page_size,query,filter`，query_database `page_size,filter,sorts,start_cursor`。
+- 投影：search（id/object/title/url/created/last_edited；page 用 `_extract_title`，database 用 title 数组拼接）、page（title/rich_text/select/multi_select/number/checkbox/date/status 简化）、database（type/id）、block children（id/type/has_children/可选 text）、get_block（+archived/时间）、create/update/delete 状态字段一致。
+- 错误 401/403/404/429 逐字；非 200/201 → `Notion API error <status>: <body[:500]>`；超时/其他 → `Request to Notion timed out`/`Notion request failed: …`；`NOTION_API_TOKEN not set` + help 逐字。
+- create_page 的 database/page 两分支、`title_property` 校验、`properties_json` 合并失败文本、update 的 `archived is not None`；update_block/append_blocks 的 BlockType 枚举（9 种）、Python `repr` 的非法值文本、逐行拆分去空、>100 块报错、`to_do.checked=false` 均一致。
+
+**Jira（9）。**
+- `https://<domain>/rest/api/3`，`Basic base64(email:token)`，`Content-Type`/`Accept: application/json`，30s。
+- `/search/jql`（`jql,maxResults,fields`；clamp 1..100，默认 25）；`/project/search`（`maxResults` 默认 50、≤100；`query` truthy）；`/project/{key}?expand=description,lead,issueTypes`；Issue/comment/transition 端点与 method（update PUT、transition/comment POST）一致。
+- `_text_to_adf` 结构逐字（doc/version/paragraph/text）；`_adf_to_text` 逐 block 取 text 后每块追加 `\n` 并 strip；labels `split(",")`→strip→去空。
+- 401/403/404/429 逐字；非 200/201/204 → `Jira API error <status>: <body[:500]>`；**204 → `{"status":"success"}`**；超时/其他文本一致。
+- 投影：search（key/summary/status/assignee/priority/issuetype）、get_issue（含 description ADF、reporter/project/labels/created/updated）、create（key/id/browse URL）、projects、comment、transitions、update/transition URL 均一致。
+
+**Confluence（8）。**
+- `_base_url`：显式 `https://` 保留并 `rstrip("/")`，否则加 `https://`（测试 `confluence_base_url_keeps_explicit_scheme`）；Basic auth、JSON 头、30s。
+- v2 端点 `/wiki/api/v2/{spaces,pages,spaces/{id}/pages,pages/{id},pages/{id}/children}`；搜索 `/wiki/rest/api/search`。
+- CQL 逐字：`type = page AND text ~ "{query}"` + 可选 ` AND space = "{space_key}"` + ` ORDER BY lastModified desc`；`limit` 夹取 1..250（search 1..50）。
+- get_page `body-format` 参数、body 提取顺序 `(body_format, storage, view)`、>5000 字符截断为前 5000 + `... (truncated)`（测试断言字符数与后缀）；search excerpt 截断 300；create/update payload 键序（spaceId/status/title/body[/parentId]、id/status/title/body/version{number,message}）；204 或空 body → `{"status":"ok"}`；401/404/其他错误文本一致。
+
+**Trello（12）。**
+- query 顺序固定 `key,token` 后接 action 参数（测试断言完整 query 向量）：list_boards（fields 默认 `id,name,url`、limit）、get_member（`id,fullName,username,url`）、list_lists（`id,name,closed`）、list_cards（`id,name,desc,url`）、create_card（idList,name,desc,due,idMembers,idLabels,pos）、move/update PUT（update：name,desc,due,closed,idList,pos）、comment、attachment（url,name）、get_card（fields 默认 all + members/checklists/attachments 字段集）、create_list（idBoard,name,pos）、search（query,modelTypes=cards,cards_limit=min(limit,1000),idBoards）。
+- 省略规则：`null` 省略、`false` 发 `"false"`、空字符串保留、空列表 join 后视为 None 省略；`closed` 未提供时不发。
+- `limit` 1..1000 校验（`{error,field,help}` 逐字）、`desc` >16384 字符校验、card name/comment text/attachment_url/list name/query 必填文本逐字。
+- 响应包装：数组 → `{"boards"|"lists"|"cards": [...]}`，对象原样；非 JSON 成功体 → `{"result": <text>}`；401/403/404/429 逐字，`>=400` 取 JSON message 否则原文；传输异常显式 `Trello request failed: …` 并用 key/token 做 `[REDACTED]`（上游抛出，REG-118/R-018）；凭据兼容 `trello_key`/`trello_token` 与 `trello_api_key`/`trello_api_token` + env。
+- **PUT**：`HttpMethod::Put` 纯增量，GET/POST/PATCH/DELETE 未改（REG-119）。
+
+## 缺陷与缺口（均非阻断）
+
+1. **`trello_move_card` 缺参未返回错误对象。** 当 `card_id`/`list_id` 完全缺失时，端口用空串继续发送 `PUT /cards/`（query `idList=`），而其它工具/上游 FastMCP 会拒绝；REG-118 的“缺参用本仓库错误对象”对该 action 不成立，且无对应测试。建议补空值检查与用例（schema 已标 required，正常客户端不受影响）。
+2. **退化 JSON 边界。** Notion/Jira/Confluence 的成功体若为合法非对象 JSON（数组/标量），上游后续 `.get` 会抛异常，端口可能返回原值或空；Confluence body 值为 `null` 时上游会 TypeError；属 ADR-003 边界，未在 REG-118 逐项登记。
+3. **记录性：** REG-118（account 不路由、非 JSON serde 文本、Trello 传输/脱敏、凭据名兼容、缺参错误对象）与 REG-119（PUT 纯增量）主体真实；PUT 变更经 diff 确认仅新增。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+cd rust && cargo test -p hive-integrations --test behaviour_notion -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_jira -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_confluence -- --nocapture
+cd rust && cargo test -p hive-integrations --test behaviour_trello -- --nocapture
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
 ```

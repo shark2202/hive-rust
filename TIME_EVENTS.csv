@@ -54,3 +54,5 @@ time,event,actor,detail
 2026-12-01T13:15:00,checkpoint,coordinator,"R26 A PASS; B flake fixed (readiness barrier + EPERM alive); queens 52x3, workspace 3203; R27 in progress"
 2026-12-01T13:30:00,done,coordinator,"R27 PASS; commit afc2a4a pushed; next worker: linear(21)+github(19)"
 2026-12-01T13:50:00,checkpoint,coordinator,"linear+github wired: 327 tests, 137/910 (30 modules), workspace 3233; R28 in progress"
+2026-12-01T14:05:00,done,coordinator,"R28 PASS; commit c0ebd9f pushed; worker: notion/jira/confluence/trello (42 actions, target 179/910, 34 modules)"
+2026-12-01T14:30:00,checkpoint,coordinator,"notion/jira/confluence/trello wired: 388 tests, 179/910 (34 modules), workspace 3294; R29 in progress"

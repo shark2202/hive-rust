@@ -29,6 +29,8 @@ pub enum HttpMethod {
     Delete,
     /// PATCH (GitHub `update_issue`: `PATCH /repos/{owner}/{repo}/issues/{n}`).
     Patch,
+    /// PUT (Jira/Confluence page updates, Trello card moves).
+    Put,
 }
 
 impl HttpMethod {
@@ -39,6 +41,7 @@ impl HttpMethod {
             Self::Post => reqwest::Method::POST,
             Self::Delete => reqwest::Method::DELETE,
             Self::Patch => reqwest::Method::PATCH,
+            Self::Put => reqwest::Method::PUT,
         }
     }
 
@@ -49,6 +52,7 @@ impl HttpMethod {
             Self::Post => "POST",
             Self::Delete => "DELETE",
             Self::Patch => "PATCH",
+            Self::Put => "PUT",
         }
     }
 }
@@ -187,6 +191,24 @@ impl HttpRequest {
     ) -> Self {
         Self {
             method: HttpMethod::Patch,
+            url: url.into(),
+            query: Vec::new(),
+            headers: pair_list(headers),
+            body: Some(body.into()),
+            timeout,
+            follow_redirects: false,
+        }
+    }
+
+    /// PUT request with a JSON body.
+    pub fn put(
+        url: impl Into<String>,
+        headers: &[(&str, String)],
+        body: impl Into<String>,
+        timeout: Duration,
+    ) -> Self {
+        Self {
+            method: HttpMethod::Put,
             url: url.into(),
             query: Vec::new(),
             headers: pair_list(headers),

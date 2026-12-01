@@ -9,6 +9,7 @@ pub mod arxiv;
 pub mod attach_file;
 pub mod azure_sql;
 pub mod bigquery;
+pub mod confluence;
 pub mod csv;
 pub mod dns_security;
 pub mod docker_hub;
@@ -18,8 +19,10 @@ pub mod github;
 pub mod http_headers;
 pub mod huggingface;
 pub mod image_gen;
+pub mod jira;
 pub mod linear;
 pub mod news;
+pub mod notion;
 pub mod openmeteo;
 pub mod port_scanner;
 pub mod prometheus;
@@ -31,6 +34,7 @@ pub mod ssl_tls;
 pub mod subdomain;
 pub mod tech_stack;
 pub mod time;
+pub mod trello;
 pub mod web_scrape;
 pub mod web_search;
 pub mod wikipedia;
@@ -75,6 +79,10 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(email::tools());
     tools.extend(linear::tools());
     tools.extend(github::tools());
+    tools.extend(notion::tools());
+    tools.extend(jira::tools());
+    tools.extend(confluence::tools());
+    tools.extend(trello::tools());
     tools
 }
 
@@ -111,4 +119,8 @@ pub const PORTED_MODULES: &[&str] = &[
     "email_tool",
     "linear_tool",
     "github_tool",
+    "notion_tool",
+    "jira_tool",
+    "confluence_tool",
+    "trello_tool",
 ];

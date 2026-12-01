@@ -121,3 +121,5 @@
 | REG-115 | 2026-12-01 | 进程组测试 `os_signaller_kills_a_sigterm_ignoring_process_group` 不确定（SIGTERM 可能在 `trap`/`sleep` 就绪前到达；zombie 组的 `kill -0` 返回 EPERM 被当作已死，跳过 KILL） | 测试竞态 + `alive()` 只看退出码 | 已修：测试加就绪文件屏障（trap + touch）后再 stop；`alive()` 将 EPERM 视为存活、仅 ESRCH 为死；连续 5 次定向 + 3 轮全量稳定通过 |
 | REG-116 | 2026-12-01 | Linear/GitHub 差异：`account` 别名不路由（统一 adapter 键）；路径参数非法由 R-011 返回 `{"error"}`（上游抛未捕获 ValueError）；成功体非法 JSON 返回显式错误（上游抛异常）；GraphQL error 无 message 时用紧凑 JSON 文本 | 凭据适配器/异常语义 | 记录性（ADR-003）：正常响应与错误码路径等价 |
 | REG-117 | 2026-12-01 | `HttpClient` 新增 `PATCH`（GitHub update_issue 必需），纯增量 | 上游 PATCH | 无行为影响：GET/POST/DELETE 不变 |
+| REG-118 | 2026-12-01 | Notion/Jira/Confluence/Trello 差异：`account` 不路由；成功体非 JSON 用 serde 文本；Trello 传输异常显式错误并脱敏（上游抛出）；Trello 凭据名兼容 `trello_key`/`trello_api_key`；缺参用本仓库错误对象 | 适配器/异常语义（R-011/R-018） | 记录性 |
+| REG-119 | 2026-12-01 | `HttpClient` 新增 `PUT`（Jira/Confluence/Trello 需要），纯增量 | 上游 PUT | 无行为影响 |
