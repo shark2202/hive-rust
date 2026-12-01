@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十七轮
+- Date: 2026-11-30（第一轮）… 第三十八轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第三十七轮：内置技能 checkout `location` 对齐——从 `/Users/mac/hive` 运行 Python 与 Rust `skill list --json` 均 159,181 B、**sha256 相同**；Rust serve 的 `/api/skills` 与 Python **字段 0 diff**（含 location，原始字节差仅 REG-126 空白/ensure_ascii）；REG-124/126 文本已修正且与实现一致；workspace **3399 passed**、coverage 284/910 (36/110)、fmt/clippy/contracts（含 credential-specs --check）/doc-counts、migration-check 5/5 全绿。附注：REG-130 仍残留“字节差仅 JSON 空白”旧措辞；`checkout_location` 无单独单测（由真实字节对照覆盖）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS。）
-- Commit: `3e989f8`（working tree 干净；R36 后两处改动：`fc283b2` checkout location、后续 REG-126 文档修正）
+- Final Verdict: **FAIL**（第三十八轮：cloudflare 54/30 tests、freshdesk 17/attio 15/hubspot 15（38 tests）、本地凭据路由与模型测试、MIG 修复（migration-check **7/7**、tracker/colony roundtrip）均通过；workspace **3484**、integrations **553**、coverage **385/910 (40/110)**、fmt/clippy/contracts（含 credential-specs --check）/doc-counts 全绿。但 **GAP-04 不可关闭**：worker_profiles 8 字段/默认/序列化省略/validate/spec path/list/upsert/delete 与上游字段级对等，然而缺少 `contracts/worker-profile.schema.json` 契约测试（全仓无 Rust 测试引用该 schema），且 worker_definition/queen 定义未在本轮独立审计。跨语言本地凭据写入本轮未独立复跑（测试与证据文档通过）。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS、R35 FAIL、R36 PASS、R37 PASS、R38 FAIL。）
+- Commit: `d82021e`（本轮基准；验收期间 HEAD 前进到 `c9b4fd7`（`09c43f3` GAP-03 默认 worker control 注入 + 文档），未改动本轮工具/凭据/MIG 产物）
 
 ---
 
@@ -2982,6 +2982,113 @@ shasum -a 256 /tmp/py_skill.json /tmp/rs_skill.json
 
 # /api/skills 字段对照（同一 cwd=/Users/mac/hive 启动两侧 serve 后解析比较）
 ```
+
+---
+
+# 第三十八轮（cloudflare/freshdesk/attio/hubspot + 本地凭据 + MIG + GAP-04 审计，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**（仅 GAP-04 关闭判据未满足；三批实现/凭据/MIG 均 PASS）
+- Commit: `d82021e`（本轮基准；验收期间 HEAD 前进到 `c9b4fd7`（GAP-03 默认 worker control 注入 + 文档），未改动本轮产物）
+
+## 第三十八轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy`（integrations/senders/queens/cli/tracker/runtime/server-*/credentials/colony）exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3484 passed**（156 目标，exit 0；integrations **553**；cloudflare 30、freshdesk 15、attio 12、hubspot 11；2 个既有 doctest ignored） |
+| V3 | PASS | 新工具/local 源码无 `todo!`/`unimplemented!` |
+| V4 | PASS | 相关 crate `#![forbid(unsafe_code)]`，无 unsafe |
+| V5 | PASS | cloudflare（TOOL-05）、freshdesk（TOOL-07）、attio/hubspot、local.rs（DATA-11/REG-137）Trace 齐全 |
+| V6 | PASS | 三批工具契约/请求/错误映射抽查一致；本地凭据路由/模型测试通过；MIG 脚本通过（附注见下） |
+| V7 | PASS | 覆盖率 **385/910 (40/110)** PASS；`check-contracts.sh` PASS（含 credential-specs `--check`） |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（553 passed / 385/910）；REG-136..141、ADR-027 与实现一致；附注：GAP-04 的 schema 契约测试缺失 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；测试断言完整请求/JSON |
+| GAP-04 | **FAIL（不可关闭）** | 字段级对等已证实，但缺少 `worker-profile.schema.json` 契约测试；worker_definition/queen 未审计 |
+
+## 三批工具（契约/请求形状抽查）
+
+- 契约：`cloudflare_tool` **54**、`freshdesk_tool` **17**、`attio_tool` **15**、`hubspot_tool` **15**（合计 47）；contract 测试保证名称/参数/类型/默认值与生成契约一致。
+- 测试：cloudflare 30、freshdesk 15、attio 12、hubspot 11（合计 38）全部通过。
+- 请求形状抽查与上游一致：Cloudflare `https://api.cloudflare.com/client/v4`、Bearer+JSON、信封 401/403/404/429、`HTTP <status>: <errors[0].message|body[:500]>`、`success:false`→`errors[0].message|Unknown error`、`result`/`full_response`、`result_info`、`page`/`per_page`（≤100）；Freshdesk `https://<domain>/api/v2`、`Basic base64(api_key:X)`、401/403/404/429 与 `Freshdesk API error <status>: <text[:500]>`；Attio `https://api.attio.com/v2`+Bearer 与 401/403/429、`Attio API error (HTTP <status>)`；HubSpot `https://api.hubapi.com`+Bearer、CRM v3/v4 路径与 401/403/404/429、`HubSpot API error (HTTP <status>)`。REG-138 登记的 Cloudflare 适配/异常差异符合 ADR-025。
+- 说明：未对 101 个 action 逐一复刻请求体；依据为契约测试+behaviour 全量请求断言+helper 对照（抽查）。
+
+## 本地凭据注册表（REG-137/141）
+
+- 路由测试 `local_credential_routes_persist_and_delete`、`local_credential_validation_matches_upstream`、`local_credential_primary_key_and_extra_fields` 通过；`hive-credentials::local` 12 tests 通过（对象形状/0600/覆盖/删除/列表/unknown 健康状态）。
+- 实现：存储 ID `slack_work`，对象键 `api_key/_alias/_integration_type/_status`，写入既有 `EncryptedFileStorage`；密钥路径 `<HIVE_HOME>/secrets/credential_key`（与 Python 共享）；未注入健康检查时 `status=unknown`（REG-141）。
+- **未独立复跑**跨语言（Rust 写→Python `EncryptedFileStorage.load`、Python 写→Rust inspect）；证据文档记录了这些步骤，且 Fernet 双向字节对等已在 R34 独立验证、本轮相关 Rust 测试通过。
+
+## MIG 修复（REG-136/139/140，ADR-027）
+
+```
+migration-check: PASS (7/7)   # 新增 session list --cold、hive-cred browse
+mig-tracker-roundtrip: PASS
+mig-colony-db-roundtrip: PASS # python wrote py-run / rust probe 2 rows / python read-back ok
+```
+- REG-136：workspace `serde_json` 已启用 `float_roundtrip`（Cargo.toml:17）；`session list --cold` 对照通过。
+- REG-139：runtime 创建会话写 `{session}/meta.json`（`queen_id/created_at/phase`），冷列表 7/7 覆盖。
+- REG-140：colony.db Python→Rust→Python PASS（playbook_runs）。
+
+## GAP-04 审计结论（单独结论：**不可关闭**）
+
+**字段级 diff（worker_profiles.py ↔ hive-colony::metadata）**
+
+| 上游字段 | 默认/序列化 | Rust | 对等 |
+| --- | --- | --- | --- |
+| name (str) | 必填；from_dict 去空白 | String；trim | 是 |
+| task (str) | ""；总是序列化 | String；总是序列化 | 是 |
+| skill_name (str) | ""；总是 | String；总是 | 是 |
+| integrations (dict[str,str]) | {}；总是 | Map<String,Value>；总是；过滤空键值 | 是（Rust 额外 trim） |
+| concurrency_hint (int\|None) | None；None 省略；>0 | Option<i64>；skip_none；>0 | 是 |
+| prompt_override (str\|None) | None；None 省略 | Option<String>；skip_none | 是（非字符串 truthy 边界不同） |
+| tool_filter (list\|None) | None；None 省略 | Option<Vec<Value>>；skip_none | 是 |
+| browser_profile (str) | ""；空省略 | String；skip_empty | 是 |
+
+- `validate_profile_name`：正则 `^[a-z0-9][a-z0-9_-]{0,63}$` 与错误文本逐字一致；`worker_spec_path`（default/unnamed→`worker.json`，named→`profiles/<name>/worker.json`）一致；`list`（无/空列表→合成 default；跳过空/重复/非法名）、`get`、`save`（colony 不存在→`Colony '<id>' not found`；重复名 ValueError；空列表→default；输入顺序保留）、`upsert`（保留兄弟）、`delete`（拒绝 default；布尔返回）语义一致。
+- 边界差异（不影响有效 `to_dict` 数据）：显式 `null`/非字符串经 `from_dict` 时 Python `str(None)="None"` vs Rust `""`；Rust 对 integrations 的 key/alias 做 trim（Python 不 trim）；`prompt_override` 非字符串 truthy Python 保留原值、Rust 丢弃。建议登记为记录性差异。
+- **关闭阻断**：GAP-04 判据要求“`worker-profile.schema.json` 契约测试”，但全仓无 Rust 测试引用 `contracts/worker-profile.schema.json`（`grep -rn "worker-profile.schema" rust/` 仅 MAP/文件本身）。现有覆盖为 12 个 metadata 单测 + route 测试（GET/POST/DELETE/非法名/default），未加载 schema 本身。
+- 另：`worker_definition.py` 实际位于 `framework/agents/queen/worker_definition.py`（MAP 写作 `framework/host/...`，路径需修正）；`hive-loader` 的 `WorkerDefinition` 未在本轮做字段级 diff；`hive-queen` 的 verifier PASS 未重审。
+- **结论：worker_profiles/metadata 子项字段级对等成立（可作为关闭证据）；GAP-04 整体不可关闭**，需补 schema 契约测试 + worker_definition/queen 字段审计（及修正 MAP 路径）。
+
+## 缺陷与缺口
+
+1. **阻断（GAP-04）**：缺 `worker-profile.schema.json` 契约测试；worker_definition/queen 未独立审计。
+2. 附注：本地凭据跨语言写入本轮未独立复跑；101 action 未逐一复刻请求体（抽查+测试覆盖）。
+3. HEAD 前进到 `c9b4fd7`（GAP-03 默认注入/文档），不影响本轮产物结论。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders -p hive-server-queens -p hive-cli -p hive-tracker -p hive-server-runtime -p hive-server-app -p hive-server-config -p hive-credentials -p hive-colony --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+uv run --no-project python scripts/migration-check.py --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+uv run --no-project python scripts/mig-colony-db-roundtrip.py
+
+# GAP-04 字段/测试证据
+cd rust && cargo test -p hive-colony metadata && cd ..
+grep -rn "worker-profile.schema" rust/ | grep -v target   # 预期：无测试引用
+```
+
+## GAP-04 审计结论补充（字段级 diff 命令）
+
+```sh
+diff -u /Users/mac/hive/core/framework/host/worker_profiles.py \
+        /Users/mac/hive/hive_rust/rust/crates/hive-colony/src/metadata.rs
+# 对照字段/默认/省略：见上表；测试：
+cd /Users/mac/hive/hive_rust/rust && cargo test -p hive-colony metadata
+cd .. && cargo test -p hive-server-queens colony_tools_index_and_worker_profiles
+```
+
 
 
 

@@ -122,3 +122,12 @@ rust/target/debug/hive colony delete mig-colony -y
   读到 `SLACK_BOT_TOKEN=xoxb-test`。
 - Python 面板写入（health check 失败时 status=failed）→ Rust `hive-cred inspect/browse` 读取一致。
 - 注：健康检查器（aden_tools）未注入时 Rust 以 status=unknown 保存（REG-141）。
+
+## MIG-03：凭据跨语言写读脚本（2026-12-01）
+
+`scripts/mig-credential-roundtrip.py`：
+Rust `POST /api/credentials/local`（slack/work）→ Python 用共享
+`secrets/credential_key` `EncryptedFileStorage.load` 解密成功 →
+Python `LocalCredentialRegistry.save_account`（hubspot/team）→ Rust
+`hive-cred inspect hubspot --json` 可见、`browse` 同时列出 slack/hubspot。
+实测 `mig-credential-roundtrip: PASS`。
