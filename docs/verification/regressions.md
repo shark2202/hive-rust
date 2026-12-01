@@ -140,3 +140,4 @@
 | REG-134 | 2026-12-01 | `/api/version`：上游无该路由（SPA fallback 返回 index.html），Rust 返回 JSON（`contracts/openapi.json` 声明该操作） | openapi 契约与 Python 实现不一致 | 记录性（MIG-07）：前端不调用该端点；保留契约路由，避免覆盖率为虚 |
 | REG-135 | 2026-12-01 | 真实 `~/.hive` 九端点对照：health/sessions/queens/colonies/config(features/models/rate-limits) 语义一致；`/api/skills` 仅 20 个内置 `location`（REG-124）；`/api/version` 见 REG-134 | 记录性 | 已记录（MIG-07 证据） |
 | REG-136 | 2026-12-01 | `session list --cold --json` 的浮点 `last_active_at` 末位不同（Python 1796117445.8419685 / Rust …683） | `serde_json` 默认浮点解析非精确（未启用 `float_roundtrip`） | 已修：workspace `serde_json` 启用 `float_roundtrip`；真实临时 HOME 冷列表逐字节一致 |
+| REG-137 | 2026-12-01 | `POST /api/credentials/local` 返回 500 “local credential registry is not ported”；`DELETE /api/credentials/local/{id}/{alias}` 同样未实现 | 上游 local 凭据注册表（framework/credentials/local）未移植 | 待办（MIG-03/07）：实现 local registry（别名→credential_id/keys 映射 + 文件落盘），复用 `hive-credentials` 存储与 Fernet；完成后补面板写入→`hive-cred inspect` 读取的对照 |
