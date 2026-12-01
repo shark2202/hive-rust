@@ -84,3 +84,4 @@ time,event,actor,detail
 2026-12-01T19:50:00,checkpoint,coordinator,"batch pipedrive/redis/gmail/sheets/airtable committed (484/910, 713 tests); next batch asana/brevo/calcom/gitlab/greenhouse/pinecone; R40 in progress"
 2026-12-01T20:01:00,checkpoint,coordinator,"waiting R40 and asana/brevo/calcom/gitlab/greenhouse/pinecone worker"
 2026-12-01T20:20:00,checkpoint,coordinator,"batch asana/brevo/calcom/gitlab/greenhouse/pinecone committed (538/910, 795 tests); next batch shopify/vision/zoom/aws_s3/calendar/calendly; R41 in progress"
+2026-12-01T20:25:00,plan,coordinator,"remaining batches: shopify/vision/zoom/aws_s3/calendar/calendly (51); tools+browser/misc (57); singleton SaaS batches; release build running (darwin)"
