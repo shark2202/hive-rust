@@ -155,7 +155,7 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 契约覆盖 | `check-tool-coverage.py` → `284/910 actions (36/110 modules ported)`，PASS |
 | crate 测试 | `cargo test -p hive-integrations` → **485 passed**（31 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 11 DuckDuckGo + 10 Email + 17 GitHub + 15 HTTP + 30 HuggingFace + 6 Attach File + 11 Image Gen + 15 Confluence + 10 Jira + 13 Linear + 18 News + 4 Port Scanner + 18 Notion + 11 Prometheus + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 25 Stripe + 5 Tech Stack + 19 Trello + 11 Web Scrape + 12 Web Search + 13 YouTube Transcript + 4 契约），0 ignored |
 | 凭据目录 | AST 生成 114 specs 并注入 CLI 与 server；真实 `/api/credentials/specs` 200/115 行，与上游**同集合/同字段同值**（REG-130/131；字节差含空白/转义/行序，REG-126） |
-| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3400 passed |
+| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3401 passed |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
 | 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910）→ **R14 PASS**（similarweb + GAP-01 reminders）→ R15–R17 FAIL → **R18 PASS**（162/3050）→ R19 FAIL → **R20 PASS**（182/3070）→ R21 FAIL → **R22 PASS**（233/3121）→ R23 FAIL → R24 FAIL → 已修 → **R25 PASS**（268/3156）→ attach/image/email + GAP-03 worker 控制已实现，待 R26 |
@@ -181,7 +181,7 @@ cd rust && cargo test -p hive-integrations
 | ID | 实测（2026-12-01） |
 | --- | --- |
 | MIG-01 | 真实 `~/.hive`：queen/colony/mcp/session/skill `list --json` 经 `scripts/migration-check.py` **PASS 5/5**（R32 独立 PASS）；归一化：uptime 采样 REG-123、内置 skill location REG-124；evidence: `docs/evidence/2026-12-01-migration-cli.md` |
-| MIG-02 | 已对照：`/api/config/features|llm|models|rate-limits|health` 语义一致（JSON 空白差异 REG-126，按 ADR-025 不阻塞）；证据 `docs/evidence/2026-12-01-migration-http.md` |
+| MIG-02 | 端点语义一致（REG-126 按 ADR-025）；**未知键保存保留**已由 `config_preserve` 测试证明（read-modify-write 全量 Map） |
 | MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；本地加密后端已端到端（真实 `~/.hive` 的 inspect 一致）；aden/remote 后端依赖云，离线不可验，待人工 |
 | MIG-04 | ✅ 双向：Python 建 `tracker.db`（v3）→ Rust 打开校验并写入 → Python 读回（`scripts/mig-tracker-roundtrip.py` PASS）；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
 | MIG-05 | 部分：CLI 读路径（MIG-01）、技能双向写/删、colony metadata 双向读写与 delete、**内置技能 location checkout 对齐（skill list 字节一致）**；session/worker/memory JSONL 待专门测试 |
