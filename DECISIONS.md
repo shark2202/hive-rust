@@ -505,3 +505,30 @@ Consequences:
 - 真实发信需注入云/SMTP 实现并做人工验收；不伪造成功。
 
 Trace: G5、GAP-05、TOOL-07。
+
+## ADR-023: BigQuery 服务账号 OAuth 与精确依赖 `ring`/`base64`
+
+Status: accepted (2026-12-01)
+
+Context: 上游 BigQuery 通过 `google-cloud-bigquery` 用服务账号私钥做 RS256 JWT 交换
+access token，并从凭据 JSON 推断 `project_id`。此前移植直接把凭据当 Bearer token，不等价。
+
+Decision:
+
+- 显式固定 `ring = "=0.17.14"`（本已由 rustls 传递引入）做 RS256 签名，
+  `base64 = "=0.22.1"`（hive-credentials 已在用）做 PEM/JWT 编码；不引入新的加密大依赖。
+- 凭据来源：`bigquery` 适配器值优先，其次 `GOOGLE_APPLICATION_CREDENTIALS`；支持内联 JSON、
+  JSON 文件路径、以及旧的已铸造 token 兼容入口。
+- JWT：头 `typ/alg` 且当 `private_key_id` 非空时加 `kid`（对齐 google-auth）；`scope=.../auth/bigquery`、`aud=token_uri`、`iat/exp(1h)`；POST
+  `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`。
+- 项目优先级：显式参数 → `bigquery_project`/`BIGQUERY_PROJECT_ID` → 凭据 `project_id`。
+- token 缓存：进程内、键为 `sha256(client_email+token_uri+private_key)`、容量 32、
+  `expires_in-60s` 过期；密钥不入键与日志（R-018）。
+
+Consequences:
+
+- 不再需要手工铸造 token；服务账号 JSON 可直接使用。
+- 仍不支持 gcloud `authorized_user`/ADC 链、自定义 scope/universe、quota project
+  （与 Go 参考一致），已登记 REG-097。
+
+Trace: G5、TOOL-04。

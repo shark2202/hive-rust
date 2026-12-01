@@ -28,6 +28,12 @@ rustls = { version = "=0.23.46", default-features = false, features = [
 webpki-roots = "=1.0.12"
 x509-parser = "=0.18.1"
 sha2 = "=0.10.9"
+# TOOL-04/R-023: BigQuery service-account RS256 JWT signing (ring) and PEM /
+# base64url codec (base64). Both versions are the ones already resolved in
+# Cargo.lock (ring via rustls, base64 via hive-credentials); exact pins avoid
+# adding any new transitive crate.
+ring = "=0.17.14"
+base64 = "=0.22.1"
 reqwest.workspace = true
 regex.workspace = true
 futures.workspace = true

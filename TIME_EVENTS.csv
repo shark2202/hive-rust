@@ -37,3 +37,7 @@ time,event,actor,detail
 2026-12-01T08:55:00,checkpoint,coordinator,"B3c dns+ssl wired: integrations 182, 71/910 (18 modules); R19 in progress; workspace test running"
 2026-12-01T09:05:00,note,coordinator,"workspace full run had hive-mcp pool flake under concurrent load (8/8 alone); REG-094; avoid concurrent cargo runs"
 2026-12-01T09:20:00,checkpoint,coordinator,"R19 fixes (cert-failure semantics REG-095, AXFR empty zone REG-096); 182/3070; R20 in progress"
+2026-12-01T09:45:00,done,coordinator,"R20 PASS; commit 6e49a0d pushed; next worker: bigquery/snowflake/azure_sql/redshift (15 actions)"
+2026-12-01T10:05:00,checkpoint,coordinator,"DB batch done (bigquery/snowflake/azure_sql/redshift): 226 tests, 86/910 (22 modules); proactive BigQuery OAuth parity worker running"
+2026-12-01T10:25:00,checkpoint,coordinator,"DB batch + BQ OAuth wired: 233 tests, 86/910 (22 modules), workspace 3121; R21 in progress"
+2026-12-01T10:45:00,checkpoint,coordinator,"R21 fix: JWT kid + poll cap; 233/3121; R22 in progress"

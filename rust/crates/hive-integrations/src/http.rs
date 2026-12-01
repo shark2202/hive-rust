@@ -394,6 +394,8 @@ pub struct RecordedRequest {
     pub query: Vec<(String, String)>,
     /// Headers in call order.
     pub headers: Vec<(String, String)>,
+    /// Request body, when the verb carries one (form/JSON encoded).
+    pub body: Option<String>,
     /// Per-request timeout.
     pub timeout: Duration,
     /// Whether redirects were followed.
@@ -541,6 +543,7 @@ impl MockHttpClient {
                 url: request.url.clone(),
                 query: request.query.clone(),
                 headers: request.headers.clone(),
+                body: request.body.clone(),
                 timeout: request.timeout,
                 follow_redirects: request.follow_redirects,
             });

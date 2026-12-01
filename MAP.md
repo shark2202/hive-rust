@@ -221,7 +221,8 @@
 | B3 | `tech_stack_detector`（1）、`huggingface_tool`（9） | **R10 PASS** | 93 passed；28/910；`HttpMethod::Post` |
 | B3b | `web_search_tool`（1）、`arxiv_tool`（2，含 PDF 二进制下载） | 已实现，待 R11 独立验收 | 117 passed；31/910；`HttpClient::get_bytes` |
 | B3c | `port_scanner`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1） | 已实现（dns/ssl 待 R19；port_scanner R13 PASS） | 182 passed；71/910 |
-| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5）、`web_scrape_tool`（1） | similarweb **R14 PASS**；news/web_scrape 已实现（待 R15）；yahoo 待做 | 160 passed；69/910 |
+| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5）、`web_scrape_tool`（1） | similarweb/news/web_scrape R18 PASS；yahoo 待做 | 162 passed；69/910 |
+| B3e | `bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5） | 已实现（含 BigQuery OAuth 鉴权），待 R21 | 233 passed；86/910 |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |

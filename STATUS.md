@@ -151,13 +151,13 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 上游分析 | rust-anything 5.0.2 `analyze tools --whole-app`：390 文件 / 76,144 行 / 133 单元 / 0 blocked（`docs/analysis/g5-tools-plan.md`） |
 | 工具契约 | `contracts/integration-tools.json`：110 模块 / **910 唯一 action**（915 条定义）/ 120 文件 / 5 显式排除（`csv_sql` DuckDB；4 个重复名以首个定义为准） |
 | 基座 crate | `hive-integrations`：ToolDef/ParamDef、注入式 `HttpClient`、`CredentialAdapter` 接缝、显式 registry |
-| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9）、`web_search_tool`（1）、`arxiv_tool`（2）、`port_scanner`（1）、`similarweb_tool`（29）、`news_tool`（7）、`web_scrape_tool`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1） |
-| 契约覆盖 | `check-tool-coverage.py` → `71/910 actions (18/110 modules ported)`，PASS |
-| crate 测试 | `cargo test -p hive-integrations` → **182 passed**（28 单元 + 8 行为 + 14 arXiv + 5 CSV + 5 DNS + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 7 扫描 + 7 SimilarWeb + 9 SSL/TLS + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 4 契约），0 ignored |
-| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3070 passed |
+| 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9）、`web_search_tool`（1）、`arxiv_tool`（2）、`port_scanner`（1）、`similarweb_tool`（29）、`news_tool`（7）、`web_scrape_tool`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1）、`bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5） |
+| 契约覆盖 | `check-tool-coverage.py` → `86/910 actions (22/110 modules ported)`，PASS |
+| crate 测试 | `cargo test -p hive-integrations` → **233 passed**（29 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 4 契约），0 ignored |
+| GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3121 passed |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
-| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910）→ **R14 PASS**（similarweb + GAP-01 reminders）→ R15–R17 FAIL → **R18 PASS**（162/3050）→ R19 FAIL（证书校验失败语义、AXFR 空 zone）→ 已修（REG-095/096）→ R20 待验 |
+| 独立验收 | R1 FAIL → R2 **PASS** → R3 FAIL → R4 FAIL → R5 FAIL → R6 FAIL（REG-066）→ **R7 PASS**（58/18/910）→ R8 FAIL（cookie 映射、空头，REG-068/069）→ R9 FAIL（计数笔误）→ **R10 PASS**（93/28/910）→ R11 FAIL（arxiv 重试，REG-073）→ R12 FAIL（download 重试、空页语义、并发上限，REG-075/076/077）→ **R13 PASS**（125/32/910）→ **R14 PASS**（similarweb + GAP-01 reminders）→ R15–R17 FAIL → **R18 PASS**（162/3050）→ R19 FAIL → **R20 PASS**（182/3070）→ R21 FAIL（JWT kid、类型/轮询登记）→ 已修（REG-103/101/102）→ R22 待验 |
 
 已记录决策：ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）、ADR-020（`csv` 固定依赖）。
 

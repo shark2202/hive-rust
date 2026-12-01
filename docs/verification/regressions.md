@@ -100,3 +100,10 @@
 | REG-094 | 2026-12-01 | 并发负载下 `hive-mcp` 池测试 6/8 失败（`timed out waiting for the MCP handshake (5s)`）；单独运行 8/8 通过 | 5s 握手超时 + 同时运行 workspace/verifier 造成 CPU 争用 | 记录性/流程：全量 workspace 门禁不与 verifier 并发执行；若在 CI 复现，需把握手超时改为可配置并保留真实失败检测（不得单纯调大掩盖缺陷） |
 | REG-095 | 2026-12-01 | 证书校验失败回退的字段语义与上游不同：上游 CERT_NONE 重连后 `getpeercert()` 返回 `{}`，故 subject/issuer/notBefore/notAfter 为空、san=[]、self_signed=true、cert_valid=false、issues 含 critical+high 两条；Rust 解析真实 DER 输出真实字段 | 只移植了 DER 解析，未移植空字典语义 | 已修：verification_failed 时按上游空字典语义输出；`verification_failure_becomes_a_critical_finding` 断言 2 条 issue/空字段/false |
 | REG-096 | 2026-12-01 | DNS AXFR 零节点 zone：上游 `dns.zone.Zone` 无 `__len__`，空 zone 仍为真值 → 报 vulnerable；Rust 要求 `record_count>0` | 误用 Python 真值假设 | 已修：任何成功 AXFR 均报 vulnerable（record_count=0 亦然）；测试按上游断言 |
+| REG-097 | 2026-12-01 | BigQuery 鉴权不支持 gcloud `authorized_user`/ADC 链、自定义 scope/universe、quota project | 与 Go 参考一致，避免新增 gcloud 依赖 | 记录性：服务账号 JSON 路径已等价；其余入口需人工评估 |
+| REG-098 | 2026-12-01 | BigQuery token 缓存为进程内（容量 32、提前 60s 过期、不持久化、不随凭据库刷新失效）；google-auth 为 per-client 对象 300s 偏移 | 实现细节 | 记录性：行为等价性覆盖正常刷新；极端时钟/凭据轮换需人工 |
+| REG-099 | 2026-12-01 | Redshift SigV4 仅支持长期 IAM access key（无 STS session token）；请求体紧凑 JSON（签名针对实际字节） | 与 Go 参考一致 | 记录性：签名有效；临时凭据需后续扩展 |
+| REG-100 | 2026-12-01 | DB 模块的 httpx 传输异常上游会直接抛出，Rust 统一映射为 `{"error": ...}`；BQ 错误体截断 500 字符 | R-021 显式错误 | 记录性 |
+| REG-101 | 2026-12-01 | BigQuery 类型还原仅 INTEGER/FLOAT/BOOLEAN 与 REPEATED/RECORD；DATE/TIME/DATETIME/TIMESTAMP/NUMERIC/BYTES/JSON/GEOGRAPHY 保持 REST 字符串（SDK 返回原生类型） | REST 接口只给字符串 | 记录性：模块头注明；如需原生类型需按字段解析 |
+| REG-102 | 2026-12-01 | 未完成查询轮询上限 30 次×1s（上游 `job.result()` 无固定上限）；超时文案现与实际一致 | 稳健性上限 | 记录性：长查询（>30s）会显式报错，而非无限等待 |
+| REG-103 | 2026-12-01 | BigQuery JWT 头 `kid`：`private_key_id` 非空时写入（对齐 google-auth）；无该字段时不写入（未单测覆盖缺失分支） | 初始实现漏 kid，R21 修复 | 已修：`signed_jwt` 按字段写入；fixture（含 fake-key-id）断言 kid；缺失分支为简单判空 |

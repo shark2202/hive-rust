@@ -6,6 +6,8 @@
 //! module is added here and nowhere else.
 
 pub mod arxiv;
+pub mod azure_sql;
+pub mod bigquery;
 pub mod csv;
 pub mod dns_security;
 pub mod docker_hub;
@@ -14,8 +16,10 @@ pub mod huggingface;
 pub mod news;
 pub mod openmeteo;
 pub mod port_scanner;
+pub mod redshift;
 pub mod risk_scorer;
 pub mod similarweb;
+pub mod snowflake;
 pub mod ssl_tls;
 pub mod subdomain;
 pub mod tech_stack;
@@ -49,6 +53,10 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(web_scrape::tools());
     tools.extend(dns_security::tools());
     tools.extend(ssl_tls::tools());
+    tools.extend(bigquery::tools());
+    tools.extend(snowflake::tools());
+    tools.extend(azure_sql::tools());
+    tools.extend(redshift::tools());
     tools
 }
 
@@ -73,4 +81,8 @@ pub const PORTED_MODULES: &[&str] = &[
     "web_scrape_tool",
     "dns_security_scanner",
     "ssl_tls_scanner",
+    "bigquery_tool",
+    "snowflake_tool",
+    "azure_sql_tool",
+    "redshift_tool",
 ];

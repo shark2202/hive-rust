@@ -59,7 +59,7 @@ rust-anything app replay . --build rust/target/debug/hive  # 1/1 (Rust)
 
 | 项 | 状态 |
 | --- | --- |
-| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**（2026-11-30 启动）：契约 110 模块 / 910 action 已生成；基座 crate `hive-integrations` 与首批 5 个模块（time/wikipedia/openmeteo/risk_scorer/subdomain）已实现，独立验收进行中；详见 `STATUS.md` §7、`MAP.md` P2 |
+| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**：契约 110 模块 / 910 action；已交付 18/110 模块、71/910 action（time/wikipedia/openmeteo/risk_scorer/subdomain/csv/docker_hub/http_headers/tech_stack/huggingface/web_search/arxiv/port_scanner/similarweb/news/web_scrape/dns_scanner/ssl_tls），独立 verifier R20 PASS；另交付 GAP-05 `hive-senders`（56 tests）与 GAP-01 任务提醒（hive-tasks 142 tests）；详见 `STATUS.md` §7、`MAP.md` P2 |
 | `core/frontend` dashboard 源码重写 | 不重写；由服务端托管外部 `frontend/dist` |
 | 真实 LLM/供应商端到端 | 测试用本地假服务；真实供应商需人工验收 |
 | 更多 `rust-anything app` 用例 | 目前只有可移植的 version；状态型用例需可移植夹具 |

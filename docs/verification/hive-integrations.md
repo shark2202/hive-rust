@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十轮
+- Date: 2026-11-30（第一轮）… 第二十二轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十轮收口：R19 两项阻断已修复并复验——SSL 校验失败回退按上游 `CERT_NONE`/`getpeercert()=={}` 语义输出（空字段、`self_signed=true`、`cert_valid=false`、2 条 issue、指纹非空），DNS 零节点 AXFR 报 vulnerable；182 passed、workspace 3070、覆盖率 71/910 (18/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS、R19 FAIL、R20 PASS。）
-- Commit: `54c86ad`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第二十二轮收口：R21 的 JWT `kid` 已修复并复验——含 `private_key_id` 时头为 `{"typ","alg","kid"}`、无该字段时为 `{"typ","alg"}`，与 google-auth 实测两种情形一致；REG-101（类型还原）/REG-102（30×1s 轮询上限）/REG-103（kid）已登记，ADR-023 已补 kid；233 passed、workspace 3121、覆盖率 86/910 (22/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS。）
+- Commit: `6e49a0d`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -1594,4 +1594,166 @@ uv run --no-project python scripts/check-doc-counts.py
 #     -addext "subjectAltName=DNS:localhost" -keyout key.pem -out cert.pem
 #   PROTOCOL_TLS_SERVER 起服务；ssl_tls_scan 先校验失败再 CERT_NONE 重连；
 #   结果 certificate 字段为空、self_signed=true、cert_valid=false、issues 两条、指纹非空。
+```
+
+---
+
+# 第二十一轮（DB 批次 + BigQuery OAuth，Verdict: FAIL）
+
+## 快照
+
+**2026-12-01 10:25**，`HEAD = 6e49a0d`（working tree）。`bigquery.rs` sha256 `5a9360a974bf…`、`snowflake.rs` `2e400b216757…`、`azure_sql.rs` `f590d07f3ac0…`、`redshift.rs` `0af8a5754bcc…`、`behaviour_bigquery_auth.rs` `7bc5aa03ab4d…`；固定依赖 `ring =0.17.14`、`base64 =0.22.1`（ADR-023）。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 233 passed | **233 passed**（29 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 4 契约），0 ignored |
+| `cargo test --workspace` | 3121 passed | **3121 passed**，exit 0 |
+| fmt / clippy | 0 | fmt 0；`clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` 0 |
+| gen / coverage / contracts / doc-counts | 全绿 | gen 0；`86/910 (22/110)` PASS；contracts PASS；`doc-counts: PASS (233 passed; 86/910 …)` |
+| 契约 | bigquery 2 / snowflake 3 / azure_sql 5 / redshift 5 | 与实测一致 |
+
+## 逐项核验
+
+| 模块 | 结果 | 证据 |
+| --- | --- | --- |
+| Snowflake（3） | PASS | headers/body 顺序一致；查询超时 `max(timeout+10,30)`（测试 `timeout=5→30`；代码对 60→70 与上游公式一致）；200→complete 投影/100 行截断、202→running、422→error、其它 `HTTP n: body[:500]`；配置/校验/错误文本一致 |
+| Azure SQL（5） | PASS | `api-version=2023-08-01`、订阅/资源组 URL、`>=400` 文本、server/database/firewall 字段投影、必填校验、路径百分号编码一致 |
+| Redshift（5） | PASS | **SigV4 固定向量用 Python `hmac`/`hashlib` 独立复算，签名 `2c67b3dd…8412` 与测试完全一致**；字段 union（isNull/stringValue/…）、100 行截断、5 个 action 投影、`HTTP n: body[:500]`、`Error or None` 一致；REG-099 紧凑 JSON 已登记 |
+| BigQuery REST 查询/描述 | PASS（附注） | SQL 写关键字在去注释后拦截；`max_rows` 边界；`totalRows`/`rows_returned`/`query_truncated`、schema 投影、分页与一次轮询、INTEGER/FLOAT/BOOLEAN 还原及 REPEATED/RECORD 重建、describe_dataset 两次 GET、错误字典（auth/permission/not-found/query failed）与 500 截断一致 |
+| BigQuery OAuth 声明/表单/缓存/项目优先级 | PASS | JWT claims `iss/scope/aud/iat/exp(3600)`、`grant_type`+`assertion` 表单、`Content-Type: application/x-www-form-urlencoded`、30s 超时；项目优先级 参数→`BIGQUERY_PROJECT_ID`→服务账号 `project_id`；进程内缓存（sha256 键/32/提前 60s）；REG-097/098 已登记。**JWT 头有差异（见缺陷 1）** |
+
+## 第二十一轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt 0；clippy 0 |
+| V2 | PASS | 233 passed；workspace 3121 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`；`ring`/`base64` 无 unsafe 暴露 |
+| V5 | PASS | 四个 DB 模块顶部 Trace + 上游路径 |
+| V6 行为对等 | **FAIL** | BigQuery JWT 头缺少 `kid`（google-auth 在 `private_key_id` 存在时加入）；另类型还原与轮询上限为未登记近似 |
+| V7 错误路径 | PASS | 配置/必填/HTTP/传输/JSON 错误均有显式错误字典（REG-100） |
+| V8 契约/文档 | PASS（附注） | 契约 `86/910 (22/110)`；REG-097..100 文本真实；但**未登记** JWT `kid` 与类型/轮询近似。STATUS §7 数字（233/3121/86）与实测一致 |
+| V9 测试质量 | **FAIL** | `behaviour_bigquery_auth` 的 fixture 含 `"private_key_id": "fake-key-id"`，但 `assert_token_body` 断言 JWT 头恰为 `{"alg":"RS256","typ":"JWT"}`，固化了缺少 `kid` 的偏差 |
+
+## 缺陷与缺口
+
+1. **阻断（V6/V9）：BigQuery JWT 头缺少 `kid`。** google-auth 的 `jwt.encode` 在 signer 的 `key_id`（服务账号 `private_key_id`）非空时会写入 `header["kid"]`；本地以 google-auth 实测：带 `key_id` 的 signer 产出 `{"typ":"JWT","alg":"RS256","kid":"fake-key-id"}`。Rust `signed_jwt` 固定为 `{"alg":"RS256","typ":"JWT"}` 并忽略 `private_key_id`；测试 fixture 含 `private_key_id` 却断言无 `kid`。Go 参考 `bigquery.go:221` 同样省略 `kid`，但任务要求对照 google-cloud-bigquery 鉴权语义。建议：解析 `private_key_id` 并在非空时加入 `kid`；或在 ADR/REG 明确记录“对齐 Go、省略 kid”的偏离并修正测试期望。
+2. **轻微（V6/文档）：类型还原不完整。** Rust 仅把 INTEGER/FLOAT/BOOLEAN 还原为 JSON 数字/布尔，REPEATED/RECORD 重建；DATE/TIME/DATETIME/TIMESTAMP/NUMERIC/BIGNUMERIC/BYTES/JSON/GEOGRAPHY 仍为 REST 字符串，而 `google-cloud-bigquery` 返回原生 `date/time/datetime/Decimal/bytes/dict`，经 FastMCP 序列化后可能与字符串编码不同。模块头已注明仅数字/布尔转换，但 REG-097..100 未登记。
+3. **轻微（V6/文档）：未完成查询轮询上限。** Rust 最多轮询 `MAX_POLL_ATTEMPTS=10`（每次 sleep 1s）后返回错误 `BigQuery query did not complete within 30 seconds`；上游 `job.result()` 会等待完成（无固定上限），且文案“30 seconds”与实际约 10s 不符。未登记。
+4. **记录性：** REG-097（ADC/scope/universe/quota）、REG-098（缓存策略）、REG-099（SigV4 长期密钥/紧凑 JSON）、REG-100（传输异常/错误截断）均文本真实。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# Redshift SigV4 固定向量独立复算（Python）：
+#   用 hmac/sha256 按 content-type;host;x-amz-date;x-amz-target 构造 canonical request，
+#   对 {"Sql":"SELECT 1","Database":"dev"} 得 2c67b3dde1d6df5fbb77bb4734c7730b0d15c172b33cc196e04c1f547ae98412。
+# google-auth JWT 头：
+#   google.auth.jwt.encode(signer_with_key_id_fake-key-id, {...}) 的头含 kid。
+```
+
+---
+
+# 第二十二轮（R21 修复复核，Verdict: PASS）
+
+## 快照
+
+**2026-12-01 10:38**，`HEAD = 6e49a0d`（working tree）。`bigquery.rs` sha256 `c9dff50dba87…`、`behaviour_bigquery_auth.rs` `bcd19de900d5…`；REG-101/102/103 已登记；ADR-023 已补 `kid` 语义。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 233 passed | **233 passed**，0 failed、0 ignored |
+| `cargo test --workspace` | 3121 passed | **3121 passed**，exit 0 |
+| fmt / clippy | 0 | fmt 0；`clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` 0 |
+| gen / coverage / contracts / doc-counts | 全绿 | gen 0；`86/910 (22/110)` PASS；contracts PASS；`doc-counts: PASS (233 passed; …)` |
+
+## R21 三项处理复核
+
+### 1. JWT 头 `kid`（REG-103）— 已修复
+
+- `parse_service_account` 现解析 `private_key_id`；`signed_jwt` 以 `typ/alg` 构造头，`private_key_id` 非空时插入 `kid`（与 google-auth 顺序 `typ, alg, kid` 一致）。
+- 测试 `service_account_json_is_exchanged_for_a_bearer_token`（fixture 含 `"private_key_id":"fake-key-id"`）断言头为 `{"typ":"JWT","alg":"RS256","kid":"fake-key-id"}`；定向 `--exact` 运行 **1 passed**。
+- 本人用 google-auth `jwt.encode` 实测：带 `key_id` → `{"typ":"JWT","alg":"RS256","kid":"fake-key-id"}`；无 → `{"typ":"JWT","alg":"RS256"}`。用 crate 探针（`run_bigquery_query` + Mock）分别解码 token 表单中的 JWT 头：
+  - 无 `private_key_id`：`{"typ":"JWT","alg":"RS256"}`
+  - 含 `private_key_id`：`{"typ":"JWT","alg":"RS256","kid":"fake-key-id"}`
+  
+  两种情况均与 google-auth 一致。REG-103 已如实记录“缺失分支未单测覆盖”（本人探针已覆盖）。
+
+### 2. BigQuery 类型还原（REG-101）— 已登记
+
+REG-101 记录仅 INTEGER/FLOAT/BOOLEAN 与 REPEATED/RECORD 还原，DATE/TIME/TIMESTAMP/NUMERIC/BYTES/JSON/GEOGRAPHY 保持 REST 字符串（SDK 返回原生类型）；模块头亦注明。属已登记记录性差异。
+
+### 3. 未完成查询轮询上限（REG-102）— 已登记
+
+`MAX_POLL_ATTEMPTS = 30`（每次 1s），超时文案 “BigQuery query did not complete within 30 seconds” 与实际行为一致；上游 `job.result()` 无固定上限，记录为稳健性偏差。
+
+### 4. ADR-023
+
+已补充 JWT 头 `kid` 语义（`private_key_id` 非空时写入），与实现一致。
+
+## 第二十二轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt 0；clippy 0 |
+| V2 | PASS | 233 passed；workspace 3121 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | 四个 DB 模块顶部 Trace + 上游路径 |
+| V6 行为对等 | PASS | JWT 头两种情形与 google-auth 实测一致；DB 四模块行为、SigV4 向量、错误字典此前已确认；REG-101/102 记录性差异已登记 |
+| V7 错误路径 | PASS | 配置/必填/HTTP/传输/JSON 错误均有显式错误字典（REG-100） |
+| V8 契约/文档 | PASS | 契约 `86/910 (22/110)`；REG-101/102/103 文本真实；ADR-023 已补 kid；STATUS 233/3121/86 与实测一致 |
+| V9 测试质量 | PASS（附注） | 含 kid 分支有断言；无 kid 分支由 REG-103 记录未单测（本人探针已覆盖）；无 `assert!(true)`/`#[ignore]` |
+
+## 最终结论
+
+- 历史：R1 FAIL → R2 PASS → R3–R6 FAIL → R7 PASS → R8 FAIL → R9 FAIL → R10 PASS → R11 FAIL → R12 FAIL → R13 PASS → R14 PASS → R15 FAIL → R16 FAIL → R17 FAIL → R18 PASS → R19 FAIL → R20 PASS → R21 FAIL → **R22 PASS**。
+- R21 的阻断（JWT `kid`）已修复并用 google-auth 两种情形复验一致；两条未登记项已登记；门禁、STATUS、契约与 REG 台账一致。
+
+## 剩余问题
+
+无阻断问题。已登记记录性差异：REG-097（ADC/scope/universe/quota）、REG-098（缓存策略）、REG-099（SigV4 长期密钥/紧凑 JSON）、REG-100（传输异常/错误截断）、REG-101（非数字/布尔类型还原）、REG-102（30×1s 轮询上限）、REG-103（JWT kid；缺失分支未单测）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# google-auth JWT 头（含/不含 private_key_id）：
+cd /Users/mac/hive && ./.venv/bin/python - <<'PY'
+import google.auth.jwt as J, base64, json
+class S:
+    algorithm="RS256"
+    def __init__(self,k): self.key_id=k
+    def sign(self,d): return b"\x00"*256
+for k in ["fake-key-id", None]:
+    t=J.encode(S(k), {"iss":"x"}); print(k, json.loads(base64.urlsafe_b64decode(t.split(b".")[0]+b"===")))
+PY
 ```
