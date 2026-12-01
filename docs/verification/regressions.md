@@ -148,3 +148,4 @@
 | REG-142 | 2026-12-01 | Telegram/Google Docs/Intercom/Graph 差异：`account` 不路由；成功体非法 JSON 显式错误（上游抛异常）；Google 图片 scheme 顺序受哈希随机化；ISO 解析覆盖常见形式；畸形嵌套回退默认；文本下载有损 UTF-8 | 适配/异常语义（ADR-025） | 记录性：请求形状/分页/投影/脱敏已对齐 |
 | REG-143 | 2026-12-01 | Rust colony 运行时未写 `<colony>/workers/<id>/meta.json`（当前仅调度/记账）；上游 spawn 写入 meta（goal/queen 等） | RT-11 范围未含工作进程启动 | 待办（MIG-05）：实现 worker spawn 写盘或用 runtime 注入；不影响既有测试 |
 | REG-144 | 2026-12-01 | queen memory `log.jsonl`/frontmatter 格式无跨实现对照（Rust `hive-queen`/`hive-memory` 有单测） | 无夹具 | 已修：`scripts/mig-memory-roundtrip.py` Python 写 → Rust history/write → Python 读回 PASS |
+| REG-145 | 2026-12-01 | GAP-04 边界 coercion：显式 null/非字符串 `from_dict`（Python `str(None)="None"` vs Rust `""`）；integrations key/alias Rust 会 trim（Python 不 trim）；`prompt_override` 非字符串 truthy 处理不同 | 反序列化宽松度差异 | 记录性：不影响有效 `to_dict` 数据；如需逐字对齐需按 Python `str()` 语义实现 |
