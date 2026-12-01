@@ -21,6 +21,8 @@ hive-foundation = { path = "../hive-foundation" }
 hive-conf = { path = "../hive-conf" }
 hive-session = { path = "../hive-session" }
 hive-agentloop = { path = "../hive-agentloop" }
+hive-tracker = { path = "../hive-tracker" }
+hive-tools = { path = "../hive-tools" }
 hive-eventbus = { path = "../hive-eventbus" }
 hive-llm = { path = "../hive-llm" }
 hive-llm-transport = { path = "../hive-llm-transport" }

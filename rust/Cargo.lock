@@ -1474,6 +1474,8 @@ dependencies = [
  "hive-server-queens",
  "hive-server-sessions",
  "hive-session",
+ "hive-tools",
+ "hive-tracker",
  "hive-types",
  "serde",
  "serde_json",

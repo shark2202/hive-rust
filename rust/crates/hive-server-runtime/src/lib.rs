@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use chrono::Local;
 use hive_agentloop::{
-    AgentContext, AgentLoop, AgentSpec, EventBusEmitter, HiveSessionStore, LoopConfig,
+    AgentContext, AgentLoop, AgentSpec, EventBusEmitter, HiveSessionStore, LoopConfig, ToolExecutor,
 };
 use hive_eventbus::{
     EventBus, EventBusConfig, EventType, SessionSnapshot, SubscriptionFilters, handler,
@@ -164,6 +164,64 @@ fn api_error(status: axum::http::StatusCode, message: impl Into<String>) -> ApiE
     ApiError::new(status, message)
 }
 
+/// Executes tools through the session's `hive_tools` registry (builtins plus
+/// tracker tools bridged from the colony binding, GAP-02).
+struct RegistryExecutor {
+    registry: Arc<hive_tools::registry::ToolRegistry>,
+}
+
+#[async_trait]
+impl ToolExecutor for RegistryExecutor {
+    async fn execute(
+        &self,
+        tool_use_id: &str,
+        tool_name: &str,
+        tool_input: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<hive_llm::ToolResult, hive_agentloop::AgentLoopError> {
+        let tool_use = hive_tools::tool::ToolUse::new(tool_use_id, tool_name, tool_input.clone());
+        let result = self.registry.execute(&tool_use).await;
+        let image_content = result.image_content.map(|images| {
+            images
+                .into_iter()
+                .filter_map(|image| image.as_object().cloned())
+                .collect()
+        });
+        Ok(hive_llm::ToolResult {
+            tool_use_id: result.tool_use_id,
+            content: result.content,
+            is_error: result.is_error,
+            image_content,
+            is_skill_content: false,
+            spillover_path: None,
+        })
+    }
+}
+
+/// Build the per-session tool registry: builtins rooted at the session dir and,
+/// when the session belongs to a colony, the tracker tools for that binding.
+fn session_tool_registry(
+    home: &hive_home::Home,
+    session_dir: &std::path::Path,
+    colony_id: Option<&str>,
+) -> Arc<hive_tools::registry::ToolRegistry> {
+    let mut registry = hive_tools::registry::ToolRegistry::new();
+    let toolbox = Arc::new(hive_tools::builtin::BuiltinToolbox::new(
+        session_dir.to_string_lossy().to_string(),
+    ));
+    hive_tools::builtin::register_builtin_tools(&mut registry, toolbox, "builtin");
+    if let Some(colony_id) = colony_id.filter(|id| !id.is_empty())
+        && let Ok(Some(binding)) =
+            hive_tracker::binding::binding_from_colony_id(&home.colonies_dir(), colony_id)
+    {
+        let mut tracker =
+            hive_tracker::tools::Registry::new(hive_tracker::tools::static_resolver(Some(binding)));
+        if hive_tracker::tools::register_tracker_tools(&mut tracker, "queen").is_ok() {
+            hive_tracker::agent_bridge::register_into(&mut registry, Arc::new(tracker));
+        }
+    }
+    Arc::new(registry)
+}
+
 #[async_trait]
 impl SessionRuntime for LocalSessionRuntime {
     fn list(&self) -> Vec<LiveSession> {
@@ -263,9 +321,14 @@ impl SessionRuntime for LocalSessionRuntime {
             "queen",
             session_id,
         ));
+        let tools = session_tool_registry(&self.home, &dir, live.colony_id.as_deref());
+        let executor = Arc::new(RegistryExecutor {
+            registry: Arc::clone(&tools),
+        });
         let runner = AgentLoop::new(config)
             .with_store(store)
-            .with_emitter(emitter);
+            .with_emitter(emitter)
+            .with_tool_executor(executor);
 
         let spec = AgentSpec::new(
             session_id,
@@ -279,6 +342,17 @@ impl SessionRuntime for LocalSessionRuntime {
         ctx.colony_id = live.colony_id.clone();
         ctx.llm = Some(provider.clone());
         ctx.max_tokens = hive_conf::max_tokens(&self.home);
+        ctx.available_tools = tools
+            .get_tools()
+            .into_iter()
+            .map(|(_, tool)| hive_llm::Tool {
+                name: tool.name,
+                description: tool.description,
+                parameters: tool.parameters.as_object().cloned().unwrap_or_default(),
+                produces_image: tool.produces_image,
+                concurrency_safe: tool.concurrency_safe,
+            })
+            .collect();
         let result = runner.execute(&ctx).await;
         if result.success {
             Ok("queued".to_string())
@@ -436,6 +510,36 @@ mod tests {
             initial_phase: Some("independent".into()),
             source_session_id: None,
         }
+    }
+
+    #[test]
+    fn session_registry_has_builtins_and_colony_tracker_tools() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let home = hive_home::Home::new(temp.path().join(".hive"));
+        let session_dir = temp.path().join("session");
+        std::fs::create_dir_all(&session_dir).expect("session dir");
+
+        let plain = session_tool_registry(&home, &session_dir, None);
+        let names: Vec<String> = plain
+            .get_tools()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        assert!(names.iter().any(|name| name == "read_file"), "{names:?}");
+        assert!(
+            names.iter().any(|name| name == "terminal_exec"),
+            "{names:?}"
+        );
+        assert!(!names.iter().any(|name| name == "tracker_sql"), "{names:?}");
+
+        std::fs::create_dir_all(home.colonies_dir().join("colony_1")).expect("colony dir");
+        let with_colony = session_tool_registry(&home, &session_dir, Some("colony_1"));
+        let names: Vec<String> = with_colony
+            .get_tools()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        assert!(names.iter().any(|name| name == "tracker_sql"), "{names:?}");
     }
 
     #[tokio::test]
