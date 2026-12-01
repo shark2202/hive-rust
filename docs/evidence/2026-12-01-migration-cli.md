@@ -106,3 +106,9 @@ rust/target/debug/hive colony delete mig-colony -y
 - Rust `POST /api/sessions` 创建会话：初版未写 `{session}/meta.json`，冷列表回退目录
   mtime，与 Python 读取不一致。修复后 Rust 写入
   `{"queen_id","created_at","phase"}`；同一临时 HOME 下 Python 与 Rust 冷列表**逐字节一致**。
+
+## 自动对照扩展（7/7）
+
+`scripts/migration-check.py` 现覆盖：`queen/colony/mcp/session list`、
+`session list --cold`、`skill list`、`hive-cred browse`（自动解析两套二进制）。
+实测 `migration-check: PASS (7/7)`。

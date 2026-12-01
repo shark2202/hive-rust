@@ -29,7 +29,9 @@ COMMANDS = [
     ["colony", "list", "--json"],
     ["mcp", "list", "--json"],
     ["session", "list", "--json"],
+    ["session", "list", "--cold", "--json"],
     ["skill", "list", "--json"],
+    ["hive-cred", "browse", "--json"],
 ]
 
 NORMALISE_VALUES = {"uptime_seconds", "created_at", "updated_at", "last_active"}
@@ -82,8 +84,15 @@ def main() -> int:
     failures = 0
     for command in COMMANDS:
         py_cwd = str(Path(args.python).resolve().parent)
-        py_code, py_out = run(args.python, command, args.home, py_cwd)
-        rs_code, rs_out = run(args.rust, command, args.home, None)
+        if command[0] == "hive-cred":
+            py_binary = str(Path(args.python).resolve().parent / ".venv" / "bin" / "hive-cred")
+            rs_binary = str(Path(args.rust).resolve().parent / "hive-cred")
+            sub = command[1:]
+            py_code, py_out = run(py_binary, sub, args.home, py_cwd)
+            rs_code, rs_out = run(rs_binary, sub, args.home, None)
+        else:
+            py_code, py_out = run(args.python, command, args.home, py_cwd)
+            rs_code, rs_out = run(args.rust, command, args.home, None)
         label = "hive " + " ".join(command)
         if py_code != rs_code:
             print(f"FAIL {label}: exit {py_code} vs {rs_code}")
