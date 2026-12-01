@@ -19,12 +19,15 @@ pub mod duckduckgo;
 pub mod email;
 pub mod freshdesk;
 pub mod github;
+pub mod google_docs;
 pub mod http_headers;
 pub mod hubspot;
 pub mod huggingface;
 pub mod image_gen;
+pub mod intercom;
 pub mod jira;
 pub mod linear;
+pub mod microsoft_graph;
 pub mod news;
 pub mod notion;
 pub mod openmeteo;
@@ -39,6 +42,7 @@ pub mod ssl_tls;
 pub mod stripe;
 pub mod subdomain;
 pub mod tech_stack;
+pub mod telegram;
 pub mod time;
 pub mod trello;
 pub mod web_scrape;
@@ -95,6 +99,10 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(freshdesk::tools());
     tools.extend(attio::tools());
     tools.extend(hubspot::tools());
+    tools.extend(telegram::tools());
+    tools.extend(google_docs::tools());
+    tools.extend(intercom::tools());
+    tools.extend(microsoft_graph::tools());
     tools
 }
 
@@ -141,4 +149,8 @@ pub const PORTED_MODULES: &[&str] = &[
     "freshdesk_tool",
     "attio_tool",
     "hubspot_tool",
+    "telegram_tool",
+    "google_docs_tool",
+    "intercom_tool",
+    "microsoft_graph_tool",
 ];

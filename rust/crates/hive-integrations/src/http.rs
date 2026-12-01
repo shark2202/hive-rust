@@ -298,6 +298,23 @@ pub trait HttpClient: Send + Sync {
         })
     }
 
+    /// Send one arbitrary request and expose the raw body.
+    ///
+    /// Trace: TOOL-08. Google Docs exports and OneDrive downloads are binary
+    /// responses fetched with method/query/header/follow-redirect semantics, so
+    /// the transport must preserve raw bytes. The default implementation
+    /// reuses [`HttpClient::send`] and converts the UTF-8 body; real clients
+    /// override it so binary payloads survive.
+    async fn send_bytes(&self, request: HttpRequest) -> Result<HttpBytesResponse, HttpError> {
+        let response = self.send(request).await?;
+        Ok(HttpBytesResponse {
+            status: response.status,
+            headers: response.headers,
+            body: response.body.into_bytes(),
+            url: response.url,
+        })
+    }
+
     /// DELETE `url` with headers.
     async fn delete(
         &self,
@@ -421,6 +438,27 @@ impl HttpClient for ReqwestClient {
         Ok(HttpBytesResponse {
             status,
             headers: response_headers,
+            body,
+            url,
+        })
+    }
+
+    async fn send_bytes(&self, request: HttpRequest) -> Result<HttpBytesResponse, HttpError> {
+        let response = build_request(&request)?
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
+        let status = response.status().as_u16();
+        let url = response.url().to_string();
+        let headers = collect_headers(&response);
+        let body = response
+            .bytes()
+            .await
+            .map_err(|error| HttpError::Network(error.to_string()))?
+            .to_vec();
+        Ok(HttpBytesResponse {
+            status,
+            headers,
             body,
             url,
         })

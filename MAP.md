@@ -223,6 +223,7 @@
 | B3c | `port_scanner`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1） | 已实现（dns/ssl 待 R19；port_scanner R13 PASS） | 182 passed；71/910 |
 | B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5）、`web_scrape_tool`（1） | similarweb/news/web_scrape R18 PASS；yahoo 待做 | 162 passed；69/910 |
 | B3e | `bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5） | **R22 PASS** | 233 passed；86/910 |
+| B4f | `telegram_tool`（13）、`google_docs_tool`（11）、`intercom_tool`（11）、`microsoft_graph_tool`（11） | 已实现，待 R39 | 629 passed；431/910 |
 | B4e | `freshdesk_tool`（17）、`attio_tool`（15）、`hubspot_tool`（15） | 已实现，待 R38 | 553 passed；385/910 |
 | B3f | `prometheus_tool`（2）、`duckduckgo_tool`（3）、`youtube_transcript_tool`（2） | 已实现，待 R23 | 266 passed；93/910 |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |

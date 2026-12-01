@@ -145,3 +145,4 @@
 | REG-139 | 2026-12-01 | Rust 创建会话不写 `{session}/meta.json`，冷列表回退目录 mtime；Python 写 meta 并读 `created_at`，两层读取不一致 | 会话创建路径缺 meta 写入 | 已修：`LocalSessionRuntime::create` 写 `{queen_id, created_at, phase}`；Rust 创建 → Python/Rust 冷列表逐字节一致 |
 | REG-140 | 2026-12-01 | colony.db 互操作此前未验证（仅 tracker.db） | 无跨实现夹具 | 已补证据：`scripts/mig-colony-db-roundtrip.py` Python→Rust→Python PASS（playbook_runs schema/读写） |
 | REG-141 | 2026-12-01 | `POST /api/credentials/local` 健康检查路径：上游调用 aden_tools health_check，Rust 以 status=unknown 保存（G5 检查器未注入） | 依赖未移植的 health_check | 记录性：保存成功、可读取；注入检查器后改为 active/failed |
+| REG-142 | 2026-12-01 | Telegram/Google Docs/Intercom/Graph 差异：`account` 不路由；成功体非法 JSON 显式错误（上游抛异常）；Google 图片 scheme 顺序受哈希随机化；ISO 解析覆盖常见形式；畸形嵌套回退默认；文本下载有损 UTF-8 | 适配/异常语义（ADR-025） | 记录性：请求形状/分页/投影/脱敏已对齐 |
