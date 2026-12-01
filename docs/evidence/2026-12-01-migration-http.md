@@ -33,3 +33,9 @@ dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets
 | `/api/version` | Python 无该路由（SPA fallback HTML）；Rust 返回 JSON（REG-134） |
 
 说明：JSON 空白差异按 REG-126；日志文本按 ADR-025。
+
+## MIG-08 补充：独立安装布局（2026-12-01）
+
+把 `hive` 二进制与 `frontend/dist` 放在同一安装目录（`<install>/bin/hive`、
+`<install>/frontend/dist/index.html`），从无关 cwd 启动：`GET /` → **200** 且返回该
+`index.html`，验证 `discover_with` 的二进制侧候选可用（REG-125 修复的安装形态）。
