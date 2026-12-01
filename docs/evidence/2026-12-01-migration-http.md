@@ -29,7 +29,7 @@ dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets
 | --- | --- |
 | `/api/health`、`/api/sessions`、`/api/queens`、`/api/colonies` | 语义一致 |
 | `/api/config/features`、`/api/config/models`、`/api/config/rate-limits` | 语义一致 |
-| `/api/skills` | 195/195 同名同序，仅 20 个内置 `location`（REG-124） |
+| `/api/skills` | 195/195 同名同序；checkout 场景下内置 `location` 已对齐，**字段 0 diff**（REG-124 修复后复测） |
 | `/api/version` | Python 无该路由（SPA fallback HTML）；Rust 返回 JSON（REG-134） |
 
 说明：JSON 空白差异按 REG-126；日志文本按 ADR-025。
