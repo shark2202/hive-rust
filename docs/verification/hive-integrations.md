@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第十四轮
+- Date: 2026-11-30（第一轮）… 第十八轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第十四轮 A：`similarweb_tool` 29 actions 与上游一致——契约/测试/上游 harness 复核参数顺序、header、30s、不跟随重定向、`HTTP error {status}: {body}`、无凭据错误；`hive-integrations` 132 passed、`61/910 (14/110)`，全工作区 2964 passed。B（GAP-01 提醒）见 `docs/verification/hive-tasks-reminders.md`。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS。）
-- Commit: `d5b21f7`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-tasks/src/reminders.rs`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第十八轮收口：REG-088 已重写为“R15 verifier 误读 → R16 照做回归 → R17 恢复 CPython `_add_entry` 语义”，不再自相矛盾且与 CPython 实测一致；162 passed、senders 56、workspace 3050、覆盖率 69/910 (16/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS。）
+- Commit: `e388a7e`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -1096,4 +1096,346 @@ uv run --no-project python scripts/check-doc-counts.py
 cd rust && cargo test --workspace && cd ..
 
 grep -n "REG-079\|REG-080" docs/verification/regressions.md
+```
+
+---
+
+# 第十五轮（A：news_tool + web_scrape_tool，Verdict: FAIL）
+
+## 快照
+
+**2026-11-30 23:37:56**，`HEAD = e388a7e`（working tree）。`news.rs` sha256 `ee883eab1cca…`、`web_scrape.rs` `8ff6d9049e05…`；`tools/mod.rs` 已接入 16 模块；REG-081/082/083 已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 160 passed | **160 passed**（21 + 8 + 7 + 5 + 15 + 30 + 17 News + 4 Port Scanner + 7 SimilarWeb + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 14 arXiv + 4 contract），0 ignored |
+| `check-tool-coverage.py` | `69/910 (16/110)` | `69/910 actions (16/110 modules ported)`，PASS |
+| `check-doc-counts.py` / 契约 | PASS | `doc-counts: PASS (160 passed; 69/910 …)`；`check-contracts.sh` PASS |
+| 全工作区 | 3048 passed | **3048 passed**，exit 0 |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| news 7 actions | PASS | `module_registers_all_seven_actions`；契约 `news_tool` 7 action；参数/默认值与上游一致 |
+| NewsData archive 端点 | PASS | 提供 `from_date`/`to_date` 时用 `…/archive`；测试 `news_search_uses_the_archive_endpoint_for_dates` 断言 URL 与参数顺序 |
+| NewsData/Finlight 429 重试（search/finlight） | PASS | `get_with_retry`/`post_with_retry` 1/2/4s、4 次；`status_errors_match_the_provider_dictionaries` 断言 429 时 4 次请求 |
+| **`news_latest` 最新端点 429** | **FAIL** | 上游 `_fetch_latest` 是**单次** `httpx.get`（无重试循环），429 时直接返回 rate-limit 错误并转入 `_search_with_fallback`；Rust `fetch_latest` 调用 `get_with_retry`，对最新端点重试 4 次。瞬时 429→200 时上游改走搜索兜底、Rust 在 latest 成功；持续 429 时请求数 5 vs 8。测试 `news_latest_uses_the_news_endpoint_without_dates` 只覆盖 200，未覆盖 429 |
+| sentiment 归一化 | PASS | 数值 clamp [-1,1]；`positive/negative/neutral`→1/-1/0；bool 视为 int；`sentiment or sentiment_score` 的 truthiness；测试 `news_sentiment_posts_to_finlight_and_normalises_scores` |
+| Finlight 兜底/全失败 | PASS | primary NewsData 错误→Finlight；两者失败→`{"error":"All providers failed","providers":{...}}`；测试 `news_search_falls_back_to_finlight_after_a_newsdata_failure`、`all_providers_failed_keeps_both_error_dictionaries` |
+| news 错误字典 | PASS | 401/429/422/其它；422 嵌套 `results.message`（NewsData）与顶层 `message`（Finlight）；测试 `newsdata_422_extracts_the_nested_message`、`status_errors_*` |
+| web_scrape HTML→文本 | PASS（近似） | block/br→换行、按行压缩空白/空行、trim；测试 `scrapes_metadata_and_writes_the_cleaned_body`（REG-083 正则近似） |
+| web_scrape 链接重写 | PASS | `[text](absolute)` + 前 50 条 `links`；`join_url` 解析根/相对/绝对；测试 `include_links_inlines_absolute_urls_and_returns_the_link_list` |
+| web_scrape 落盘路径 | PASS | `HIVE_STORAGE_PATH/data` 否则 `HIVE_HOME/tool-artifacts` 否则 `~/.hive/tool-artifacts`；`web_scrape_<ms>_<safe_host>.txt`（host 净化 60 字）；测试断言路径与 0600 写入行为 |
+| web_scrape robots.txt | PASS（边角近似） | `User-agent` 匹配/`Disallow`/`Allow`/空规则/`path=="*"` 与 Python `RobotFileParser` 前缀语义一致（已核对 CPython 源码：`applies_to: path=="*" or startswith`、首条命中胜出）；测试 allow/disallow。**边角**：Rust 在“`*` 组先于具体 UA 组”时优先具体组，Python 按首条命中；规则路径百分号处理亦略异，未测 |
+| web_scrape SSRF 字面量 | PASS（记录性弱化） | 字面 IP（v4/v6 私有/回环/链路本地/文档/保留/组播/`100.64/10` 等）与 `localhost/.local/.internal` 拦截；**不做 DNS 解析、跟随重定向后不逐跳校验**——REG-082 如实登记；测试 `blocks_internal_targets_before_any_request` |
+| web_scrape 状态/内容类型/传输错误 | PASS | 401/403/429 hint、非 HTML skip、`HTTP n: Failed to fetch URL`、`Request timed out`/`Browser error`；测试 `status_and_content_type_errors_match_upstream`、`transport_errors_and_missing_url_match_upstream` |
+
+## 第十五轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；`clippy -p hive-integrations` exit 0 |
+| V2 | PASS | 160 passed；工作区 3048 passed |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | news.rs/web_scrape.rs 顶部 Trace TOOL-03 + 上游路径 |
+| V6 行为对等 | **FAIL** | `news_latest` 最新端点重试语义与上游不同（见缺陷 1）；其余项一致 |
+| V7 错误路径 | PASS | 无凭据、422 嵌套消息、429、超时/网络、SSRF、robots、非 HTML、404 均返回上游形状 |
+| V8 契约/文档 | PASS | 契约 69 action；STATUS §7 为 160 passed、`69/910 (16/110)`、16 模块；REG-081/082/083 文本真实 |
+| V9 | PASS（带缺口） | 17+11 测试断言具体 JSON/请求；无 `assert!(true)`/`#[ignore]`；latest 429 未测 |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：`news_latest` 最新端点被过度重试。** 上游 `news_tool.py::_fetch_latest` 单次 `httpx.get`，429 时返回 rate-limit 字典并转 `_search_with_fallback`；Rust `news.rs::fetch_latest` 使用 `get_with_retry`（最多 4 次）。后果：瞬时 429 时上游走搜索兜底、Rust 在 latest 重试后成功（结果/参数不同）；持续 429 时请求数 5 vs 8、时序不同。测试只覆盖 200，未见记录。建议 latest 端点改为单次请求（失败再兜底），或在模块头/REG 明确登记该偏离并补测试。
+2. **轻微（未记录）：** web_scrape robots 在“`*` 组先于具体 UA 组”时 Rust 优先具体组（Python 首条命中）；规则路径百分号编码处理略有差异。均无测试。
+3. **记录性：** REG-081（news 传输/JSON 文本）、REG-082（SSRF 无 DNS/逐跳校验）、REG-083（regex HTML、无 JS 渲染/SPA）如实登记，属已声明近似。
+4. B 部分（GAP-05 `hive-senders`）另见 `docs/verification/hive-senders.md`（PASS）。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations --all-targets -- -D warnings \
+  && cargo test -p hive-integrations && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+cd rust && cargo test --workspace && cd ..
+
+grep -n "REG-081\|REG-082\|REG-083" docs/verification/regressions.md
+```
+
+---
+
+# 第十六轮（A 修复复核，Verdict: FAIL）
+
+## 快照
+
+**2026-11-30 23:50:48**，`HEAD = e388a7e`（working tree）。`news.rs` sha256 `f9ef00727a4a…`、`web_scrape.rs` `90bf55da0be2…`、`behaviour_news.rs` `7c144edf02ec…`、`behaviour_web_scrape.rs` `817c2d7a2a4e…`；REG-087/088 已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 162 passed | **162 passed**（22 单元 + 8 行为 + 7 扫描 + 5 CSV + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 7 SimilarWeb + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 14 arXiv + 4 契约），0 ignored |
+| `cargo test -p hive-senders` | 56 passed | 56 passed |
+| `cargo test --workspace` | 3050 passed | **3050 passed**，exit 0 |
+| 门禁 | 全绿 | fmt/clippy exit 0；gen `--check` 0；coverage `69/910 (16/110)` PASS；contracts PASS；doc-counts PASS |
+
+## 两项修复复核
+
+### 1. `news_latest` 单次请求 — 已正确修复
+
+- 代码 `news.rs:666-688` `fetch_latest` 现为单次 `ctx.http.get(NEWSDATA_URL, …)`，非 200 返回 `newsdata_error`，由 handler 走搜索兜底。
+- 测试 `news_latest_rate_limit_falls_back_after_a_single_request`：SequenceClient `429 → 200`，断言无 error、结果来自搜索、`client.calls()==2`。
+- 本人上游 harness：`httpx.get` 第一次 429、第二次 200（搜索结果）时，上游 `news_latest` **共 2 次请求**（latest + search），返回搜索文章。与 Rust 一致。REG-087 文本真实。
+
+### 2. robots 组优先级 — **修复方向错误（回归）**
+
+CPython `RobotFileParser` 的真实语义（已读完整源码）：
+
+```python
+def _add_entry(self, entry):
+    if "*" in entry.useragents:
+        if self.default_entry is None:   # 第一个默认组生效
+            self.default_entry = entry   # 含 * 的组 -> 默认组，最后才用
+    else:
+        self.entries.append(entry)       # 具体 UA 组 -> 文件顺序
+
+def can_fetch(self, useragent, url):
+    for entry in self.entries:           # 先具体组（文件顺序首个适用）
+        if entry.applies_to(useragent):
+            return entry.allowance(url)
+    if self.default_entry:               # 最后才用 *
+        return self.default_entry.allowance(url)
+    return True
+```
+
+即 **含 `*` 的组永远最后考虑**，具体 UA 组优先（彼此按文件顺序取首个适用）。R16 改为“文件顺序首个适用组（含 `*`）”与此相反。
+
+实测（CPython，精确输入）：
+| 场景 | UA | CPython | Rust（R16） |
+| --- | --- | --- | --- |
+| A：`*` 组在前 `Disallow: /private`，HiveScaper 组在后 `Allow: /private` | `HiveScaper/1.0` | **True**（具体组 allow） | **False**（`*` 先命中 disallow） |
+| B：HiveScaper 组在前 `Allow`，`*` 组在后 `Disallow` | `HiveScaper/1.0` | True | True |
+| A | 泛 UA（非 HiveScaper） | False（只能用 `*`） | False |
+
+Rust 内联测试 `robots_first_matching_group_wins`（`web_scrape.rs:1102`）断言 A → `!robots_allows(...)`（False），与其新实现一致、但**与 CPython 相反**；REG-088 的“CPython 取文件顺序第一个适用组（`*` 在前则 `*` 生效）”是**事实错误**。
+
+**更正 R15 记录：** R15 的 minor #2（“Rust 优先具体组，Python 首条命中”）是我对 `can_fetch` 的误读——漏看了 `_add_entry` 把 `*` 归入 `default_entry` 并最后使用。R15 时 Rust 的“具体组优先、`*` 默认组最后”其实与 CPython 一致；R16 的改动引入了回归。
+
+正确修复：解析时把含 `*` 的组归入默认组（第一个生效，后续 `*` 组丢弃），其余组按文件顺序；`can_fetch` 先遍历具体组（首个适用者返回其 allowance），再默认组，最后允许；同步修正测试与 REG-088。
+
+## 第十六轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；clippy exit 0 |
+| V2 | PASS | 162 passed；senders 56；workspace 3050 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | news.rs/web_scrape.rs 顶部 Trace + 上游路径 |
+| V6 行为对等 | **FAIL** | robots 组优先级与 CPython 相反（`*` 默认组应最后）；news_latest 已一致 |
+| V7 错误路径 | PASS | latest 429 兜底、robots/SSRF/状态错误路径均返回上游形状 |
+| V8 契约/文档 | **FAIL（文本）** | STATUS §7 的 crate 测试/覆盖率一致（162/69/16），但 `STATUS.md:157` 仍写“全工作区 **3048 passed**”，实测 **3050**；REG-088 对 CPython 语义的描述错误 |
+| V9 | **FAIL** | 新增 `robots_first_matching_group_wins` 断言了与上游相反的期望 |
+
+## 缺陷与缺口
+
+1. **阻断（V6/V8/V9）：robots 组优先级修复方向错误。** CPython `_add_entry` 将含 `*` 的组作为 `default_entry` 最后使用；R16 改为文件顺序首个适用组，导致“`*` 组在具体 UA 组之前”时错误地禁用/放行。实测 A 场景 CPython=True、Rust=False；新测试与 REG-088 固化了错误期望。应恢复“具体组优先（文件顺序）、`*` 默认组最后”的语义（即 R15 的实现），并修正测试与 REG-088。
+2. **轻微（V8 文本）：** `STATUS.md:157`（GAP-05 senders 行）仍写“全工作区 3048 passed”，实测 **3050**（R16 新增 2 个测试）；协调者称 STATUS 已更新为 3050，但文件未更新。建议改为 3050。
+3. **记录性更正：** R15 minor #2 为 verifier 误读，特此更正；不计为实现方缺陷。
+4. `news_latest` 单次请求修复已用上游 harness 确认（2 次请求、结果来自搜索），REG-087 正确。
+5. B（GAP-05 `hive-senders`）上一轮已 PASS，无需重验。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test -p hive-senders \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# robotparser 语义对照
+python3 - <<'PY'
+import urllib.robotparser as rp
+p=rp.RobotFileParser()
+p.parse("User-agent: *\nDisallow: /private\n\nUser-agent: HiveScaper\nAllow: /private\n".splitlines())
+print(p.can_fetch("HiveScaper/1.0", "/private/x"))  # True in CPython
+PY
+```
+
+---
+
+# 第十七轮（robots 修复复核，Verdict: FAIL）
+
+## 快照
+
+**2026-12-01 00:00 前后**（工作区 mtime 2026-11-30 23:55:49），`HEAD = e388a7e`（working tree）。`web_scrape.rs` sha256 `d82610d24678…`；`STATUS.md`、`regressions.md` mtime 23:55:49。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 162 passed | **162 passed**，0 failed、0 ignored |
+| `cargo test -p hive-senders` | 56 passed | 56 passed |
+| `cargo test --workspace` | 3050 passed | **3050 passed**，exit 0 |
+| 门禁 | 全绿 | fmt 0、clippy 0、gen `--check` 0、`check-contracts.sh` PASS、`check-doc-counts.py` PASS、覆盖率 `69/910 (16/110)` |
+| STATUS §7 | 3050 passed | `STATUS.md:157` 现为“全工作区 **3050 passed**” ✓ |
+
+## robots 组优先级复核
+
+实现 `web_scrape.rs::robots_allows` 现按 CPython `_add_entry`/`can_fetch`：
+- 具体 UA 组按文件顺序优先，首个适用者返回其 allowance；
+- 含 `*` 的组作为 `default_entry`（首个生效，后续 `*` 组忽略），仅当无具体组适用时使用；
+- 都不适用 → 允许。
+
+本人用 CPython `RobotFileParser` 实测（与 Rust 内联测试 `robots_specific_agent_wins_over_the_default_group` 对照）：
+
+| 场景 | UA | CPython 实测 | Rust 测试期望 | 结论 |
+| --- | --- | --- | --- | --- |
+| A：`*` 在前 Disallow /private，HiveScaper 在后 Allow /private | HiveScaper/1.0 | **True** | True | 一致 |
+| B：HiveScaper 在前 Disallow /private，`*` 在后 Allow | HiveScaper/1.0 | **False** | False | 一致 |
+| C：仅 `*` Disallow /private | HiveScaper/1.0 | **False** | False | 一致 |
+| D：仅 HiveScaper Allow /public，请求 /private/x | HiveScaper/1.0 | **True** | True | 一致 |
+| A（泛 UA） | Mozilla/5.0 | False | （默认组） | 一致 |
+| 混合组 `*`+具体 Disallow | HiveScaper/1.0 | False | （默认组） | 一致 |
+| 两个 `*` 组（首个 Disallow /a） | HiveScaper/1.0 | False | （首个默认） | 一致 |
+
+行为层面 **PASS**，R16 引入的回归已消除；R16 的 R15 误判更正保留在本报告记录中。
+
+## 第十七轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt exit 0；clippy exit 0 |
+| V2 | PASS | 162 passed；senders 56；workspace 3050 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | web_scrape.rs 顶部 Trace + 上游路径 |
+| V6 行为对等 | PASS | robots 四种组合 + 3 项边角与 CPython 实测一致；news_latest 已一致 |
+| V7 错误路径 | PASS | robots 默认组/无规则/泛 UA 路径均正确 |
+| V8 契约/文档 | **FAIL（文本）** | STATUS 3050 已修复；但 `regressions.md:94` REG-088 的“问题/原因”列仍写“CPython `can_fetch` 取**文件顺序第一个适用组**（`*` 在前则 `*` 生效）”“误实现为 specific-UA 优先”——这与实际 CPython（`_add_entry` 把 `*` 归默认组最后用）相反，且与同行“已修：恢复 `_add_entry` 语义”**自相矛盾**；也未如协调者所述“承认 R15 的误判与 R16 引入的回归” |
+| V9 | PASS | `robots_specific_agent_wins_over_the_default_group` 断言四种组合且与 CPython 一致；无 `assert!(true)`/`#[ignore]` |
+
+## 缺陷与缺口
+
+1. **阻断（V8，仅文档）：REG-088 文本仍含错误的 CPython 描述。** `regressions.md:94` 的“问题”列称 CPython 取文件顺序第一个适用组（`*` 在前则 `*` 生效），“原因”列称“误实现为 specific-UA 优先”——两者都与 CPython 实际相反（`_add_entry` 把含 `*` 的组放入 `default_entry` 最后使用，具体 UA 组优先）。同行“已修（R16 二次更正）：恢复 CPython `_add_entry` 语义”才是正确表述，前后矛盾，且未明确记录“R15 verifier 误判 → R16 首次改动是回归 → R17 恢复”。
+   建议改为类似：“R15 verifier 误读 `can_fetch` 的 first-match 措辞；R16 改为文件顺序首个适用组（回归）；R17 恢复 `_add_entry` 语义：具体 UA 组按文件顺序优先，含 `*` 的组仅作默认组最后使用（首个默认生效）。”即“问题”列应描述 **R16 回归**，而非误述 CPython。
+2. 行为、测试、门禁、STATUS 计数均已正确；B（hive-senders）无需重验。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test -p hive-senders \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# CPython 四种组合
+python3 - <<'PY'
+import urllib.robotparser as rp
+def c(rules, ua, url):
+    p=rp.RobotFileParser(); p.parse(rules.splitlines()); return p.can_fetch(ua,url)
+A="User-agent: *\nDisallow: /private\n\nUser-agent: HiveScaper\nAllow: /private\n"
+B="User-agent: HiveScaper\nDisallow: /private\n\nUser-agent: *\nAllow: /private\n"
+print(c(A,"HiveScaper/1.0","/private/x"))  # True
+print(c(B,"HiveScaper/1.0","/private/x"))  # False
+PY
+```
+
+---
+
+# 第十八轮（收口，Verdict: PASS）
+
+## 快照
+
+**2026-12-01 00:04 前后**，`HEAD = e388a7e`（working tree）。`docs/verification/regressions.md` mtime 2026-11-30 23:55:49 / 00:03:14；`STATUS.md` mtime 23:55:49。本次为续跑（上一轮曾因 API 502 中断，第十八轮结果由本轮补写）。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 162 passed | **162 passed**，0 failed、0 ignored |
+| `cargo test -p hive-senders` | 56 passed | 56 passed |
+| `cargo test --workspace` | 3050 passed | **3050 passed**，exit 0 |
+| fmt / 两 crate clippy | exit 0 | fmt 0；`clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` 0 |
+| gen `--check` / coverage / contracts / doc-counts | 全绿 | gen 0；`69/910 (16/110)` PASS；contracts PASS；`doc-counts: PASS (162 passed; 69/910 …)` |
+
+## REG-088 文本复核
+
+`regressions.md:94` 现为：
+
+> web_scrape robots 组优先级经历两轮反复：R15 verifier 误读 CPython 语义，要求“文件顺序首个适用组”；R16 照做后引入回归（`*` 在前时会覆盖具体 UA 组）。CPython 实际为 `_add_entry` 把含 `*` 的组归入 `default_entry` 最后使用，具体 UA 组按文件顺序优先 | R15 误判被直接采信，缺少对 CPython 源码的交叉验证 | 已修（R17 最终）：恢复具体 UA 优先、`*` 作默认组；`robots_specific_agent_wins_over_the_default_group` 覆盖四种组合；R17 verifier 用 CPython 六场景实测逐项一致。
+
+核对结论：
+- 描述与 CPython `RobotFileParser._add_entry`/`can_fetch` 一致（含 `*` 的组 → `default_entry` 最后使用；具体 UA 组按文件顺序优先）。✓
+- 准确记录了 R15 verifier 误读 → R16 回归 → R17 恢复的历史，不再自相矛盾。✓
+- “六场景实测”与 R17 的实际对照一致（四种必需组合 + 泛 UA/混合组/两个 `*` 组边角；其中 ≥6 个场景逐项吻合）。✓
+- 与代码 `robots_allows`（具体组文件顺序优先、`*` 默认组最后、首个默认生效）及测试 `robots_specific_agent_wins_over_the_default_group` 一致。✓
+
+## 第十八轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | fmt exit 0；clippy exit 0 |
+| V2 测试 | PASS | 162 passed；senders 56；workspace 3050 |
+| V3 无桩 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 追踪标注 | PASS | news.rs/web_scrape.rs 等顶部 Trace + 上游路径 |
+| V6 行为对等 | PASS | robots 四种组合 + 边角与 CPython 实测一致（R17），news_latest 单次请求一致（R16） |
+| V7 错误路径 | PASS | latest 429 兜底、robots/SSRF/状态错误路径均返回上游形状 |
+| V8 治理文档 | PASS | REG-088 文本准确、不自相矛盾；STATUS §7 为 162 passed、`69/910 (16/110)`、全工作区 3050 |
+| V9 测试质量 | PASS | `robots_specific_agent_wins_over_the_default_group` 断言四种组合；无 `assert!(true)`/`#[ignore]` |
+
+## 最终结论
+
+- 历史：R1 FAIL → R2 PASS → R3–R6 FAIL → R7 PASS → R8 FAIL → R9 FAIL → R10 PASS → R11 FAIL → R12 FAIL → R13 PASS → R14 PASS → R15 FAIL → R16 FAIL → R17 FAIL → **R18 PASS**。
+- R17 唯一剩余项（REG-088 文本矛盾）已消除；代码、测试、门禁、STATUS 与 REG 台账一致。
+- B（GAP-05 `hive-senders`）已于 R15 独立验收 PASS（`docs/verification/hive-senders.md`）。
+
+## 剩余问题
+
+无阻断问题。已登记记录性差异（REG-056/070/072/079/081–088 等）按 ADR-003 处理，不影响 PASS。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test -p hive-senders \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+sed -n '94p' docs/verification/regressions.md
 ```

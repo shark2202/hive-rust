@@ -221,7 +221,7 @@
 | B3 | `tech_stack_detector`（1）、`huggingface_tool`（9） | **R10 PASS** | 93 passed；28/910；`HttpMethod::Post` |
 | B3b | `web_search_tool`（1）、`arxiv_tool`（2，含 PDF 二进制下载） | 已实现，待 R11 独立验收 | 117 passed；31/910；`HttpClient::get_bytes` |
 | B3c | `port_scanner`（1）、`dns_security_scanner`（2）、`ssl_tls_scanner`（1） | port_scanner 已实现（待 R12）；DNS/TLS 待做（ADR-021 注入探针） | 123 passed；32/910 |
-| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5） | similarweb 已实现（待 R14）；news/yahoo 待做 | 132 passed；61/910 |
+| B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5）、`web_scrape_tool`（1） | similarweb **R14 PASS**；news/web_scrape 已实现（待 R15）；yahoo 待做 | 160 passed；69/910 |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |
@@ -289,7 +289,7 @@
 | GAP-02 | Reaper/Janitor 之外的 tracker 工具接线（`tracker_tools.py`、`queen_lifecycle_tools.py` 936 行） | `framework/tools/tracker_tools.py`、`queen_lifecycle_tools.py` | 每个工具在 AgentLoop/Queen 上可调用；schema 与 `contracts/tool-definitions.json` 一致；错误路径有测试 | RT-07、DATA-05 | todo |
 | GAP-03 | Worker 实时控制（`workers/stream`、`stop`、`stop-all`、reap） | `routes_colony_workers.py`、`host/` | SSE 帧与上游对齐；停止语义（进程组/清理）有集成测试；`UNIMPLEMENTED` 清单移除对应条目 | RT-11、SRV-04 | todo |
 | GAP-04 | Worker profile / Queen 定义全量（`worker_definition.py`、`agents/queen/` 剩余） | `framework/host/worker_definition.py`、`framework/agents/queen/` | 字段/默认值/schema 对等；`worker-profile.schema.json` 契约测试 | DATA-01、RT-10 | todo |
-| GAP-05 | G5 `senders/**`（provider/registry/rotation/sendlog/threads） | `tools/src/aden_tools/senders/` | 每个 sender 有契约测试；轮换/发件日志落盘格式对等；不访问公网 | TOOL-07 | todo |
+| GAP-05 | G5 `senders/**`（provider/registry/rotation/sendlog/threads） | `tools/src/aden_tools/senders/` | 每个 sender 有契约测试；轮换/发件日志落盘格式对等；不访问公网 | TOOL-07 | 已实现（`hive-senders` 56 tests），待 R15 独立验收 |
 
 > 完成顺序：GAP-01 → GAP-02 → GAP-03 → GAP-04 → GAP-05（依赖从内到外）。
 > 每个 GAP 完成后必须新开独立 verifier 轮次，PASS 才可改状态。

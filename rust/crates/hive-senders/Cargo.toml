@@ -1,0 +1,29 @@
+[package]
+name = "hive-senders"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+sha2.workspace = true
+regex.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+hive-home = { path = "../hive-home" }
+hive-types = { path = "../hive-types" }
+# The workspace already depends on reqwest (rustls). The `blocking` feature is
+# enabled here only, for the synchronous provider port of `httpx.post`
+# (R-023: no new dependency, just a feature of the pinned workspace version).
+reqwest = { workspace = true, features = ["blocking"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

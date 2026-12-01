@@ -84,3 +84,11 @@
 | REG-078 | 2026-11-30 | arxiv `download_paper` 网络错误文本为 `Network error: {msg}`；上游真实 `requests.ConnectionError` 落通用分支 `Unexpected error: {msg}` | 传输错误分类沿用 search 的映射 | 记录性（ADR-003）：若需逐字节对齐，改为 `Unexpected error`；模块头已声明传输文本为近似 |
 | REG-079 | 2026-11-30 | similarweb 错误文本：上游 `raise_for_status()` 对任意 >=400 输出 `HTTP error {status}: {body}`；Rust 沿用该统一分支（无 401/404 专属文案）；3xx 视为可解析 | 上游未特判状态码 | 记录性：与上游一致；传输/JSON 文本为 Rust 库消息（ADR-003） |
 | REG-080 | 2026-11-30 | 任务提醒移植的运行时接线（`ReminderHub`/`ReminderSource` trait 适配）因 `hive-agentloop` 反向依赖成环，暂留接口 | 依赖方向 | 记录性：同步评估 API 已就绪；RT-05 在 agentloop 侧加薄适配（GAP-01 后续项） |
+| REG-081 | 2026-11-30 | news 传输/JSON 错误文本为 Rust 库消息（`Network error: ...`/`Request failed: ...`），上游 httpx 文本不同 | ADR-003 非字节契约 | 记录性：错误前缀保持上游结构 |
+| REG-082 | 2026-11-30 | web_scrape 的 SSRF 守卫不做 DNS 解析，且跟随重定向后不逐跳校验内网地址（测试须离线，R-020）；上游 Playwright 有更强防护 | 纯 Rust + 离线测试约束 | 记录性/安全项：生产接入时应加 DNS rebinding 防护；已在模块头注明 |
+| REG-083 | 2026-11-30 | web_scrape 的 HTML 解析为 regex 近似（仅 tag/.class/#id/[attr] 选择器；无 JS 渲染），SPA 页面结果与上游 Playwright 不同 | 无浏览器依赖 | 记录性：契约测试覆盖静态 HTML 语义；动态页面差异已注明 |
+| REG-084 | 2026-11-30 | senders 的 Aden 云客户端为 trait seam（`SenderCloud`），生产实现依赖 DATA-11；未注入返回显式错误 | 依赖顺序 | 记录性：离线测试覆盖全部逻辑；真实发信需人工验收 |
+| REG-085 | 2026-11-30 | senders 的 SMTP 生产协议未实现（workspace 无 SMTP 依赖），仅 `SmtpTransport` seam；消息构建/TLS 决策/错误文本已测 | R-023 不新增依赖 | 记录性：接入 SMTP 库后按同一 trait 实现 |
+| REG-086 | 2026-11-30 | senders MIME 非字节级一致（Python `email` 的 boundary/charset 策略不同）；结构、plain→html 顺序、URL-safe base64 已测 | 库差异 | 记录性：ADR-003 非字节契约 |
+| REG-087 | 2026-11-30 | `news_latest` 上游 `_fetch_latest` 单次请求（429 返回 rate-limit 字典后走搜索兜底）；Rust 用了 4 次重试的 `get_with_retry`，瞬时 429 行为不同 | 复用了搜索的重试 helper | 已修：latest 改单次 `ctx.http.get`；`news_latest_rate_limit_falls_back_after_a_single_request` 断言 latest 1 次 + 搜索 1 次 |
+| REG-088 | 2026-11-30 | web_scrape robots 组优先级经历两轮反复：R15 verifier 误读 CPython 语义，要求“文件顺序首个适用组”；R16 照做后引入回归（`*` 在前时会覆盖具体 UA 组）。CPython 实际为 `_add_entry` 把含 `*` 的组归入 `default_entry` 最后使用，具体 UA 组按文件顺序优先 | R15 误判被直接采信，缺少对 CPython 源码的交叉验证 | 已修（R17 最终）：恢复具体 UA 优先、`*` 作默认组；`robots_specific_agent_wins_over_the_default_group` 覆盖四种组合；R17 verifier 用 CPython 六场景实测逐项一致 |

@@ -480,3 +480,26 @@ Consequences:
 - 依赖升级需按 R-023 记录理由。
 
 Trace: G5、TOOL-03。
+
+## ADR-022: 新 crate `hive-senders` 与传输 seam（GAP-05）
+
+Status: accepted (2026-11-30)
+
+Context: 上游 `tools/src/aden_tools/senders/**`（provider 构建、注册表、轮换、发送日志、
+线程、setup）是独立发布面；Aden 云客户端与 SMTP 生产协议属于外部依赖。
+
+Decision:
+
+- 新建 crate `hive-senders`（workspace 继承版本/edition/lint），按上游文件拆分模块。
+- 云端与 SMTP 通过 trait 注入（`SenderCloud`/`SmtpTransport`），生产实现待
+  `framework/credentials/aden`（DATA-11）与 SMTP 依赖决策；未注入时返回显式错误（R-021）。
+- `reqwest` 工作区依赖新增 `blocking` feature（仅发送器 MIME/HTTP 构建用）；版本不变，
+  二进制体积影响已评估。
+- 本地 `sends.json` 为 Go 适配扩展（上游仅云端），格式镜像 `go_hive`（0600、2 空格缩进）。
+
+Consequences:
+
+- 发送器逻辑（轮换/日志/线程/错误文本）可离线全量测试（56 用例）。
+- 真实发信需注入云/SMTP 实现并做人工验收；不伪造成功。
+
+Trace: G5、GAP-05、TOOL-07。
