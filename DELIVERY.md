@@ -59,7 +59,7 @@ rust-anything app replay . --build rust/target/debug/hive  # 1/1 (Rust)
 
 | 项 | 状态 |
 | --- | --- |
-| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**：契约 110 模块 / 910 action；已交付 36/110 模块、284/910 action（含 time/wikipedia/openmeteo/risk/subdomain/csv/dockerhub/http_headers/tech_stack/huggingface/web_search/arxiv/port/dns/ssl/similarweb/news/web_scrape/bigquery/snowflake/azure_sql/redshift/prometheus/duckduckgo/youtube/attach/image/email/linear/github/notion/jira/confluence/trello/stripe/slack），独立 verifier R36 PASS；另交付 GAP-05 `hive-senders`（56 tests）、GAP-01 任务提醒（hive-tasks 142 tests）、GAP-03 worker 控制（hive-server-queens 52 tests，注入式）；详见 `STATUS.md` §7、`MAP.md` P2 |
+| **G5：`tools/`（`aden-tools`，104 个集成工具）** | **进行中**：契约 110 模块 / 910 action；已交付 40/110 模块、385/910 action（含 slack/cloudflare/stripe/linear/github/notion/jira/confluence/trello/freshdesk/attio/hubspot 等；详见 STATUS §7），独立 verifier R37 PASS；另交付 GAP-05 `hive-senders`（56 tests）、GAP-01 任务提醒（hive-tasks 142 tests）、GAP-03 worker 控制（hive-server-queens 52 tests，注入式）；详见 `STATUS.md` §7、`MAP.md` P2 |
 | `core/frontend` dashboard 源码重写 | 不重写；由服务端托管外部 `frontend/dist` |
 | 真实 LLM/供应商端到端 | 测试用本地假服务；真实供应商需人工验收 |
 | 更多 `rust-anything app` 用例 | 目前只有可移植的 version；状态型用例需可移植夹具 |
