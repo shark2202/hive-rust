@@ -18,6 +18,31 @@ upstream `aden-hive` release with the `-rs.N` port revision (ADR-016).
     `openmeteo_tool.weather_get_current` / `weather_get_forecast`。
 - ADR-018（`chrono-tz` 固定依赖）、ADR-019（契约生成 + 显式注册表 + 注入传输）。
 
+## [Unreleased]
+
+### Added
+
+- G5 `tools/` (Phase 2): 36/110 modules, 284/910 actions implemented in
+  `hive-integrations` (time/wikipedia/openmeteo/risk/subdomain/csv/docker_hub/
+  http_headers/tech_stack/huggingface/web_search/arxiv/port_scanner/dns/ssl/
+  similarweb/news/web_scrape/bigquery/snowflake/azure_sql/redshift/prometheus/
+  duckduckgo/youtube_transcript/attach_file/image_gen/email/linear/github/
+  notion/jira/confluence/trello/stripe/slack), 485 crate tests.
+- Generated contract `contracts/integration-tools.json` + coverage gate.
+- Generated credential catalog `contracts/credential-specs.json` (114 specs)
+  wired into `hive-cred` and `/api/credentials/specs` (all fields match
+  upstream).
+- GAP-01 task reminders, GAP-03 worker control (injectable), GAP-05 senders,
+  GAP-02 tracker tools bridged into the runtime (queen chat).
+- Migration (MIG): CLI byte parity (queen/colony/mcp/session/skill,
+  hive-cred), real-HIVE_HOME endpoint comparison, tracker DB round-trip,
+  skill/colony double-run, checkout dashboard serving.
+
+### Changed
+
+- ADR-025/R-036: log and diagnostic text exempt from byte parity; structured
+  contracts (JSON/CLI --json/disk/SQLite/Fernet/SSE) remain exact.
+
 ## [1.0.15-rs.1] — 2026-11-30
 
 ### Added
