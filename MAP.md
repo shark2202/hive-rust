@@ -320,10 +320,10 @@
 | MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | Fernet 双向向量已过；凭据目录 114 specs 已生成并接入 browse/inspect（真实逐字节一致，ADR-026）；本地加密后端已端到端；aden/remote 待人工（云） |
 | MIG-04 | SQLite schema/迁移互操作 | GOAL MIG-04 | ✅ tracker.db 与 colony.db 双向 PASS（sessions 为 JSON 文件，见 MIG-05） |
 | MIG-05 | 磁盘格式对等 | GOAL MIG-05 | 技能双向写/删、colony metadata、冷会话（含 meta.json/浮点）已对照；worker `meta.json` 已实现（字段对应，跨实现脚本待补）；queen memory 双向已对照 |
-| MIG-06 | CLI 对齐 | GOAL MIG-06 | 真实 `~/.hive` 5 条 --json 命令字节一致（R32 PASS）；`hive-cred browse/inspect` 一致；其余命令待逐一对照 |
+| MIG-06 | CLI 对齐 | GOAL MIG-06 | ✅ migration-check 7/7（含冷会话与 hive-cred browse）；其余命令由契约测试覆盖 |
 | MIG-07 | HTTP/SSE 兼容 | GOAL MIG-07 | todo（226/226 路由已覆盖，需前端/客户端对照） |
 | MIG-08 | 前端 `dist` 托管不变 | GOAL MIG-08 | 已修并实测（R33）：`/` 200 且与 `core/frontend/dist/index.html` 字节一致，assets/SPA 200；本地文档已同步 |
-| MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | 部分：技能双跑通过（REG-127 已修）；session/colony/credentials 待做 |
+| MIG-09 | Python/Rust 交替读写双跑 | GOAL MIG-09 | ✅ 技能/colony/会话/凭据/memory 双向通过（4 个 roundtrip 脚本） |
 
 ### GAP-02 设计草案（tracker/queen-lifecycle 工具接线）
 

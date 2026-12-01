@@ -186,9 +186,9 @@ cd rust && cargo test -p hive-integrations
 | MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；本地加密后端读取已端到端；面板写入已实现（REG-137 已修：Rust 写→Python 解密、Python 写→Rust inspect 双向通过）；aden/remote 依赖云，离线不可验 |
 | MIG-04 | ✅ 双向：tracker.db（v3）与 colony.db（playbook_runs）均 Python→Rust→Python PASS；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
 | MIG-05 | 部分：CLI 读路径、技能双向写/删、colony metadata 双向读写与 delete、内置技能 location、**冷会话列表（含浮点精度，REG-136）** 已逐字节对照；worker `meta.json` 写入已实现且字段对应（REG-143 更正）；queen memory log.jsonl 双向已对照 |
-| MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |
+| MIG-06 | ✅ 真实 HOME 7 项 CLI 字节一致（queen/colony/mcp/session/冷会话/skill/hive-cred browse）+ 其余命令契约测试；JSON 已按 `ensure_ascii`/分隔符对齐 |
 | MIG-07 | 226/226 路由已覆盖（G3）；九端点 + dashboard 实跑对照通过；前端 dist 字节一致；真实 LLM 会话的 SSE 端到端待人工（无供应商凭据） |
 | MIG-08 | 已修 REG-125：`discover()` 候选为 cwd/frontend/dist → cwd/core/frontend/dist → 二进制侧；真实 `~/.hive` 下 `/` 返回 index.html **字节一致**，assets/SPA 200 |
-| MIG-09 | 已做技能双跑（副本）：双向写入可见、删除同步；修复 remove panic（REG-127）；session/colony/credentials 双跑待做 |
+| MIG-09 | ✅ 技能、colony、会话（双向创建）、凭据（写读双向）、queen memory 均已完成 Python↔Rust 双跑（脚本见 `docs/evidence/2026-12-01-migration-*`）；差异均已登记 |
 
 复跑：`uv run --no-project python scripts/migration-check.py --python ../hive --rust rust/target/debug/hive`
