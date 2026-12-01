@@ -1350,6 +1350,7 @@ version = "1.0.15-rs.1"
 dependencies = [
  "axum",
  "hive-conf",
+ "hive-credentials",
  "hive-foundation",
  "hive-home",
  "hive-queen",

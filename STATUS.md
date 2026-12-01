@@ -154,6 +154,7 @@ cd ../rust && cargo fmt --all --check && cargo clippy --workspace --all-targets 
 | 已移植模块 | `time_tool`（1）、`wikipedia_tool`（1）、`openmeteo_tool`（2）、`risk_scorer`（1）、`subdomain_enumerator`（1）、`csv_tool`（4，`csv_sql` 排除）、`docker_hub_tool`（7）、`http_headers_scanner`（1）、`tech_stack_detector`（1）、`huggingface_tool`（9）、`web_search_tool`（1）、`arxiv_tool`（2）、`port_scanner`（1）、`similarweb_tool`（29）、`news_tool`（7）、`web_scrape_tool`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1）、`bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5）、`prometheus_tool`（2）、`duckduckgo_tool`（3）、`youtube_transcript_tool`（2）、`attach_file_tool`（1）、`image_gen_tool`（1）、`email_tool`（2）、`linear_tool`（21）、`github_tool`（19）、`notion_tool`（13）、`jira_tool`（9）、`confluence_tool`（8）、`trello_tool`（12）、`stripe_tool`（54） |
 | 契约覆盖 | `check-tool-coverage.py` → `233/910 actions (35/110 modules ported)`，PASS |
 | crate 测试 | `cargo test -p hive-integrations` → **414 passed**（31 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 11 DuckDuckGo + 10 Email + 17 GitHub + 15 HTTP + 30 HuggingFace + 6 Attach File + 11 Image Gen + 15 Confluence + 10 Jira + 13 Linear + 18 News + 4 Port Scanner + 18 Notion + 11 Prometheus + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 25 Stripe + 5 Tech Stack + 19 Trello + 11 Web Scrape + 12 Web Search + 13 YouTube Transcript + 4 契约），0 ignored |
+| 凭据目录 | AST 生成 114 specs 并注入 CLI 与 server；真实 `/api/credentials/specs` 200/115 行，与上游 id/字段一致（REG-130） |
 | GAP-05 senders | 新 crate `hive-senders`：providers/registry/rotation/sendlog/threads/setup + 原子写；56 tests；全工作区 3326 passed |
 | 门禁 | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations --all-targets -D warnings` exit 0；`scripts/check-contracts.sh` PASS（含 integration-tools 门禁） |
 | 回归 | REG-051–069 全部可复跑；记录性差异见 REG-056、REG-070 |
@@ -181,7 +182,7 @@ cd rust && cargo test -p hive-integrations
 | --- | --- |
 | MIG-01 | 真实 `~/.hive`：queen/colony/mcp/session/skill `list --json` 经 `scripts/migration-check.py` **PASS 5/5**（R32 独立 PASS）；归一化：uptime 采样 REG-123、内置 skill location REG-124；evidence: `docs/evidence/2026-12-01-migration-cli.md` |
 | MIG-02 | 已对照：`/api/config/features|llm|models|rate-limits|health` 语义一致（JSON 空白差异 REG-126，按 ADR-025 不阻塞）；证据 `docs/evidence/2026-12-01-migration-http.md` |
-| MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；4 存储后端端到端待做 |
+| MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；本地加密后端已端到端（真实 `~/.hive` 的 inspect 一致）；aden/remote 后端依赖云，离线不可验，待人工 |
 | MIG-04 | ✅ 双向：Python 建 `tracker.db`（v3）→ Rust 打开校验并写入 → Python 读回（`scripts/mig-tracker-roundtrip.py` PASS）；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
 | MIG-05 | 部分：CLI 读路径已对照（MIG-01）；技能双向写入已对照（Rust fork→Python 可见、Python fork→Rust 可见、Rust remove→Python 消失）；其余 JSONL 格式待专门测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |

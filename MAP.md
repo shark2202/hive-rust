@@ -314,7 +314,7 @@
 | --- | --- | --- | --- |
 | MIG-01 | 同一 `HIVE_HOME` 启动与读取 | GOAL MIG-01 | 初查（真实 `~/.hive`）：colony list 逐字节一致；queen 键序差（REG-121）、session 非 ASCII 转义差（REG-122）→ 已修（REG-121/122）：queen/session/colony/mcp 真实对照逐字节一致；skill 除 20 个内置 `location`（REG-124）外一致；evidence: docs/evidence/2026-12-01-migration-cli.md；`scripts/migration-check.py` 5/5 PASS；R32 独立 PASS |
 | MIG-02 | 配置兼容与保留未知键 | GOAL MIG-02 | 已对照 config 端点语义（REG-126 空白按 ADR-025）；未知键保留待专门测试 |
-| MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | Fernet 双向向量已过；凭据目录 114 specs 已生成并接入 browse/inspect（真实逐字节一致，ADR-026）；4 后端端到端待做 |
+| MIG-03 | Fernet/存储后端互操作 | GOAL MIG-03 | Fernet 双向向量已过；凭据目录 114 specs 已生成并接入 browse/inspect（真实逐字节一致，ADR-026）；本地加密后端已端到端；aden/remote 待人工（云） |
 | MIG-04 | SQLite schema/迁移互操作 | GOAL MIG-04 | ✅ tracker.db 双向互操作（Python→Rust→Python）PASS；其余 DB（sessions/colony）待做 |
 | MIG-05 | 磁盘格式对等 | GOAL MIG-05 | todo |
 | MIG-06 | CLI 对齐 | GOAL MIG-06 | 真实 `~/.hive` 5 条 --json 命令字节一致（R32 PASS）；`hive-cred browse/inspect` 一致；其余命令待逐一对照 |

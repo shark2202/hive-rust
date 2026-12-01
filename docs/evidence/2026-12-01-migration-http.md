@@ -14,3 +14,9 @@
 
 说明：HTTP JSON 的空白/转义差异不影响前端（JSON 解析语义一致），按 REG-126 记录；
 dashboard 已修复（REG-125）：`/` 与 dist/index.html 字节一致，assets/SPA 200 → MIG-08 关闭。
+
+## 补充：`/api/credentials/specs`（MIG-03 / REG-043）
+
+- Python 200，115 行；Rust（ADR-026 目录注入后）200，115 行。
+- 两侧 `credential_id` 集合完全一致；抽样字段（aden_api_key 等）值一致。
+- 字节大小差异（py 103,897 / rs 98,972）来自 JSON 空白（REG-126），语义一致。

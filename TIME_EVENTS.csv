@@ -66,3 +66,4 @@ time,event,actor,detail
 2026-12-01T16:55:00,checkpoint,coordinator,"MIG-02/07 HTTP compare: config endpoints semantically equal (REG-126 whitespace); dashboard / 404 vs 200 (REG-125)"
 2026-12-01T16:45:00,goal,coordinator,"用户决定：日志/诊断文本不要求逐字一致（ADR-025/R-036）；结构化契约仍对等"
 2026-12-01T17:12:00,note,coordinator,"REG-128 recorded: skill fork YAML formatting differs but parses both ways"
+2026-12-01T17:40:00,checkpoint,coordinator,"MIG-03: 114 credential specs generated, browse/inspect byte-identical; local backend e2e; R35 in progress"

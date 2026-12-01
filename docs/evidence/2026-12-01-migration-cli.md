@@ -74,4 +74,5 @@ rust/hive skill remove mig-rust-fork --json
   hive-cred inspect cloudflare --json  # 一致（name=cloudflare, credential_id=cloudflare_api_token）
   hive-cred inspect airtable_pat --json # 一致
   ```
-- 仍待：4 种凭据存储后端端到端互操作（MIG-03 余项）。
+- 本地加密后端（真实 `~/.hive/credentials` 实际使用）：`inspect` 读取同一存储与上游一致；
+- 仍待：aden/remote 等云后端（离线不可验，需人工）。

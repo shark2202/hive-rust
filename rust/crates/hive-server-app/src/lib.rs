@@ -88,8 +88,12 @@ pub fn build_app_with_state(state: AppState) -> Router {
             .with_defaults(defaults)
             .with_sessions(runtime.clone()),
     );
-    let config =
-        hive_server_config::router().with_state(hive_server_config::GroupState::new(home.clone()));
+    // ADR-026: the generated upstream credential catalog is available, so the
+    // specs endpoint serves 114 rows instead of upstream's missing-import 500.
+    let config = hive_server_config::router().with_state(
+        hive_server_config::GroupState::new(home.clone())
+            .with_credential_specs(hive_credentials::specs_generated::upstream_specs()),
+    );
     let global = hive_server_global::router().with_state(hive_server_global::GroupState::new());
     // Dashboard hosting stays with `hive-server`'s static fallback in this
     // composition; the browser group only owns browser/discover routes.
