@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第三十三轮
+- Date: 2026-11-30（第一轮）… 第三十四轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **FAIL**（第三十三轮：MIG-08 功能已修并实测通过——从 `/Users/mac/hive` 启动 Rust `serve`，`/` 200 且与 `core/frontend/dist/index.html` **sha256 相同**、assets 200、SPA 路由 200；`migration-check` 5/5；config 五端点语义一致（REG-126 空白差异确认）；workspace **3325 passed**、coverage 233/910 (35/110)、contracts/doc-counts 全绿。但提交 `c59a166` 新增的证据文件 `docs/evidence/2026-12-01-migration-http.md` 仍记录 Rust `/` = **404** 且“必须修复后才能关闭 MIG-08”，与修复相反；STATUS/MAP 的 MIG-02/08 状态亦不一致。审计：MIG-03 Fernet 双向向量已独立证实、4 后端未端到端；MIG-04 无跨实现 DB 夹具、未验证；MIG-05 部分格式有测试、JSONL/worker/colony/tracker/memory 未覆盖。见文末「第三十三轮」。）
-- Commit: `c59a166`（working tree 干净）
+- Final Verdict: **PASS**（第三十四轮：R33 V8 已修——`docs/evidence/2026-12-01-migration-http.md` dashboard 行改为修复后 **200 且与 dist/index.html 字节一致**，STATUS MIG-02/MAP MIG-02/07/08 已同步；MIG-04 双向脚本 `mig-tracker-roundtrip.py` **PASS**（Python v3 DB → Rust 校验/写 → Python 读回）；ADR-025/R-036 边界确认（仅日志/诊断/库异常文本放松，HTTP JSON 字段/类型/状态码/错误信封、CLI --json、磁盘格式、SQLite、Fernet、SSE 帧仍对等）；REG-127 `skill remove` panic 已修并经真实 fork/remove 双跑验证；workspace **3326 passed**、coverage 233/910 (35/110)、contracts/doc-counts、migration-check 5/5。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS、R26 FAIL、R27 PASS、R28 PASS、R29 PASS、R30 FAIL、R31 PASS、R32 PASS、R33 FAIL、R34 PASS。）
+- Commit: `65186db`（working tree 干净）
 
 ---
 
@@ -2634,6 +2634,92 @@ uv run --no-project python scripts/check-tool-coverage.py
 bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 ```
+
+---
+
+# 第三十四轮（R33 V8 修复 + MIG-04 双向证据 + ADR-025/REG-127，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `65186db`（working tree 干净）
+
+## 快照
+
+复验 R33 V8 修复：证据文档 dashboard 行、STATUS/MAP 同步；新增 MIG-04 双向证据（`scripts/mig-tracker-roundtrip.py` + `hive-tracker` example + `docs/evidence/2026-12-01-migration-tracker-db.md`）；ADR-025 / R-036 用户决定；REG-127 `skill remove` clap panic 修复与 MIG-09 证据。
+
+## 第三十四轮判据结果
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli -p hive-tracker --all-targets -- -D warnings` exit 0 |
+| V2 | PASS | `cargo test --workspace` → **3326 passed**（148 目标，exit 0；较 R33 +1，为 `flag_access_with_an_undefined_id_is_none`；2 个既有 doctest ignored） |
+| V3 | PASS | 相关 crate 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 相关 crate `#![forbid(unsafe_code)]`，无 `unsafe` |
+| V5 | PASS | `mig_roundtrip.rs` 有 `//! Trace: GAP/MIG-04`；既有模块 Trace 不变 |
+| V6 | PASS | `migration-check` **5/5 exit 0**；`mig-tracker-roundtrip.py` **PASS exit 0**；真实 skill fork/remove 双跑通过（见下） |
+| V7 | PASS | 覆盖率 `233/910 actions (35/110 modules)` PASS；`check-contracts.sh` exit 0 |
+| V8 | PASS（附注） | `check-doc-counts.py` PASS（414）；证据文档已改为修复后 200/字节一致；STATUS MIG-02 与 MAP MIG-02/07/08 已同步；ADR-025/R-036/REG-127 存在且真实；附注见下 |
+| V9 | PASS | 无 `assert!(true)`/`#[ignore]`；新增 flag/discover 用例断言具体值 |
+
+## R33 V8 修复核验
+
+`docs/evidence/2026-12-01-migration-http.md` 现记录：`/`（dashboard）Python 200、Rust **200（修复 REG-125 后）**、**字节一致（sha256 相同，450 B）**，assets/SPA 200 → MIG-08 关闭。与 R33 实测（sha256 `d31b0f0e…`）一致。STATUS.md:183 MIG-02 改为“已对照 …（JSON 空白差异 REG-126，按 ADR-025 不阻塞）”；MAP.md:316/322 MIG-02/MIG-08 同步；MAP MIG-07 为“226/226 路由已覆盖，需前端/客户端对照”。
+
+## MIG-04 双向证据核验
+
+执行 `uv run --no-project python scripts/mig-tracker-roundtrip.py`（exit 0）：
+
+```
+rust probe ok: version=3 tables=["_tracker_changes", "_tracker_meta", "_tracker_registry"]
+python read-back ok: version=3, rust meta + probe row visible
+mig-tracker-roundtrip: PASS
+```
+
+脚本使用上游 `framework.host.tracker_db.ensure_tracker_db`（`uv run --project /Users/mac/hive`）创建 v3 DB 并写入 `mig_python_key`；Rust example 打印/校验 `user_version=3`、`_tracker_meta` 与 Python meta，写入 `mig_rust_key` 与 `mig_probe` 行；Python 读回 `PRAGMA user_version=3`、`mig_rust_key=rust-value`、`mig_probe.note=written-by-rust`。**Python→Rust→Python 数据互操作已实测**。
+
+## ADR-025 / R-036 边界确认
+
+ADR-025（DECISIONS.md:562）与 RULES R-036（RULES.md:50）一致：放松的是日志（tracing/logging）、诊断/警告文本、库异常 message、帮助文本排版、非契约错误描述（语义等价、可定位即可）；**仍要求对等**：HTTP JSON 的字段/类型/状态码/错误信封结构、CLI `--json` 的字段与值、`HIVE_HOME` 磁盘格式、SQLite schema、Fernet 密文、SSE 帧字段。REG-126 的 JSON 空白属非契约格式（不在“字段/类型/状态码/错误信封”之列），STATUS 据此不阻塞是自洽的；若要求 JSON 字节级格式，需另行收紧 ADR。MIG-07/STATUS 已按此调整（config/health/dashboard 实跑通过，真实非浏览器客户端待做）。
+
+## REG-127 / MIG-09 核验
+
+- `hive-cli::flag`/`flag_bool`/`flag_many` 已改 `try_get_one`/`try_get_many`；单测 `flag_access_with_an_undefined_id_is_none` 断言未定义 id 返回 `None/false`。
+- 真实执行：`HIVE_HOME=<empty> hive skill remove no-such-skill --json` → rc=1，`{"error":"skill 'no-such-skill' not found"}`，**无 clap panic**。
+- 我在全新临时 `HIVE_HOME` 上独立复跑双向：Rust `skill fork hive.error-recovery --name mig-rust-fork` → Python `skill list` 可见；Python fork `mig-py-fork` → Rust list 可见；Rust remove 两者 → Python list 计数 0。MIG-09 技能双向写/删证据成立（Python 输出的 `SKILL_NAME_MISMATCH` 属 `~/.agents/skills` 诊断文本，按 ADR-025 不阻塞）。
+
+## 缺陷与缺口（均非阻断）
+
+1. **MIG-04 证据可加强：** Rust 侧使用 example 里的原始 `rusqlite::Connection`，未走生产 `hive_tracker::db::ensure_tracker_db`；example 只断言 `_tracker_meta`，三表是打印而非断言；也未测“Rust 创建的 DB → Python 打开”。建议用生产 `ensure_tracker_db` 打开 Python v3 DB（断言 schema/`user_version` 不变且三表齐全），并补反向方向；sessions/colony DB 仍待做（STATUS/MAP 已注明“其余 DB 待做”）。
+2. **文档小差异：** MAP.md:315 MIG-01 仍写“待 R32 独立复验”（R32 已 PASS）；MAP MIG-03/05/06 为 todo 而 STATUS 为 partial，粒度不一致，建议同步。
+3. **剩余 MIG 缺口（状态如实）：** MIG-03 四存储后端端到端；MIG-05 JSONL/worker/colony/tracker/memory 写格式；MIG-09 session/colony/credentials 双跑。以上不阻断本轮修复，但阻断对应 GOAL 关闭。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-server-queens -p hive-senders -p hive-cli -p hive-tracker --all-targets -- -D warnings \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/migration-check.py \
+  --python /Users/mac/hive/hive --rust rust/target/debug/hive
+uv run --no-project python scripts/mig-tracker-roundtrip.py
+
+# REG-127 / MIG-09 抽查
+cd rust && cargo build -p hive-app --bin hive && cd ..
+tmp=$(mktemp -d)
+HIVE_HOME=$tmp rust/target/debug/hive skill remove no-such-skill --json   # rc=1 JSON error, no panic
+HIVE_HOME=$tmp rust/target/debug/hive skill fork hive.error-recovery --name mig-rust-fork --json --yes
+cd /Users/mac/hive && HIVE_HOME=$tmp ./hive skill list --json | grep mig-rust-fork && cd /Users/mac/hive/hive_rust
+HIVE_HOME=$tmp rust/target/debug/hive skill remove mig-rust-fork --json
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+```
+
 
 
 

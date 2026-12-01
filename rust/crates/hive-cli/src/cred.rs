@@ -386,7 +386,8 @@ pub fn browse(home: &Home, query: Option<&str>, as_json: bool) -> Result<Output,
         Ok(adapter) => adapter,
         Err(error) => return Ok(unavailable(error, as_json)),
     };
-    let result = catalog::browse(Some(&adapter), query, &[]);
+    let specs = hive_credentials::specs_generated::upstream_specs();
+    let result = catalog::browse(Some(&adapter), query, &specs);
     if as_json {
         return Ok(Output::ok(format!(
             "{}\n",
@@ -543,8 +544,12 @@ mod tests {
         assert_eq!(parsed["connected"][0]["provider"], "brave_search");
         assert_eq!(parsed["connected"][0]["alias"], "work");
         assert_eq!(parsed["connected"][0]["source"], "local");
-        assert_eq!(parsed["connectable"], Value::Array(Vec::new()));
-        assert_eq!(parsed["connectable_truncated"], 0);
+        // Upstream credential specs are wired: 114 providers, 40 shown, and
+        // the connected brave_search provider is filtered out.
+        let connectable = parsed["connectable"].as_array().expect("connectable");
+        assert_eq!(connectable.len(), 40);
+        assert_eq!(connectable[0]["credential_id"], "airtable_pat");
+        assert_eq!(parsed["connectable_truncated"], 73);
     }
 
     #[test]

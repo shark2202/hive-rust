@@ -22,6 +22,7 @@ pub mod key_storage;
 pub mod models;
 pub mod provider;
 pub mod shell;
+pub mod specs_generated;
 pub mod storage;
 pub mod store;
 pub mod template;

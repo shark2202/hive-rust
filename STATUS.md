@@ -179,9 +179,9 @@ cd rust && cargo test -p hive-integrations
 
 | ID | 实测（2026-12-01） |
 | --- | --- |
-| MIG-01 | 真实 `~/.hive`：queen/colony/mcp/session/skill `list --json` 经 `scripts/migration-check.py` **PASS 5/5**（归一化：uptime 采样 REG-123、内置 skill location REG-124）；evidence: `docs/evidence/2026-12-01-migration-cli.md` |
+| MIG-01 | 真实 `~/.hive`：queen/colony/mcp/session/skill `list --json` 经 `scripts/migration-check.py` **PASS 5/5**（R32 独立 PASS）；归一化：uptime 采样 REG-123、内置 skill location REG-124；evidence: `docs/evidence/2026-12-01-migration-cli.md` |
 | MIG-02 | 已对照：`/api/config/features|llm|models|rate-limits|health` 语义一致（JSON 空白差异 REG-126，按 ADR-025 不阻塞）；证据 `docs/evidence/2026-12-01-migration-http.md` |
-| MIG-03 | Fernet 双向黄金向量已有（`hive-credentials`：Python token 解密 + 固定 IV 加密逐字节一致）；4 后端互操作待端到端 |
+| MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；4 存储后端端到端待做 |
 | MIG-04 | ✅ 双向：Python 建 `tracker.db`（v3）→ Rust 打开校验并写入 → Python 读回（`scripts/mig-tracker-roundtrip.py` PASS）；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
 | MIG-05 | 部分：CLI 读路径已对照（MIG-01）；技能双向写入已对照（Rust fork→Python 可见、Python fork→Rust 可见、Rust remove→Python 消失）；其余 JSONL 格式待专门测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |

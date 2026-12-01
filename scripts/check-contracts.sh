@@ -90,6 +90,13 @@ if [ -f contracts/integration-tools.json ]; then
   fi
 fi
 
+# 7. Credential specs: generated from the upstream AST (ADR-026 / MIG-03).
+if [ -f contracts/credential-specs.json ]; then
+  if ! uv run --no-project python scripts/gen-credential-specs.py --check; then
+    bad "credential-specs catalog is stale"
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   say "contracts: FAIL"
   exit 1

@@ -582,3 +582,28 @@ Consequences:
 - 交付报告中的“已知差异”可合并为“日志/诊断文本差异（ADR-025）”，减少噪音。
 
 Trace: MIG-07、R-010、ADR-003。
+
+## ADR-026: 凭据规格目录由上游 AST 生成（MIG-03 / TOOL-04）
+
+Status: accepted (2026-12-01)
+
+Context: `hive-cred browse` 需要上游 `aden_tools.credentials.CREDENTIAL_SPECS`（114 条）。
+手写会漂移；Python 目录按 `__init__.py` 合并模块、字典键为 provider 名，`credential_id`
+是存储 ID（两者可不同，如 `cloudflare` → `cloudflare_api_token`）。
+
+Decision:
+
+- `scripts/gen-credential-specs.py` 解析 `credentials/*.py` AST，仅取 `__init__.py`
+  合并的模块，保留字典键为 `name`、`credential_id` 为存储 ID；生成
+  `contracts/credential-specs.json` 与 `rust/crates/hive-credentials/src/specs_generated.rs`。
+- `hive-cred browse/inspect` 使用生成表；`scripts/check-contracts.sh` 增加 `--check`
+  防漂移。未导入的模块（如 `x.py`）不进入目录，与上游一致。
+- 服务端 `/api/credentials/specs`（REG-043）后续复用同一生成表。
+
+Consequences:
+
+- 真实 `~/.hive` 上 `hive-cred browse --json` 与上游**逐字节一致**（5115 B）；
+  `inspect` 对 slack/cloudflare/airtable_pat 三例逐字节一致。
+- 上游新增凭据只需重新生成（同一提交内 `--check` 会拦住漂移）。
+
+Trace: MIG-03、G5/TOOL-04、REG-043。

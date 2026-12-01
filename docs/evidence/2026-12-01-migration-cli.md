@@ -62,3 +62,16 @@ rust/hive skill remove mig-rust-fork --json
 
 结果：双向可见、删除同步。修复 REG-127：`skill remove` 曾因 dispatch 访问未定义的
 `project-dir` 触发 clap panic（`hive-cli::flag*` 已改为 `try_get_*`，全命令安全）。
+
+## MIG-03：凭据目录（2026-12-01 补充）
+
+- `scripts/gen-credential-specs.py` 从上游 AST 生成 114 条 `CREDENTIAL_SPECS`
+  （`contracts/credential-specs.json` + `specs_generated.rs`，ADR-026）。
+- 真实 `~/.hive`：
+  ```
+  hive-cred browse --json        # Python 5115 B == Rust 5115 B（逐字节）
+  hive-cred inspect slack --json # 一致
+  hive-cred inspect cloudflare --json  # 一致（name=cloudflare, credential_id=cloudflare_api_token）
+  hive-cred inspect airtable_pat --json # 一致
+  ```
+- 仍待：4 种凭据存储后端端到端互操作（MIG-03 余项）。
