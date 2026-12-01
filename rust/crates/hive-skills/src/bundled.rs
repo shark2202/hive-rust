@@ -18,6 +18,23 @@ use hive_foundation::atomicfs;
 
 include!("assets_manifest.rs");
 
+/// Prefer the checkout source path for a bundled skill when it exists.
+///
+/// Upstream reports `core/framework/skills/_default_skills/...` when running
+/// from a checkout; the standalone binary only has the extracted cache. When
+/// `cwd/core/framework/skills/<rel>` (or `../core/...`) exists, report that
+/// path so a migrating checkout matches upstream byte for byte (MIG-05).
+pub fn checkout_location(bundled_root: &Path, location: &Path) -> Option<PathBuf> {
+    let relative = location.strip_prefix(bundled_root).ok()?;
+    for base in ["core/framework/skills", "../core/framework/skills"] {
+        let candidate = Path::new(base).join(relative);
+        if candidate.is_file() {
+            return candidate.canonicalize().ok();
+        }
+    }
+    None
+}
+
 /// The two bundled trees extracted for one cache root.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BundledDirs {

@@ -137,14 +137,29 @@ impl SkillDiscovery {
         if !self.config.skip_framework_scope
             && let Some(dirs) = self.bundled_dirs()
         {
+            let bundled_root = dirs
+                .default_skills
+                .parent()
+                .map(|parent| parent.to_path_buf())
+                .unwrap_or_else(|| dirs.default_skills.clone());
+            let mut bundled: Vec<ParsedSkill> = Vec::new();
             if dirs.default_skills.is_dir() {
                 self.scanned_dirs.push(dirs.default_skills.clone());
-                all_skills.extend(self.scan_scope(&dirs.default_skills, "framework"));
+                bundled.extend(self.scan_scope(&dirs.default_skills, "framework"));
             }
             if dirs.preset_skills.is_dir() {
                 self.scanned_dirs.push(dirs.preset_skills.clone());
-                all_skills.extend(self.scan_scope(&dirs.preset_skills, "preset"));
+                bundled.extend(self.scan_scope(&dirs.preset_skills, "preset"));
             }
+            // MIG-05: report checkout paths when the source tree is present.
+            for skill in &mut bundled {
+                if let Some(path) =
+                    bundled::checkout_location(&bundled_root, Path::new(&skill.location))
+                {
+                    skill.location = path.to_string_lossy().into_owned();
+                }
+            }
+            all_skills.extend(bundled);
         }
 
         if !self.config.skip_user_scope {
