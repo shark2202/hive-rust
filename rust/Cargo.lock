@@ -929,6 +929,7 @@ dependencies = [
  "hive-foundation",
  "hive-home",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

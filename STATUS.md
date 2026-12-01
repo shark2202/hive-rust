@@ -183,7 +183,7 @@ cd rust && cargo test -p hive-integrations
 | MIG-01 | 真实 `~/.hive`：queen/colony/mcp/session/skill `list --json` 经 `scripts/migration-check.py` **PASS 7/7**（新增冷会话与 hive-cred browse；R32 独立 PASS 5/5）；归一化：uptime 采样 REG-123、内置 skill location REG-124；evidence: `docs/evidence/2026-12-01-migration-cli.md` |
 | MIG-02 | 端点语义一致（REG-126 按 ADR-025）；**未知键保存保留**已由 `config_preserve` 测试证明（read-modify-write 全量 Map） |
 | MIG-03 | Fernet 双向黄金向量已有；**凭据目录**（114 specs，AST 生成）已接入 `hive-cred browse/inspect`，真实 `~/.hive` 上 browse 5115 B **逐字节一致**、inspect 三例一致（ADR-026）；本地加密后端读取已端到端；**面板写入（POST /api/credentials/local）未实现（REG-137）**；aden/remote 依赖云，离线不可验 |
-| MIG-04 | ✅ 双向：Python 建 `tracker.db`（v3）→ Rust 打开校验并写入 → Python 读回（`scripts/mig-tracker-roundtrip.py` PASS）；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
+| MIG-04 | ✅ 双向：tracker.db（v3）与 colony.db（playbook_runs）均 Python→Rust→Python PASS；证据 `docs/evidence/2026-12-01-migration-tracker-db.md` |
 | MIG-05 | 部分：CLI 读路径、技能双向写/删、colony metadata 双向读写与 delete、内置技能 location、**冷会话列表（含浮点精度，REG-136）** 已逐字节对照；worker/memory JSONL 待测试 |
 | MIG-06 | CLI JSON 已按 Python `ensure_ascii`/分隔符对齐；queen 键序已修；其余命令待逐一对照 |
 | MIG-07 | 226/226 路由已覆盖（G3）；config/health 与 dashboard 实跑对照通过（REG-126 空白按 ADR-025）；真实客户端（非浏览器）实跑待做 |

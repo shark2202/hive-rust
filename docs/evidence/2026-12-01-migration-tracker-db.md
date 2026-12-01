@@ -18,3 +18,9 @@ rust probe ok: version=3 tables=["_tracker_changes", "_tracker_meta", "_tracker_
 python read-back ok: version=3, rust meta + probe row visible
 mig-tracker-roundtrip: PASS
 ```
+
+## 补充：colony.db 双向（MIG-04）
+
+`scripts/mig-colony-db-roundtrip.py`：Python `record_playbook_run` 建库写入 `py-run` →
+Rust `list_playbook_runs` 读到并写入 `rust-run`（`hive-colony` example）→ Python
+`list_playbook_runs` 同时看到两行、字段一致。实测 `mig-colony-db-roundtrip: PASS`。

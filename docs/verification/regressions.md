@@ -143,3 +143,4 @@
 | REG-137 | 2026-12-01 | `POST /api/credentials/local` 返回 500 “local credential registry is not ported”；`DELETE /api/credentials/local/{id}/{alias}` 同样未实现 | 上游 local 凭据注册表（framework/credentials/local）未移植 | 待办（MIG-03/07）：实现 local registry（别名→credential_id/keys 映射 + 文件落盘），复用 `hive-credentials` 存储与 Fernet；完成后补面板写入→`hive-cred inspect` 读取的对照 |
 | REG-138 | 2026-12-01 | Cloudflare 差异：空凭据不回退 env（既有 hermetic 约定）；非法 JSON/非对象 envelope 用显式错误（上游抛异常）；异常 envelope 成员按 null/空数组；JSON body 键序（结构等价）；极端错误体回退 body；非法数值参数回退默认 | 适配/异常语义（ADR-025） | 记录性：信封/错误码/投影/多请求流程已对齐 |
 | REG-139 | 2026-12-01 | Rust 创建会话不写 `{session}/meta.json`，冷列表回退目录 mtime；Python 写 meta 并读 `created_at`，两层读取不一致 | 会话创建路径缺 meta 写入 | 已修：`LocalSessionRuntime::create` 写 `{queen_id, created_at, phase}`；Rust 创建 → Python/Rust 冷列表逐字节一致 |
+| REG-140 | 2026-12-01 | colony.db 互操作此前未验证（仅 tracker.db） | 无跨实现夹具 | 已补证据：`scripts/mig-colony-db-roundtrip.py` Python→Rust→Python PASS（playbook_runs schema/读写） |
