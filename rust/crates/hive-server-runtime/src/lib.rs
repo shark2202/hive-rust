@@ -250,6 +250,10 @@ impl SessionRuntime for LocalSessionRuntime {
             .unwrap_or_else(|| "default".to_string());
         let store = self.session_store(&queen_name);
         let now = Local::now();
+        let phase = request
+            .initial_phase
+            .clone()
+            .unwrap_or_else(|| "independent".to_string());
         let (state, dir) = store
             .create(
                 request
@@ -265,6 +269,23 @@ impl SessionRuntime for LocalSessionRuntime {
                     error.to_string(),
                 )
             })?;
+        // Parity: upstream writes `{session}/meta.json` at creation; cold
+        // listings read `created_at` from it (otherwise they fall back to the
+        // directory mtime and disagree with Python).
+        let meta_path = dir.join("meta.json");
+        if !meta_path.exists() {
+            let created_at = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|duration| duration.as_secs_f64())
+                .unwrap_or_default();
+            let meta = serde_json::json!({
+                "queen_id": queen_name,
+                "created_at": created_at,
+                "phase": phase,
+            });
+            let text = serde_json::to_string(&meta).unwrap_or_else(|_| "{}".to_string());
+            let _ = hive_foundation::atomicfs::write_file(&meta_path, text.as_bytes(), None);
+        }
         let id = request
             .session_id
             .filter(|id| !id.is_empty())

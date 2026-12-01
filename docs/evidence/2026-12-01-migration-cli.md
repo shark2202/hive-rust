@@ -99,3 +99,10 @@ rust/target/debug/hive colony delete mig-colony -y
 - Python 与 Rust `session list --cold --json` 对比：初版仅 `last_active_at`
   末位不同（`.8419685` vs `.8419683`）——`serde_json` 默认浮点解析存在 1 ULP 误差。
 - 启用 `serde_json` 的 `float_roundtrip` 后两侧**逐字节一致**（REG-136）。
+
+## MIG-09：会话双向创建（2026-12-01）
+
+- Python 创建会话 → Rust `session list --cold --json` 逐字节一致（浮点已修 REG-136）。
+- Rust `POST /api/sessions` 创建会话：初版未写 `{session}/meta.json`，冷列表回退目录
+  mtime，与 Python 读取不一致。修复后 Rust 写入
+  `{"queen_id","created_at","phase"}`；同一临时 HOME 下 Python 与 Rust 冷列表**逐字节一致**。
