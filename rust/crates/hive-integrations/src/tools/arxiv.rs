@@ -411,7 +411,9 @@ pub async fn search_with(
 
 /// Process-lifetime PDF directory (`tempfile.TemporaryDirectory(prefix=...)`).
 pub fn papers_dir() -> PathBuf {
-    std::env::temp_dir().join(DOWNLOAD_DIR)
+    // Parity: upstream uses a per-process `TemporaryDirectory`; the pid keeps
+    // concurrent test binaries (and repeated runs) from sharing files.
+    std::env::temp_dir().join(format!("{DOWNLOAD_DIR}_{}", std::process::id()))
 }
 
 /// Upstream filename: clean title (first 50 chars), clean id, trailing `_`.

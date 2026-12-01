@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第二十二轮
+- Date: 2026-11-30（第一轮）… 第二十五轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第二十二轮收口：R21 的 JWT `kid` 已修复并复验——含 `private_key_id` 时头为 `{"typ","alg","kid"}`、无该字段时为 `{"typ","alg"}`，与 google-auth 实测两种情形一致；REG-101（类型还原）/REG-102（30×1s 轮询上限）/REG-103（kid）已登记，ADR-023 已补 kid；233 passed、workspace 3121、覆盖率 86/910 (22/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS。）
-- Commit: `6e49a0d`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第二十五轮：R24 阻断已修复——`RequestBlocked`/`IpBlocked`/`AgeRestricted`/`YouTubeDataUnparsable` 四条库异常的 cause 常量与 `CouldNotRetrieveTranscript.__str__` 多行包装，经库对象实测与 Rust 输出逐字一致（1487/1126/889/698 字符，`ALL_EXACT=True`），g-recaptcha→IpBlocked 已复刻；`cargo test -p hive-integrations` 268 passed、workspace 3156 passed、覆盖率 93/910 (25/110)、fmt/clippy/gen/contracts/doc-counts 全绿，arxiv 两轮稳定。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15–R17 FAIL、R18 PASS、R19 FAIL、R20 PASS、R21 FAIL、R22 PASS、R23 FAIL、R24 FAIL、R25 PASS。）
+- Commit: `a3a6b2a`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -1755,5 +1755,251 @@ class S:
     def sign(self,d): return b"\x00"*256
 for k in ["fake-key-id", None]:
     t=J.encode(S(k), {"iss":"x"}); print(k, json.loads(base64.urlsafe_b64decode(t.split(b".")[0]+b"===")))
+PY
+```
+
+---
+
+# 第二十三轮（Prometheus / DuckDuckGo / YouTube + arxiv 竞态，Verdict: FAIL）
+
+## 快照
+
+**2026-12-01 11:10**，`HEAD = a3a6b2a`（working tree）。`prometheus.rs` sha256 `b8429dd9f91c…`、`duckduckgo.rs` `a232ceb8c25c…`、`youtube_transcript.rs` `96cee278351a…`；REG-104..108 已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 266 passed | **266 passed**（29 单元 + 8 行为 + 14 arXiv + 11 Azure SQL + 12 BigQuery + 7 BigQuery Auth + 5 CSV + 5 DNS + 11 DuckDuckGo + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 11 Prometheus + 10 Redshift + 7 扫描 + 7 SimilarWeb + 10 Snowflake + 9 SSL/TLS + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 11 YouTube Transcript + 4 契约），0 ignored |
+| `cargo test --workspace` | 3154 passed | **3154 passed**，exit 0 |
+| fmt / clippy / gen / contracts / doc-counts | 全绿 | fmt 0；clippy 0；gen 0；coverage `93/910 (25/110)` PASS；contracts PASS；doc-counts PASS |
+| arxiv 竞态（REG-107） | 多轮稳定 | `cargo test -p hive-integrations --test behaviour_arxiv` 连跑 3 轮均 `14 passed`（9.0s/轮） |
+| arxiv per-process 目录（REG-108） | `arxiv_papers_<pid>` | `arxiv.rs:416` `temp_dir/arxiv_papers_<process::id()>`；下载测试改用独立 paper `9999.00001v1`/`Retry Paper` |
+
+## 逐项核验
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| Prometheus query/range 参数与超时 | PASS | `query`；range `query,start,end,step` 顺序；5s 默认、1..=30 外重置为 5；`len(query)` 按字符 1..=1000；`base_url.rstrip('/')` + `/api/v1/query(_range)`；非 200→`Prometheus returned status N`+`details`；`status!="success"`→`Prometheus query failed`/`range query failed`+`details`；success 字典含 `raw` |
+| Prometheus auth/凭据 | PASS | 凭据适配器 `prometheus`/env `PROMETHEUS_BASE_URL`；Bearer 优先，Basic base64；缺凭据返回上游 `CREDENTIAL_SPECS.prometheus` 的 description/`api_key_instructions`（逐字，含 `don’t` 与尾换行）；REG-106 记录 auth 适配器接缝 |
+| Prometheus 错误文本 | PASS | `Request to Prometheus timed out`、`Failed to connect to Prometheus`+help、`Unexpected error: …` 与上游一致 |
+| DDG 参数映射 | PASS | web `q,b,kl,df,kp`（moderate→-1、off→-2）；news `l,o=json,noamp=1,q,vqd[,df]` 两步；images `l,o=json,q,vqd,p[,f]` 两步；`max_results` 1..=50；空 query→`query is required`；REG-104 记录 HTML GET/解析/无分页重试近似 |
+| DDG 字段投影/错误前缀 | PASS | web `title,url,snippet(body)`；news `title,url,source,date,snippet`；images `title,image_url,thumbnail_url,source,width,height`；错误 `DuckDuckGo {search,news search,image search} failed: <detail>` 前缀一致 |
+| YouTube 流程 | PASS | `GET /watch?v=<id>`（Accept-Language en-US）→ 提取 `INNERTUBE_API_KEY` → `POST /youtubei/v1/player?key=`（ANDROID 20.10.38 context）→ `captionTracks` → `GET <baseUrl>`（去 `fmt`）；字段 `video_id/language/language_code/is_generated/snippets[:500]/snippet_count`；list 手工轨先于生成轨；`preserve_formatting` 仅保留库的格式标签；REG-105 记录 consent/IP 重试/代理/regex/15s 近似 |
+| **YouTube 库异常错误文本** | **FAIL** | 上游工具为 `{"error": f"{type(e).__name__}: {e!s}"}`；`e!s` 对 youtube-transcript-api 的 `CouldNotRetrieveTranscript` 子类调用其 `__str__`，产出多行包装（`Could not retrieve a transcript for the video <url>!` + `This is most likely caused by:` + cause + GitHub issue referral）。Rust 只输出短 cause，如 `VideoUnavailable: The video is no longer available`、`YouTubeRequestFailed: HTTP error 500: oops`、`TranscriptsDisabled: Subtitles are disabled for this video`。类型名一致、文本不同；REG-105 未登记该文本近似 |
+| Prometheus `timeout` 契约/schema 默认 | **FAIL（次要）** | 契约 `contracts/integration-tools.json` 与 Rust `ToolDef` 的 `timeout.default` 为 `{"__python__": "DEFAULT_TIMEOUT"}`；上游 FastMCP 对 `timeout: int = DEFAULT_TIMEOUT` 会在定义时求值为 **5** 并暴露 `default: 5`。处理器默认/重置行为为 5（正确），但模型可见 schema 默认值不是 5。模块头说明了“契约记录表达式、handler 解析为 5”，但 REG 未登记 |
+
+## 第二十三轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt 0；clippy 0 |
+| V2 | PASS | 266 passed；workspace 3154 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | 三个新模块顶部 Trace + 上游路径 |
+| V6 行为对等 | **FAIL** | YouTube 库异常错误文本未复刻（短 cause vs 库多行 `__str__`）；其余流程/字段/参数一致 |
+| V7 错误路径 | PASS（文本缺口） | 各分支均返回显式错误字典；YouTube 库异常类型名正确但文本细节不同 |
+| V8 契约/文档 | **FAIL（次要）** | Prometheus `timeout` 契约默认值为表达式标记而非解析后的 5；REG-104/106/107/108 文本真实，REG-105 未记录库错误文本近似 |
+| V9 测试质量 | PASS（附注） | 测试断言具体值/请求；arXiv 竞态已用独立 paper；YouTube 错误测试断言的是短文本（与上游库完整 `str(e)` 不符） |
+
+## 缺陷与缺口
+
+1. **阻断（V6）：YouTube 库异常错误文本与上游不同。** 上游 `f"{type(e).__name__}: {e!s}"` 的 `e!s` 为 youtube-transcript-api 的 `CouldNotRetrieveTranscript.__str__`（`ERROR_MESSAGE` + `CAUSE_MESSAGE_INTRO` + cause + GitHub referral 的多行文本）；Rust 仅输出短 cause。例：上游 `VideoUnavailable` 含视频 URL、`This is most likely caused by:` 与说明；Rust 为 `VideoUnavailable: The video is no longer available`。`YouTubeRequestFailed` 上游为 `Request to YouTube failed: <http_error>` 再包一层，Rust 为 `HTTP error <status>: <body>`。库未安装/未锁定，属依赖移除近似，但 REG-105 未登记文本层差异。建议：复刻库的 `__str__` 包装，或在 REG-105 明确记录“错误文本仅保留类型名与 cause、省略库的多行包装”。
+2. **次要（V8）：Prometheus `timeout` 契约默认值未求值。** 契约与 Rust `ToolDef` 的默认值为 `{"__python__": "DEFAULT_TIMEOUT"}`；上游 FastMCP 暴露 `default: 5`。处理器行为（默认/重置 5）正确，但模型可见 schema 默认值不同。建议生成器解析模块级常量，或在 REG 记录。
+3. **记录性：** REG-104（DDG HTML GET/解析/无分页重试）、REG-105（YouTube consent/IP 重试/代理/regex/15s）、REG-106（Prometheus auth 接缝）、REG-107（arXiv 竞态修复）、REG-108（per-process 下载目录）文本真实；arXiv 竞态经 3 轮复跑确认稳定。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+# arXiv 竞态多轮
+cd rust && for i in 1 2 3; do cargo test -p hive-integrations --test behaviour_arxiv; done && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+```
+
+---
+
+# 第二十四轮（YouTube 异常包装 / 契约默认值 / arxiv 竞态，Verdict: FAIL）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **FAIL**
+- Commit: `a3a6b2a`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/gen-integration-tools.py`、`docs/verification/` 均未提交）
+
+## 快照
+
+`HEAD = a3a6b2a`，working tree 未提交。本轮只核验 R23 修复后的当前工作树：YouTube 异常包装、契约常量默认值、arxiv 测试竞态。以下命令均为本轮实际运行。
+
+## 第二十四轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` exit 0（`Finished dev profile`） |
+| V2 测试 | PASS | `cargo test -p hive-integrations` → **266 passed**（25 个测试目标），0 failed、0 ignored；`cargo test --workspace` → **3154 passed**（137 个目标），exit 0（另有 2 个既有 doctest ignored：`hive-server-config`/`hive-server-global`，与本次无关）；`cargo test -p hive-integrations --test behaviour_arxiv` 连跑两轮均 `14 passed`（9.02s/轮） |
+| V3 无桩 | PASS | `hive-integrations`/`hive-senders` 源码无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `crates/hive-integrations/src/lib.rs:20` 与 `crates/hive-senders/src/lib.rs:24` 的 `#![forbid(unsafe_code)]`；无其他内部属性、无 `unsafe` 使用 |
+| V5 追踪标注 | PASS | `duckduckgo.rs`/`prometheus.rs`/`youtube_transcript.rs` 顶部均有 `//! Trace: TOOL-03. Upstream:` 与上游 `.py` 路径 |
+| V6 行为对等 | **FAIL** | a) `VideoUnavailable`/`YouTubeRequestFailed` 与库 `__str__` 逐字一致；b) Prometheus `timeout` 契约/Rust 默认均 5、`gen --check` 0；c) per-process 目录与独立 paper、两轮稳定。但另有三条上游库异常仍未包装（见下） |
+| V7 契约门禁 | PASS | `check-tool-coverage.py` → `93/910 actions (25/110 modules ported)` + PASS；`check-contracts.sh` exit 0（openapi 181 paths/226 ops、traceability 536/536、contracts PASS） |
+| V8 治理文档 | PASS（附注） | `check-doc-counts.py` exit 0；STATUS §7 的 `266`/`3154`/`93` 与实测一致；REG-105/109 存在且所列事实为真（附注：REG-105 未提及仍以短文本输出的三类库异常） |
+| V9 测试质量 | PASS（附注） | 无 `assert!(true)`、无 `#[ignore]`；断言均为具体 JSON/请求值（附注：`YouTubeDataUnparsable` 测试断言的正是当前非对等的短文本） |
+
+## V6 逐项证据
+
+**a) YouTube 异常文本（本轮重点）。** 读取库源码 `/Users/mac/.hermes/cache/uv/archive-v0/t6VAZBDloPwF6dLs/youtube_transcript_api/_errors.py`（`CouldNotRetrieveTranscript.__str__` = `ERROR_MESSAGE` + `CAUSE_MESSAGE_INTRO` + cause + `GITHUB_REFERRAL`），用 `/Users/mac/hive/.venv/bin/python` 实测：
+
+- `str(VideoUnavailable("dQw4w9WgXcQ"))` 与 Rust 测试模板（`behaviour_youtube_transcript.rs` 的 `wrapped()`）逐字一致：**EXACT_MATCH，585 字符**。
+- `str(YouTubeRequestFailed("dQw4w9WgXcQ", HTTPError("HTTP error 500: oops")))` 同样 **EXACT_MATCH，604 字符**。
+
+实际 Rust 输出经 `cargo test -p hive-integrations` 中 `watch_page_failures_map_to_the_library_exception_names`、`player_failures_and_playability_statuses_are_reported`、`transcript_download_failures_are_reported` 断言等于上述模板且全部通过，故实际输出 = 库 `f"{type(e).__name__}: {e!s}"`。
+
+**残余（致 FAIL）：** 另测库 `str()`，`RequestBlocked`（1471 字符）、`AgeRestricted`（874 字符）、`YouTubeDataUnparsable`（675 字符）三者均以 `\nCould not retrieve a transcript for the video …` 多行包装开头（`wrapped=True`）。但 Rust：
+
+- `youtube_transcript.rs:330-345` 对 `LOGIN_REQUIRED` 的 bot/age 原因分别调用 `typed_error("RequestBlocked", "YouTube is blocking requests from your IP")` 与 `typed_error("AgeRestricted", "This video is age-restricted")`；
+- `youtube_transcript.rs:404` 对缺失 `INNERTUBE_API_KEY` 调用 `typed_error("YouTubeDataUnparsable", "The data required to fetch the transcript is not parsable")`；
+- 上游 `_transcripts.py:403-406` 对相同 reason 抛出 `RequestBlocked`/`AgeRestricted`，`:382` 抛出 `YouTubeDataUnparsable`，均为 `CouldNotRetrieveTranscript` 子类，上游工具统一 `f"{type(e).__name__}: {e!s}"` 输出多行包装。Rust 这三条路径没有包装，属同一修复范围内未闭合的行为差异（`behaviour_youtube_transcript.rs:368` 还把短文本写成了期望值）。
+
+**b) 契约常量默认值。** `contracts/integration-tools.json` 中 `prometheus_query`、`prometheus_query_range` 的 `timeout.default` 均为 `5`（全文无 `__python__` 标记，`grep -c` = 0）；Rust `ParamDef::optional("timeout", "integer", json!(DEFAULT_TIMEOUT_SECS))` 且 `DEFAULT_TIMEOUT_SECS = 5`；`behaviour_prometheus.rs:71` 断言 `timeout.default == Some(json!(5))`；`scripts/gen-integration-tools.py --check` exit 0（`module_constants` 解析顶层常量并回填）。
+
+**c) arxiv 竞态。** `arxiv.rs:416` 为 `temp_dir/arxiv_papers_<process::id()>`；`behaviour_arxiv.rs` 重试用例用 `9999.00001v1`/`Retry Paper`，成功用例用 `2207.13219v4`/`A Great Paper`，互不改写；`behaviour_arxiv` 两轮均 `14 passed`。
+
+## 缺陷与缺口
+
+1. **阻断（V6）：三条库异常仍未包装。** `RequestBlocked`、`AgeRestricted`、`YouTubeDataUnparsable` 都是上游 `CouldNotRetrieveTranscript` 子类，库 `str()` 均输出多行包装，上游工具经 `e!s` 原样返回；Rust 仍用 `typed_error` 输出短文本（且不含库的完整 `CAUSE_MESSAGE`）。建议：将这三条也改为 `library_error` 并补齐库 cause（`AgeRestricted` 完整说明、`RequestBlocked` 的 IP 封禁说明、`YouTubeDataUnparsable` 完整说明），或至少在 REG-105 明确登记该残余差异并同步修正测试期望。
+2. **记录性（V8）：** REG-105 枚举的 7 个已覆盖类型属实，但开头“已复刻 `CouldNotRetrieveTranscript.__str__` 多行包装”未排除上述三类未包装路径；建议补记。REG-104/106/107/108/109 文本真实。
+3. **R23 两项已确认修复：** `VideoUnavailable`/`YouTubeRequestFailed` 包装逐字一致；Prometheus `timeout` 默认值已解析为 5。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+# arXiv 竞态两轮
+cd rust && for i in 1 2; do cargo test -p hive-integrations --test behaviour_arxiv; done && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 库异常文本实测（VideoUnavailable/YouTubeRequestFailed 逐字一致；另三类仍为包装）
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+import sys
+sys.path.insert(0, "/Users/mac/.hermes/cache/uv/archive-v0/t6VAZBDloPwF6dLs")
+from youtube_transcript_api._errors import (
+    VideoUnavailable, YouTubeRequestFailed, RequestBlocked, AgeRestricted,
+    YouTubeDataUnparsable,
+)
+from requests import HTTPError
+print(repr(str(VideoUnavailable("dQw4w9WgXcQ"))))
+print(repr(str(YouTubeRequestFailed("dQw4w9WgXcQ", HTTPError("HTTP error 500: oops")))))
+for c in (RequestBlocked, AgeRestricted, YouTubeDataUnparsable):
+    print(c.__name__, str(c("dQw4w9WgXcQ")).startswith("\nCould not retrieve a transcript"))
+PY
+```
+
+---
+
+# 第二十五轮（YouTube 异常包装补全，Verdict: PASS）
+
+- Date: 2026-12-01
+- Verifier: independent verifier (ADR-013 / R-030–R-035)
+- Verdict: **PASS**
+- Commit: `a3a6b2a`（working tree；`rust/crates/hive-integrations/`、`contracts/integration-tools.json`、`scripts/gen-integration-tools.py`、`docs/verification/` 均未提交）
+
+## 快照
+
+`HEAD = a3a6b2a`，working tree 未提交。本轮复验 R24 阻断修复：YouTube 库异常包装补全（`RequestBlocked`/`IpBlocked`/`AgeRestricted`/`YouTubeDataUnparsable`，含 g-recaptcha→IpBlocked），并重跑 V1–V9。
+
+## 第二十五轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 构建与 lint | PASS | `cargo fmt --all --check` exit 0；`cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` exit 0（`Finished dev profile`） |
+| V2 测试 | PASS | `cargo test -p hive-integrations` → **268 passed**（25 目标，0 failed、0 ignored；YouTube 13 tests，较 R24 +2）；`cargo test --workspace` → **3156 passed**（137 目标，exit 0；2 个既有 doctest ignored 在 `hive-server-config`/`hive-server-global`，与本轮无关）；`--test behaviour_arxiv` 两轮均 `14 passed`（9.01s/轮） |
+| V3 无桩 | PASS | 全 `rust/crates` 扫描无 `todo!`/`unimplemented!` |
+| V4 无 unsafe | PASS | 仅 `hive-integrations/src/lib.rs:20`、`hive-senders/src/lib.rs:24` 的 `#![forbid(unsafe_code)]`；无其他内部属性、无 `unsafe` 使用 |
+| V5 追踪标注 | PASS | `duckduckgo.rs`/`prometheus.rs`/`youtube_transcript.rs` 顶部均有 `//! Trace: TOOL-03. Upstream:` + 上游路径 |
+| V6 行为对等 | PASS | 四类库异常 cause/包装与库对象逐字一致（见下）；契约 `timeout` 默认 5 / `gen --check` 0；arxiv per-process + 独立 paper 两轮稳定 |
+| V7 契约门禁 | PASS | `check-tool-coverage.py` → `93/910 actions (25/110 modules ported)` + PASS；`check-contracts.sh` exit 0（openapi 181 paths/226 ops、traceability 536/536、contracts PASS） |
+| V8 治理文档 | PASS | `check-doc-counts.py` exit 0（`268 passed`）；STATUS §7 的 `268`/`3156`/`93` 与实测一致；REG-105 已更新为 R25 覆盖 11 类（含四类新增），REG-109 仍属实 |
+| V9 测试质量 | PASS（附注） | 无 `assert!(true)`/`#[ignore]`；新增 `blocked_and_age_restricted_statuses_use_the_library_wrapper`、`recaptcha_wall_reports_ip_blocked`；`YouTubeDataUnparsable` 期望改为完整 `wrapped(...)`；附注见下 |
+
+## V6 逐项证据
+
+**a) 四类库异常逐字比对（本轮重点）。** 读取库源码 `_errors.py` 的 `CAUSE_MESSAGE` 与 `CouldNotRetrieveTranscript.__str__`，用库对象实测，并解析 Rust 源码常量（`REQUEST_BLOCKED_CAUSE`、`IP_BLOCKED_CAUSE`、`AGE_RESTRICTED_CAUSE`、`DATA_UNPARSABLE_CAUSE`）+ `library_error` 模板构造 Rust 输出，与 `f"{type(e).__name__}: {e!s}"` 全串比较：
+
+| 类型 | cause 相等 | 全串相等 | 长度（Rust=库） |
+| --- | --- | --- | --- |
+| `RequestBlocked` | True | True | 1487 |
+| `IpBlocked` | True | True | 1126 |
+| `AgeRestricted` | True | True | 889 |
+| `YouTubeDataUnparsable` | True | True | 698 |
+
+`ALL_EXACT = True`。运行路径亦被新增测试覆盖：`playability_error` 的 `LOGIN_REQUIRED` bot/age 分支调用 `library_error("RequestBlocked"/"AgeRestricted", video_id, 常量)`；`fetch_captions` 在缺 `INNERTUBE_API_KEY` 时先判 `class="g-recaptcha"` → `IpBlocked`，否则 `YouTubeDataUnparsable`（与库 `_extract_innertube_api_key` 的顺序一致）。R24 已逐字确认的 `VideoUnavailable`(585)/`YouTubeRequestFailed`(604) 仍由通过的测试覆盖。
+
+**b) 契约常量默认值。** 契约 `prometheus_query`/`prometheus_query_range` 的 `timeout.default` 均为 `5`（全文 `__python__` 计数 0）；Rust `DEFAULT_TIMEOUT_SECS = 5` 且 `ParamDef::optional("timeout", "integer", json!(DEFAULT_TIMEOUT_SECS))`；`gen-integration-tools.py --check` exit 0。
+
+**c) arxiv 竞态。** `arxiv.rs:416` 为 `temp_dir/arxiv_papers_<process::id()>`；重试用例 `9999.00001v1`/`Retry Paper`、成功用例 `2207.13219v4`/`A Great Paper`；`behaviour_arxiv` 两轮均 `14 passed`。
+
+## 缺陷与缺口
+
+1. **无阻断问题。** R24 的三条未包装异常（`RequestBlocked`/`AgeRestricted`/`YouTubeDataUnparsable`）与新增的 `IpBlocked` 均已与库 `__str__` 逐字一致；`typed_error` 仅保留给非库异常（`Timeout`/`ConnectionError`/`KeyError`/`ValueError`/`JSONDecodeError`），与上游 `{type}: {e!s}` 行为一致。
+2. **附注（V9）：** 新增的 `assert_wrapped` 只断言前缀/原因片段/结尾，未做全串相等（`YouTubeDataUnparsable` 仍用完整 `wrapped(...)`）；本轮已用库对象独立完成全串比对，建议后续把 `assert_wrapped` 收紧为全串 `assert_eq!`。
+3. **记录性：** REG-105 仍注明 cause 内部文本近似（如 `YouTubeRequestFailed` 由 status/body 构造 vs `requests` 的 reason），属已登记的依赖移除近似，不阻断。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+# arXiv 竞态两轮
+cd rust && for i in 1 2; do cargo test -p hive-integrations --test behaviour_arxiv; done && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 四类库异常逐字比对（cause + 全串）
+cd /tmp && /Users/mac/hive/.venv/bin/python - <<'PY'
+import re, sys, codecs
+sys.path.insert(0, "/Users/mac/.hermes/cache/uv/archive-v0/t6VAZBDloPwF6dLs")
+from youtube_transcript_api._errors import RequestBlocked, IpBlocked, AgeRestricted, YouTubeDataUnparsable
+src = open("/Users/mac/hive/hive_rust/rust/crates/hive-integrations/src/tools/youtube_transcript.rs", encoding="utf-8").read()
+def rc(n):
+    return codecs.decode(re.search(r'const %s: &str = "(.*?)";' % n, src, re.S).group(1), 'unicode_escape')
+G = ("\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, "
+     "please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api "
+     "you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!")
+def wrap(vid, c):
+    return ("\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=%s! This is most likely caused by:\n\n%s%s") % (vid, c, G)
+vid="dQw4w9WgXcQ"
+for kind,name,exc in [("RequestBlocked","REQUEST_BLOCKED_CAUSE",RequestBlocked(vid)),
+                      ("IpBlocked","IP_BLOCKED_CAUSE",IpBlocked(vid)),
+                      ("AgeRestricted","AGE_RESTRICTED_CAUSE",AgeRestricted(vid)),
+                      ("YouTubeDataUnparsable","DATA_UNPARSABLE_CAUSE",YouTubeDataUnparsable(vid))]:
+    print(kind, "%s: %s" % (kind, wrap(vid, rc(name))) == "%s: %s" % (kind, str(exc)))
 PY
 ```

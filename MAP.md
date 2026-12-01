@@ -222,7 +222,8 @@
 | B3b | `web_search_tool`（1）、`arxiv_tool`（2，含 PDF 二进制下载） | 已实现，待 R11 独立验收 | 117 passed；31/910；`HttpClient::get_bytes` |
 | B3c | `port_scanner`（1）、`dns_security_scanner`（1）、`ssl_tls_scanner`（1） | 已实现（dns/ssl 待 R19；port_scanner R13 PASS） | 182 passed；71/910 |
 | B3d | `similarweb_tool`（29）、`news_tool`（7）、`yahoo_finance_tool`（5）、`web_scrape_tool`（1） | similarweb/news/web_scrape R18 PASS；yahoo 待做 | 162 passed；69/910 |
-| B3e | `bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5） | 已实现（含 BigQuery OAuth 鉴权），待 R21 | 233 passed；86/910 |
+| B3e | `bigquery_tool`（2）、`snowflake_tool`（3）、`azure_sql_tool`（5）、`redshift_tool`（5） | **R22 PASS** | 233 passed；86/910 |
+| B3f | `prometheus_tool`（2）、`duckduckgo_tool`（3）、`youtube_transcript_tool`（2） | 已实现，待 R23 | 266 passed；93/910 |
 | B3 | `dns_security_scanner`、`ssl_tls_scanner`、`tech_stack_detector`、`similarweb_tool`、`yahoo_finance_tool`、`news_tool` | todo | — |
 | B4 | 凭据型 SaaS（slack/linear/github/stripe/…） | todo | — |
 | B5 | 终端/浏览器/图表/记忆 | todo | — |
@@ -294,3 +295,15 @@
 
 > 完成顺序：GAP-01 → GAP-02 → GAP-03 → GAP-04 → GAP-05（依赖从内到外）。
 > 每个 GAP 完成后必须新开独立 verifier 轮次，PASS 才可改状态。
+
+### GAP-03 设计草案（worker 实时控制）
+
+- **接口**：`hive-server-queens` 定义 `WorkerControl` trait（`list_live(session)`,
+  `stop(worker_id)`, `stop_all(session)`, `stream(session) -> mpsc::Receiver<WorkerEvent>`），
+  由 `hive-server-runtime` 注入；未注入时保持显式 503（当前行为）。
+- **事件**：`WorkerEvent` 映射上游 SSE 帧（`worker.started`/`output`/`question`/
+  `completed`/`failed`），与 `contracts/sse-frames/` 对齐；断线由 axum `Sse` 自动清理。
+- **停止语义**：向 worker 进程组发 SIGTERM，5s 后 SIGKILL；更新 colony.db 状态并写
+  eventbus 事件；`stop-all` 复用同一路径。
+- **判据**：帧类型/顺序 golden 用例；stop 后进程组消失（集成测试）；503 清单移除对应
+  条目；`cargo test --workspace` 无回归；独立 verifier PASS。

@@ -55,6 +55,19 @@ Line two.</summary>
   </entry>
 </feed>"#;
 
+const FEED_RETRY: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>http://arxiv.org/abs/9999.00001v1</id>
+    <published>2026-01-01T00:00:00Z</published>
+    <title>Retry Paper</title>
+    <summary>s</summary>
+    <author><name>A</name></author>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <link title="pdf" href="http://arxiv.org/pdf/9999.00001v1" rel="related" type="application/pdf"/>
+  </entry>
+</feed>"#;
+
 const FEED_DOWNLOAD: &str = r#"<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
   <entry>
@@ -376,18 +389,25 @@ async fn download_retries_transient_metadata_failures() {
     let client = Arc::new(SequenceClient::new(vec![
         Ok(HttpResponse::new(500, "boom")),
         Ok(HttpResponse::new(500, "boom")),
-        Ok(HttpResponse::new(200, FEED_DOWNLOAD)),
+        Ok(HttpResponse::new(200, FEED_RETRY)),
         Ok(pdf),
     ]));
     let ctx = ToolContext::new(client.clone(), Arc::new(NoCredentials));
     let value = arxiv::download_with(
-        &args(&[("paper_id", json!("2207.13219v4"))]),
+        &args(&[("paper_id", json!("9999.00001v1"))]),
         &ctx,
         Duration::ZERO,
     )
     .await;
     assert_eq!(value["success"], true, "{value}");
     assert_eq!(client.calls(), 4);
+    // The retry test uses its own paper so it cannot race the success test
+    // over the same file name (REG-107).
+    assert!(
+        arxiv::papers_dir()
+            .join(arxiv::filename_for("Retry Paper", "9999.00001v1"))
+            .exists()
+    );
 }
 
 #[tokio::test]

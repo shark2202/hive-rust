@@ -107,3 +107,9 @@
 | REG-101 | 2026-12-01 | BigQuery 类型还原仅 INTEGER/FLOAT/BOOLEAN 与 REPEATED/RECORD；DATE/TIME/DATETIME/TIMESTAMP/NUMERIC/BYTES/JSON/GEOGRAPHY 保持 REST 字符串（SDK 返回原生类型） | REST 接口只给字符串 | 记录性：模块头注明；如需原生类型需按字段解析 |
 | REG-102 | 2026-12-01 | 未完成查询轮询上限 30 次×1s（上游 `job.result()` 无固定上限）；超时文案现与实际一致 | 稳健性上限 | 记录性：长查询（>30s）会显式报错，而非无限等待 |
 | REG-103 | 2026-12-01 | BigQuery JWT 头 `kid`：`private_key_id` 非空时写入（对齐 google-auth）；无该字段时不写入（未单测覆盖缺失分支） | 初始实现漏 kid，R21 修复 | 已修：`signed_jwt` 按字段写入；fixture（含 fake-key-id）断言 kid；缺失分支为简单判空 |
+| REG-104 | 2026-12-01 | DuckDuckGo 文本搜索用 HTML GET 等价实现（上游库为表单 POST、随机 UA）；HTML/实体解析近似；无分页/重试 | 无 Python 库 | 记录性：结果字段与截断语义已测；库内部差异需人工抽样 |
+| REG-105 | 2026-12-01 | YouTube 库异常文本：已复刻 `CouldNotRetrieveTranscript.__str__` 多行包装（视频 URL、cause、GitHub referral）；未实现 consent/IP 封禁重试与代理；XML 用 regex；固定 15s 超时 | 依赖移除 | 已修（R25）：`library_error` 覆盖 VideoUnavailable/InvalidVideoId/VideoUnplayable/TranscriptsDisabled/NoTranscriptFound/PoTokenRequired/YouTubeRequestFailed/**RequestBlocked/IpBlocked/AgeRestricted/YouTubeDataUnparsable**（含 g-recaptcha→IpBlocked）；cause 内部文本（如 requests 的 reason）仍为近似；`assert_wrapped` 覆盖新增三类 |
+| REG-106 | 2026-12-01 | Prometheus auth 支持凭据适配器读取（生产仍读同名 env，行为等价） | 可测试性接缝 | 记录性 |
+| REG-107 | 2026-12-01 | arxiv 两个下载测试并行写同一固定文件名（`A_Great_Paper_2207_13219v4_.pdf`），失败清理会删掉另一个测试的文件，导致全量 workspace 偶发失败 | 测试共享进程级目录与同名文件 | 已修：重试用例改用独立 paper（`9999.00001v1`/`Retry Paper`），并断言独立文件存在 |
+| REG-108 | 2026-12-01 | arxiv 下载目录固定 `temp_dir/arxiv_papers`，跨进程/重复运行会复用旧文件；上游为 per-process `TemporaryDirectory` | 简化实现 | 已修：目录名含进程 id（`arxiv_papers_<pid>`），与上游生命周期语义一致 |
+| REG-109 | 2026-12-01 | 契约生成器把常量默认值输出为 `{"__python__": "NAME"}`，模型可见 schema 默认值与 FastMCP（求值后）不同 | AST 只做 literal_eval，未解析模块常量 | 已修：`module_constants` 解析顶层常量并回填；prometheus `timeout` 默认 5；契约已重新生成 |

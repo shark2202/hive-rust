@@ -11,11 +11,13 @@ pub mod bigquery;
 pub mod csv;
 pub mod dns_security;
 pub mod docker_hub;
+pub mod duckduckgo;
 pub mod http_headers;
 pub mod huggingface;
 pub mod news;
 pub mod openmeteo;
 pub mod port_scanner;
+pub mod prometheus;
 pub mod redshift;
 pub mod risk_scorer;
 pub mod similarweb;
@@ -27,6 +29,7 @@ pub mod time;
 pub mod web_scrape;
 pub mod web_search;
 pub mod wikipedia;
+pub mod youtube_transcript;
 
 use crate::catalog::RegisteredTool;
 
@@ -57,6 +60,9 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(snowflake::tools());
     tools.extend(azure_sql::tools());
     tools.extend(redshift::tools());
+    tools.extend(prometheus::tools());
+    tools.extend(duckduckgo::tools());
+    tools.extend(youtube_transcript::tools());
     tools
 }
 
@@ -85,4 +91,7 @@ pub const PORTED_MODULES: &[&str] = &[
     "snowflake_tool",
     "azure_sql_tool",
     "redshift_tool",
+    "prometheus_tool",
+    "duckduckgo_tool",
+    "youtube_transcript_tool",
 ];

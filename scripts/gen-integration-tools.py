@@ -84,10 +84,33 @@ def clean_doc(text: str, limit: int = 400) -> str:
     return joined
 
 
-def literal_default(node: ast.AST | None) -> Any:
-    """Best-effort literal for a default value; ``None`` means required."""
+def module_constants(tree: ast.Module) -> dict[str, Any]:
+    """Top-level ``NAME = <literal>`` assignments in one module."""
+    constants: dict[str, Any] = {}
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
+            try:
+                constants[node.targets[0].id] = ast.literal_eval(node.value)
+            except (ValueError, SyntaxError):
+                continue
+    return constants
+
+
+def literal_default(node: ast.AST | None, constants: dict[str, Any] | None = None) -> Any:
+    """Best-effort literal for a default value; ``None`` means required.
+
+    Module-level constants used as defaults (e.g. ``timeout: int =
+    DEFAULT_TIMEOUT``) are resolved so the contract carries what FastMCP
+    exposes to the model, not a Python source expression.
+    """
     if node is None:
         return None
+    if isinstance(node, ast.Name) and constants and node.id in constants:
+        return constants[node.id]
     try:
         return ast.literal_eval(node)
     except (ValueError, SyntaxError):
@@ -117,6 +140,7 @@ def collect_actions() -> tuple[list[dict[str, Any]], list[dict[str, str]], int]:
             tree = ast.parse(path.read_text(encoding="utf-8"))
         except (SyntaxError, UnicodeDecodeError):
             continue
+        constants = module_constants(tree)
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -150,7 +174,7 @@ def collect_actions() -> tuple[list[dict[str, Any]], list[dict[str, str]], int]:
                 if arg.arg in ("self", "cls"):
                     continue
                 annotation = ast.unparse(arg.annotation) if arg.annotation else ""
-                value = literal_default(default)
+                value = literal_default(default, constants)
                 params.append(
                     {
                         "name": arg.arg,

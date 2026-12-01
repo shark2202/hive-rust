@@ -3,7 +3,7 @@
   "trace": "TOOL-01",
   "reference": {
     "path": "tools/src",
-    "commit": "3010c2c8f30a7a4ddb80fcce646ed261d5f7ce22",
+    "commit": "ca9e7b1d5cbe7616c9d6a31f13af4b50a0ece3f1",
     "parity_source": "Python (ADR-003)"
   },
   "statistics": {
@@ -1103,9 +1103,7 @@
           "type": "number",
           "annotation": "float",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_MAX_BYTES_MB"
-          }
+          "default": 25.0
         },
         {
           "name": "session_cwd",
@@ -3224,27 +3222,21 @@
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_WIDTH"
-          }
+          "default": 1600
         },
         {
           "name": "height",
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_HEIGHT"
-          }
+          "default": 900
         },
         {
           "name": "dpi",
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_DPI"
-          }
+          "default": 300
         },
         {
           "name": "output_path",
@@ -11121,9 +11113,7 @@
           "type": "string",
           "annotation": "str",
           "required": false,
-          "default": {
-            "__python__": "DEFAULT_MODEL"
-          }
+          "default": "gpt-image-2"
         }
       ]
     },
@@ -15223,18 +15213,14 @@
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_MAX_PAGES"
-          }
+          "default": 100
         },
         {
           "name": "max_bytes_mb",
           "type": "number",
           "annotation": "float",
           "required": false,
-          "default": {
-            "__python__": "_DEFAULT_MAX_BYTES_MB"
-          }
+          "default": 25.0
         },
         {
           "name": "password",
@@ -16437,9 +16423,7 @@
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "DEFAULT_TIMEOUT"
-          }
+          "default": 5
         }
       ]
     },
@@ -16483,9 +16467,7 @@
           "type": "integer",
           "annotation": "int",
           "required": false,
-          "default": {
-            "__python__": "DEFAULT_TIMEOUT"
-          }
+          "default": 5
         }
       ]
     },
@@ -25313,9 +25295,7 @@
           "type": "string",
           "annotation": "Annotated[float, Field(description='Wall-time cap, seconds. Default 60, max 300.')]",
           "required": false,
-          "default": {
-            "__python__": "_TIMEOUT_DEFAULT_S"
-          }
+          "default": 60.0
         },
         {
           "name": "tab_id",
