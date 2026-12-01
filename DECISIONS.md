@@ -608,3 +608,29 @@ Consequences:
 - 上游新增凭据只需重新生成（同一提交内 `--check` 会拦住漂移）。
 
 Trace: MIG-03、G5/TOOL-04、REG-043。
+
+## ADR-027: 迁移验收以可复跑脚本 + 真实 HOME 对照为准
+
+Status: accepted (2026-12-01)
+
+Context: “无痛无损迁移”必须可复跑、可对照，而不是口头声明。真实 `~/.hive` 与临时
+HOME 都存在；日志文本按 ADR-025 不同要求。
+
+Decision:
+
+- 迁移证据由脚本产生并按判据归档：
+  - `scripts/migration-check.py`：真实 HOME 上 Python/Rust CLI 字节对照（现 7 项：
+    queen/colony/mcp/session/session --cold/skill/hive-cred browse），仅归一化已登记差异；
+  - `scripts/mig-tracker-roundtrip.py`、`scripts/mig-colony-db-roundtrip.py`：
+    Python 建库 → Rust 读写 → Python 读回的 SQLite 互操作；
+  - `docs/evidence/2026-12-01-migration-*.md`：命令与输出留档。
+- 对照严格分三层：结构化契约（必须对等：JSON 字段值、CLI --json、磁盘格式、SQLite、
+  Fernet、SSE）；语义等价（JSON 空白/转义/顺序，前端不依赖）；日志/诊断文本（ADR-025 放宽）。
+- 新发现差异立即登记 REG 并注明“已修/记录性/待办”，不得以脚本通过与否代替逐条判据。
+
+Consequences:
+
+- MIG 状态只能由脚本实测 + verifier 复核共同决定；verifier 可按 REPORT 复跑同一脚本。
+- 临时 HOME 脚本会在结束后清理；真实 HOME 对照只读。
+
+Trace: MIG-01..09、R-030/R-031。

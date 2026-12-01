@@ -73,3 +73,4 @@ time,event,actor,detail
 2026-12-01T19:10:00,checkpoint,coordinator,"R36 PASS; slack 51 + credentials 0diff + GAP-02 runtime; skills checkout parity; cloudflare worker running; R37 in progress"
 2026-12-01T19:40:00,checkpoint,coordinator,"cloudflare 54 done (338/910, 515 tests); float_roundtrip cold-session parity; skills parity R37 PASS; workers: local credentials, freshdesk/attio/hubspot"
 2026-12-01T20:00:00,checkpoint,coordinator,"CP7 ledger; workers: local credentials, freshdesk/attio/hubspot"
+2026-12-01T20:20:00,goal,coordinator,"ADR-027: migration acceptance via rerunnable scripts + real-HOME comparison"
