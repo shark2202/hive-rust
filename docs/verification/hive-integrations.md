@@ -1,9 +1,9 @@
 # Verification: hive-integrations
 
-- Date: 2026-11-30（第一轮）… 第十八轮
+- Date: 2026-11-30（第一轮）… 第二十轮
 - Verifier: independent verifier (ADR-013 / R-030–R-035)
-- Final Verdict: **PASS**（第十八轮收口：REG-088 已重写为“R15 verifier 误读 → R16 照做回归 → R17 恢复 CPython `_add_entry` 语义”，不再自相矛盾且与 CPython 实测一致；162 passed、senders 56、workspace 3050、覆盖率 69/910 (16/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS。）
-- Commit: `e388a7e`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
+- Final Verdict: **PASS**（第二十轮收口：R19 两项阻断已修复并复验——SSL 校验失败回退按上游 `CERT_NONE`/`getpeercert()=={}` 语义输出（空字段、`self_signed=true`、`cert_valid=false`、2 条 issue、指纹非空），DNS 零节点 AXFR 报 vulnerable；182 passed、workspace 3070、覆盖率 71/910 (18/110)、fmt/clippy/gen/contracts/doc-counts 全绿。历史：R1 FAIL、R2 PASS、R3–R6 FAIL、R7 PASS、R8 FAIL、R9 FAIL、R10 PASS、R11 FAIL、R12 FAIL、R13 PASS、R14 PASS、R15 FAIL、R16 FAIL、R17 FAIL、R18 PASS、R19 FAIL、R20 PASS。）
+- Commit: `54c86ad`（working tree；`rust/crates/hive-integrations/`、`rust/crates/hive-senders/`、`contracts/integration-tools.json`、`scripts/*.py`、本报告均未提交）
 
 ---
 
@@ -1438,4 +1438,160 @@ bash scripts/check-contracts.sh
 uv run --no-project python scripts/check-doc-counts.py
 
 sed -n '94p' docs/verification/regressions.md
+```
+
+---
+
+# 第十九轮（dns_security + ssl_tls，Verdict: FAIL）
+
+## 快照
+
+**2026-12-01 08:55–09:15**，`HEAD = 54c86ad`（working tree）。`dns_security.rs` sha256 `e783fa72b99c…`、`ssl_tls.rs` `ccc146979424…`、`behaviour_dns.rs` `2c095fa17c29…`、`behaviour_ssl.rs` `ca6b0fa6272e…`；DER fixture `tests/fixtures/hive_test_cert.der` 824B。`Cargo.toml` 固定依赖与 `Cargo.lock` 一致：`hickory-resolver 0.26.4`、`rustls 0.23.46`、`x509-parser 0.18.1`、`webpki-roots 1.0.12`、`sha2 0.10.9`；ADR-021 已回写同样版本。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 182 passed | **182 passed**（28 单元 + 8 行为 + 14 arXiv + 5 CSV + 5 DNS + 15 HTTP + 30 HuggingFace + 18 News + 4 Port Scanner + 7 扫描 + 7 SimilarWeb + 9 SSL/TLS + 5 Tech Stack + 11 Web Scrape + 12 Web Search + 4 契约），0 ignored |
+| `cargo test --workspace` | 3070 passed | **3070 passed**，exit 0 |
+| fmt / clippy | exit 0 | fmt 0；`clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` 0 |
+| gen / coverage / contracts / doc-counts | 全绿 | gen 0；`71/910 (18/110)` PASS；contracts PASS；`doc-counts: PASS (182 passed; 71/910 …)` |
+
+## DNS 复核
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| SPF 策略优先级与 issue 文本 | PASS | `~all`(softfail)/`-all`(hardfail)/`+all`(pass_all)/`?all`(neutral)/无 all，逐字与上游一致（`spf_policy_variants_match_upstream_issue_texts`） |
+| DMARC `p=` 语义 | PASS | 默认 none、`p=none` 有 issue、quarantine/reject 无 issue、缺 `p=` → none（`dmarc_policy_variants_and_missing_records`） |
+| DKIM selector 集合 | PASS | 8 个 selector，found/missing 与上游顺序一致 |
+| DNSSEC / MX / CAA / grade_input | PASS | DNSKEY→enabled；MX `"{pref} {exchange}"`；CAA 用 dnspython 实测 `0 issue "letsencrypt.org"` 一致；TXT 多串 `"a" "b"` 一致；grade_input 7 项一致 |
+| AXFR 判定 | PASS（正常路径） | NS 解析失败 → `{"vulnerable":false,"error":"Could not resolve NS records"}`；首个 NS 失败、第二个成功；REG-091 近似 |
+| **AXFR 零节点真值** | **FAIL（边角）** | Rust 需 `record_count>0` 才判 vulnerable；上游 `if zone:` —— 实测 `dns.zone.Zone` **没有 `__len__`**，空 Zone 为**真值**，故上游对“成功但 0 节点”的 AXFR 会报 vulnerable（record_count=0）。测试注释“zero-node zone is falsy in Python”不成立。实际 0 节点 AXFR 几乎不可达 |
+| REG-091 | PASS | hickory 替代 libc、AXFR 最小实现、record_count 近似、5s 总超时：文本真实 |
+
+## SSL/TLS 复核
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 有效证书路径（字段/有效期/SAN/指纹/自签/TLS 版本/套件/bits/弱套件/过期/grade_input） | PASS | 测试与上游文本一致；`anon` 大写 quirk 保留；`cipher_bits` 由套件名推导（REG-090）；DER fixture 解析 subject/issuer/SAN 正确 |
+| 错误文本/端口越界/缺参 | PASS | 超时/拒绝/其它错误文案一致；端口越界 `port must be 0-65535`（REG-092）；缺参 `{"error"}`（REG-093） |
+| **证书校验失败回退路径** | **FAIL** | 上游 `SSLCertVerificationError` 后改用 `CERT_NONE` 重连，此时 Python `getpeercert()` **返回 `{}`**（本地实测：`repr == {}`，而 `getpeercert(binary_form=True)` 有 767B DER）。因此上游返回 `subject=""`、`issuer=""`、`not_before=""`、`not_after=""`、`san=[]`、`self_signed=true`、`cert_valid=false`，issues = [critical 校验失败, **high 自签**]，指纹为真实 DER 的 SHA-256。Rust `parse_certificate` 解析真实 DER → subject/issuer/日期/SAN 均真实、`self_signed` 按真实 DN（非自签为 false）、`cert_valid` 保持 true（除非过期），只追加校验失败一条 issue。本人直接运行上游 `ssl_tls_scan` 对本地自签服务得到上述结果（见复跑命令）。对“过期/主机名不匹配的真实 CA 证书”差异最明显 |
+
+## 第十九轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt 0；clippy 0 |
+| V2 | PASS | 182 passed；workspace 3070 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]`（新依赖均纯 Rust） |
+| V5 | PASS | dns_security.rs / ssl_tls.rs 顶部 Trace + 上游路径 |
+| V6 行为对等 | **FAIL** | SSL 校验失败回退的证书字段/`self_signed`/`cert_valid`/issues 与上游不同；DNS AXFR 零节点真值边角 |
+| V7 错误路径 | PASS | 域名/主机名缺失、端口越界、连接超时/拒绝、DNS NS 失败均有对应错误 |
+| V8 契约/文档 | PASS（附注） | 契约 `71/910 (18/110)`，dns_security_scan/ssl_tls_scan 参数正确；REG-089..093 文本真实，但**未记录**校验失败回退的证书语义差异（建议补 REG）。STATUS §7 的 GAP-05 行仍写“全工作区 3050 passed”，实测 3070（轻微） |
+| V9 测试质量 | **FAIL** | `verification_failure_becomes_a_critical_finding` 断言 `cert_valid=true` 且仅 1 条 issue，与上游（`cert_valid=false`、2 条 issue、空 subject）相反；`zone_transfer_boundaries_and_error_paths` 的零节点真值注释错误 |
+
+## 缺陷与缺口
+
+1. **阻断（V6/V9）：SSL 证书校验失败回退的证书语义与上游不同。** 上游在 `CERT_NONE` 下 `getpeercert()` 返回 `{}`，故 subject/issuer/日期为空、`san=[]`、`self_signed=true`、`cert_valid=false`，并追加 "Self-signed certificate detected"（high）；Rust 解析真实 DER，返回真实字段、`self_signed` 按真实 DN、`cert_valid` 可能仍为 true，且无自签 find。建议按上游语义实现（校验失败时置空证书字段、`self_signed=true`、让自签分支追加 issue/置 `cert_valid=false`），或在 REG 明确记录为有意偏离并修正测试期望。
+2. **轻微（V6/文档）：DNS AXFR 零节点真值假设错误。** `dns.zone.Zone` 无 `__len__`，空 Zone 为真值；上游对 0 节点成功 AXFR 会报 vulnerable，Rust 要求 `record_count>0`。实际不可达，但测试注释与行为需更正/记录。
+3. **轻微（文档）：** `STATUS.md:157`（GAP-05 行）仍写“全工作区 3050 passed”，实测 3070。
+4. **记录性：** REG-089（TLS 文本/信任源）、REG-090（套件名/bits）、REG-091（DNS hickory/AXFR）、REG-092（端口越界）、REG-093（缺参信封）均文本真实；但缺一条记录校验失败回退的证书语义差异。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 上游校验失败回退语义（本地自签 TLS，离线）：
+#   openssl req -x509 -newkey rsa:2048 -days 1 -nodes -subj "/CN=localhost" \
+#     -addext "subjectAltName=DNS:localhost" -keyout key.pem -out cert.pem
+#   用 PROTOCOL_TLS_SERVER 起服务；上游 ssl_tls_scan 先校验失败、再 CERT_NONE 重连；
+#   实测 getpeercert() == {}，结果 certificate.subject/issuer 为空、self_signed=true、
+#   cert_valid=false、issues 含 critical 校验失败 + high 自签。
+```
+
+---
+
+# 第二十轮（R19 修复复核，Verdict: PASS）
+
+## 快照
+
+**2026-12-01 09:30**，`HEAD = 54c86ad`（working tree）。`ssl_tls.rs` sha256 `9e044425491a…`、`dns_security.rs` `10e197c35107…`、`behaviour_ssl.rs` `4e86e17d5cc3…`、`behaviour_dns.rs` `6ee05113d8a3…`；REG-095/096 已登记。
+
+## 预期 vs 实测
+
+| 项 | 预期 | 实测 |
+| --- | --- | --- |
+| `cargo test -p hive-integrations` | 182 passed | **182 passed**，0 failed、0 ignored |
+| `cargo test --workspace` | 3070 passed | **3070 passed**，exit 0 |
+| fmt / clippy | exit 0 | fmt 0；`clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings` 0 |
+| gen / coverage / contracts / doc-counts | 全绿 | gen 0；`71/910 (18/110)` PASS；contracts PASS；`doc-counts: PASS (182 passed; …)` |
+| STATUS §7 | 3070 | `STATUS.md:157` 现为“全工作区 **3070 passed**” ✓ |
+
+## R19 两项修复复核
+
+### 1. SSL 证书校验失败回退语义（REG-095）— 已修复
+
+- 代码 `ssl_tls.rs:549-598`：`verification_failed` 时 `subject/issuer/not_before_raw/not_after_raw` 置空、`not_before/not_after=None`、`san=[]`、`self_signed=true`；`days_until_expiry=null`；指纹仍由真实 DER 计算。后续 `self_signed` 分支追加 high 自签并置 `cert_valid=false`。
+- 测试 `verification_failure_becomes_a_critical_finding` 断言：2 条 issue（critical 校验失败 + high 自签）、`subject/issuer/not_before/not_after=""`、`days_until_expiry=null`、`san=[]`、`self_signed=true`、`cert_valid=false`、指纹非空。定向 `--exact` 运行 **1 passed**。
+- 本人直接运行上游 `ssl_tls_scan` 对本地自签 TLS 服务（先校验失败、再 CERT_NONE 重连），输出与之逐字段一致：`subject=""`、`issuer=""`、日期 `""`、`days_until_expiry=null`、`san=[]`、`self_signed=true`、`cert_valid=false`、issues 两条、指纹非空。
+
+### 2. DNS AXFR 零节点（REG-096）— 已修复
+
+- 代码 `dns_security.rs:461-475`：`try_zone_transfer` 返回 `Some(record_count)`（含 0）即报 `vulnerable=true`，不再要求 `record_count>0`。与上游 `if zone:`（`dns.zone.Zone` 无 `__len__`，空 Zone 为真值）一致。
+- 测试 `zone_transfer_boundaries_and_error_paths` 对 `Some(0)` 断言 `vulnerable=true`；定向 `--exact` 运行 **1 passed**。
+
+## 第二十轮判据结果（hive-integrations）
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| V1 | PASS | fmt 0；clippy 0 |
+| V2 | PASS | 182 passed；workspace 3070 |
+| V3 | PASS | 无 `todo!`/`unimplemented!` |
+| V4 | PASS | 仅 `#![forbid(unsafe_code)]` |
+| V5 | PASS | dns_security.rs / ssl_tls.rs 顶部 Trace + 上游路径 |
+| V6 行为对等 | PASS | 校验失败回退字段/issues/grade_input 与上游实测一致；AXFR 零节点与上游真值一致；SPF/DMARC/DKIM/DNSSEC/MX/CAA、有效证书路径此前已确认 |
+| V7 错误路径 | PASS | 端口越界、连接超时/拒绝、DNS NS 失败、缺参均已覆盖 |
+| V8 契约/文档 | PASS | 契约 `71/910 (18/110)`；REG-095/096 文本真实；STATUS 3070 与实测一致 |
+| V9 测试质量 | PASS | 两处修复测试断言具体值；无 `assert!(true)`/`#[ignore]` |
+
+## 最终结论
+
+- 历史：R1 FAIL → R2 PASS → R3–R6 FAIL → R7 PASS → R8 FAIL → R9 FAIL → R10 PASS → R11 FAIL → R12 FAIL → R13 PASS → R14 PASS → R15 FAIL → R16 FAIL → R17 FAIL → R18 PASS → R19 FAIL → **R20 PASS**。
+- R19 两项阻断均已消除；代码、测试、上游 harness、门禁、STATUS 与 REG 台账一致。
+
+## 剩余问题
+
+无阻断问题。已登记记录性差异：REG-089（TLS 文本/信任源）、REG-090（套件名/bits）、REG-091（DNS hickory/AXFR）、REG-092（端口越界）、REG-093（缺参信封）、REG-095（校验失败回退语义，现已按上游实现）、REG-096（AXFR 零节点，现已按上游实现）。B（GAP-05 `hive-senders`）已独立 PASS。
+
+## 复跑命令
+
+```sh
+cd /Users/mac/hive/hive_rust
+
+cd rust && cargo fmt --all --check \
+  && cargo clippy -p hive-integrations -p hive-senders --all-targets -- -D warnings \
+  && cargo test -p hive-integrations \
+  && cargo test --workspace && cd ..
+
+uv run --no-project python scripts/gen-integration-tools.py --check
+uv run --no-project python scripts/check-tool-coverage.py
+bash scripts/check-contracts.sh
+uv run --no-project python scripts/check-doc-counts.py
+
+# 上游校验失败回退语义（本地自签 TLS，离线）：
+#   openssl req -x509 -newkey rsa:2048 -days 1 -nodes -subj "/CN=localhost" \
+#     -addext "subjectAltName=DNS:localhost" -keyout key.pem -out cert.pem
+#   PROTOCOL_TLS_SERVER 起服务；ssl_tls_scan 先校验失败再 CERT_NONE 重连；
+#   结果 certificate 字段为空、self_signed=true、cert_valid=false、issues 两条、指纹非空。
 ```

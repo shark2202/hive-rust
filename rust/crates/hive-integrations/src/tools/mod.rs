@@ -7,6 +7,7 @@
 
 pub mod arxiv;
 pub mod csv;
+pub mod dns_security;
 pub mod docker_hub;
 pub mod http_headers;
 pub mod huggingface;
@@ -15,6 +16,7 @@ pub mod openmeteo;
 pub mod port_scanner;
 pub mod risk_scorer;
 pub mod similarweb;
+pub mod ssl_tls;
 pub mod subdomain;
 pub mod tech_stack;
 pub mod time;
@@ -45,6 +47,8 @@ pub fn registry() -> Vec<RegisteredTool> {
     tools.extend(similarweb::tools());
     tools.extend(news::tools());
     tools.extend(web_scrape::tools());
+    tools.extend(dns_security::tools());
+    tools.extend(ssl_tls::tools());
     tools
 }
 
@@ -67,4 +71,6 @@ pub const PORTED_MODULES: &[&str] = &[
     "similarweb_tool",
     "news_tool",
     "web_scrape_tool",
+    "dns_security_scanner",
+    "ssl_tls_scanner",
 ];

@@ -15,6 +15,19 @@ async-trait.workspace = true
 chrono.workspace = true
 chrono-tz = "0.10"
 csv = "=1.4.0"
+# ADR-021: network scanners use fixed, pure-Rust (no system library) deps.
+hickory-resolver = { version = "=0.26.4", default-features = false, features = [
+    "system-config",
+    "tokio",
+] }
+rustls = { version = "=0.23.46", default-features = false, features = [
+    "ring",
+    "std",
+    "tls12",
+] }
+webpki-roots = "=1.0.12"
+x509-parser = "=0.18.1"
+sha2 = "=0.10.9"
 reqwest.workspace = true
 regex.workspace = true
 futures.workspace = true

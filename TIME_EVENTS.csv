@@ -33,3 +33,7 @@ time,event,actor,detail
 2026-12-01T00:15:00,checkpoint,coordinator,"R16 FAIL: robots semantics restored (specific-UA first, * default last); 162/3050; R17 in progress"
 2026-12-01T00:20:00,checkpoint,coordinator,"R17 FAIL only REG-088 text; rewrote row; R18 queued"
 2026-12-01T00:25:00,note,coordinator,"verifier R18 API 502 terminated early; report not written; resumed same agent; default FAIL until PASS written"
+2026-12-01T00:35:00,done,coordinator,"R18 PASS; commit 54c86ad pushed; B3c worker: dns_security_scanner+ssl_tls_scanner (hickory/rustls, injected probes)"
+2026-12-01T08:55:00,checkpoint,coordinator,"B3c dns+ssl wired: integrations 182, 71/910 (18 modules); R19 in progress; workspace test running"
+2026-12-01T09:05:00,note,coordinator,"workspace full run had hive-mcp pool flake under concurrent load (8/8 alone); REG-094; avoid concurrent cargo runs"
+2026-12-01T09:20:00,checkpoint,coordinator,"R19 fixes (cert-failure semantics REG-095, AXFR empty zone REG-096); 182/3070; R20 in progress"

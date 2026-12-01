@@ -92,3 +92,11 @@
 | REG-086 | 2026-11-30 | senders MIME 非字节级一致（Python `email` 的 boundary/charset 策略不同）；结构、plain→html 顺序、URL-safe base64 已测 | 库差异 | 记录性：ADR-003 非字节契约 |
 | REG-087 | 2026-11-30 | `news_latest` 上游 `_fetch_latest` 单次请求（429 返回 rate-limit 字典后走搜索兜底）；Rust 用了 4 次重试的 `get_with_retry`，瞬时 429 行为不同 | 复用了搜索的重试 helper | 已修：latest 改单次 `ctx.http.get`；`news_latest_rate_limit_falls_back_after_a_single_request` 断言 latest 1 次 + 搜索 1 次 |
 | REG-088 | 2026-11-30 | web_scrape robots 组优先级经历两轮反复：R15 verifier 误读 CPython 语义，要求“文件顺序首个适用组”；R16 照做后引入回归（`*` 在前时会覆盖具体 UA 组）。CPython 实际为 `_add_entry` 把含 `*` 的组归入 `default_entry` 最后使用，具体 UA 组按文件顺序优先 | R15 误判被直接采信，缺少对 CPython 源码的交叉验证 | 已修（R17 最终）：恢复具体 UA 优先、`*` 作默认组；`robots_specific_agent_wins_over_the_default_group` 覆盖四种组合；R17 verifier 用 CPython 六场景实测逐项一致 |
+| REG-089 | 2026-12-01 | TLS 证书校验失败详情文本为 rustls 消息（不含 Python `_ssl.c:...` 后缀）；信任源用 webpki-roots 而非系统库 | 库差异（ADR-021） | 记录性：形状/前缀保持；校验判定可能不同的 CA 场景需人工验收 |
+| REG-090 | 2026-12-01 | TLS 套件名映射为 OpenSSL 风格；`cipher_bits` 由套件名推导 | rustls 无 OpenSSL API | 记录性 |
+| REG-091 | 2026-12-01 | DNS 生产解析由 hickory 替代 libc；AXFR 为 hickory-proto 最小实现，`record_count` 以唯一 owner name 近似 `len(zone.nodes)` | 无 dnspython 等价物 | 记录性：5s 总超时保持 |
+| REG-092 | 2026-12-01 | ssl_tls 端口越界返回 `{"error":"port must be 0-65535"}`；上游抛未捕获 `OverflowError` | 显式错误优先（R-021） | 记录性 |
+| REG-093 | 2026-12-01 | 上游 `dnspython 未安装` 错误不可达；缺参返回本 crate 统一 `{"error"}` 而非 FastMCP 信封 | 无 Python 依赖 | 记录性 |
+| REG-094 | 2026-12-01 | 并发负载下 `hive-mcp` 池测试 6/8 失败（`timed out waiting for the MCP handshake (5s)`）；单独运行 8/8 通过 | 5s 握手超时 + 同时运行 workspace/verifier 造成 CPU 争用 | 记录性/流程：全量 workspace 门禁不与 verifier 并发执行；若在 CI 复现，需把握手超时改为可配置并保留真实失败检测（不得单纯调大掩盖缺陷） |
+| REG-095 | 2026-12-01 | 证书校验失败回退的字段语义与上游不同：上游 CERT_NONE 重连后 `getpeercert()` 返回 `{}`，故 subject/issuer/notBefore/notAfter 为空、san=[]、self_signed=true、cert_valid=false、issues 含 critical+high 两条；Rust 解析真实 DER 输出真实字段 | 只移植了 DER 解析，未移植空字典语义 | 已修：verification_failed 时按上游空字典语义输出；`verification_failure_becomes_a_critical_finding` 断言 2 条 issue/空字段/false |
+| REG-096 | 2026-12-01 | DNS AXFR 零节点 zone：上游 `dns.zone.Zone` 无 `__len__`，空 zone 仍为真值 → 报 vulnerable；Rust 要求 `record_count>0` | 误用 Python 真值假设 | 已修：任何成功 AXFR 均报 vulnerable（record_count=0 亦然）；测试按上游断言 |

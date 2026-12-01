@@ -467,9 +467,11 @@ Decision:
   不引入新依赖。
 - `dns_security_scanner`：固定依赖 `hickory-resolver`（精确版本在实现批次锁定并在 ADR 更新），
   只做记录查询与区域传送尝试；测试用本地 UDP/TCP 假 DNS 服务或录制的响应字节。
+  实际版本：`hickory-resolver =0.26.4`（`default-features=false`, `system-config`,`tokio`）。
 - `ssl_tls_scanner`：固定依赖 `rustls` + `x509-parser` + `webpki-roots`（精确版本同批锁定），
   证书校验失败时按上游语义降级为「继续采集并记录 critical finding」；测试用本地 TLS 服务与
-  生成的测试证书，不访问公网（R-020）。
+  生成的测试证书，不访问公网（R-020）。实际版本：`rustls =0.23.46`（`ring`,`std`,`tls12`）、
+  `x509-parser =0.18.1`、`webpki-roots =1.0.12`、`sha2 =0.10.9`。
 - 三个工具的传输探测都通过可注入接口（`PortProbe`/`DnsProbe`/`TlsProbe`）暴露给测试；
   生产实现是上述默认实现。注入点加到 `ToolContext` 的构造器默认值里，不改变现有调用方。
 
